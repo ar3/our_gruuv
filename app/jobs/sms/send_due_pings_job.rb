@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 module Sms
-  # Every hour: send "Ping X of Y" for each active SmsPingSession, then advance.
-  class SendHourlyPingsJob < ApplicationJob
+  # Every 10 minutes: send due "Ping X of Y" messages for active sessions.
+  class SendDuePingsJob < ApplicationJob
     queue_as :default
 
     def perform
+      now = Time.current
       SmsPingSession.active.find_each do |session|
+        next unless session.due_for_ping?(now)
+
         send_ping(session)
       end
     end

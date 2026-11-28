@@ -5,11 +5,16 @@ require 'rails_helper'
 RSpec.describe SmsPingSession, type: :model do
   describe '.start_or_restart!' do
     it 'creates an active session at ping 1' do
-      session = described_class.start_or_restart!(from_phone: '+15551234567', target_count: 3)
+      session = described_class.start_or_restart!(
+        from_phone: '+15551234567',
+        target_count: 3,
+        interval_minutes: 15
+      )
 
       expect(session).to be_persisted
       expect(session.from_phone).to eq('+15551234567')
       expect(session.target_count).to eq(3)
+      expect(session.interval_minutes).to eq(15)
       expect(session.next_ping).to eq(1)
       expect(session).to be_active
     end
@@ -18,13 +23,43 @@ RSpec.describe SmsPingSession, type: :model do
       first = described_class.start_or_restart!(from_phone: '5551234567', target_count: 2)
       first.update!(next_ping: 2, last_pinged_at: 1.hour.ago)
 
-      second = described_class.start_or_restart!(from_phone: '+15551234567', target_count: 5)
+      second = described_class.start_or_restart!(
+        from_phone: '+15551234567',
+        target_count: 5,
+        interval_minutes: 15
+      )
 
       expect(second.id).to eq(first.id)
       expect(second.target_count).to eq(5)
+      expect(second.interval_minutes).to eq(15)
       expect(second.next_ping).to eq(1)
       expect(second.last_pinged_at).to be_nil
       expect(second).to be_active
+    end
+  end
+
+  describe '#due_for_ping?' do
+    it 'is not due until the interval has elapsed since create' do
+      session = described_class.start_or_restart!(
+        from_phone: '+15550004444',
+        target_count: 2,
+        interval_minutes: 15
+      )
+
+      expect(session.due_for_ping?(session.created_at + 14.minutes)).to eq(false)
+      expect(session.due_for_ping?(session.created_at + 15.minutes)).to eq(true)
+    end
+
+    it 'uses last_pinged_at after a ping' do
+      session = described_class.start_or_restart!(
+        from_phone: '+15550005555',
+        target_count: 3,
+        interval_minutes: 15
+      )
+      session.update!(last_pinged_at: 10.minutes.ago, next_ping: 2)
+
+      expect(session.due_for_ping?(Time.current)).to eq(false)
+      expect(session.due_for_ping?(6.minutes.from_now)).to eq(true)
     end
   end
 

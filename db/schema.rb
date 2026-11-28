@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_28_210000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_28_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -2152,6 +2152,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_210000) do
     t.datetime "last_pinged_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "interval_minutes", default: 60, null: false
     t.index ["active"], name: "index_sms_ping_sessions_on_active"
     t.index ["from_phone"], name: "index_sms_ping_sessions_on_from_phone", unique: true
   end

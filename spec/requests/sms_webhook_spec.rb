@@ -61,6 +61,26 @@ RSpec.describe 'POST /sms-webhook', type: :request do
       )
     end
 
+    it 'starts a stepped interval session for A.B' do
+      post_webhook(
+        {
+          eventType: 'SMS_INBOUND',
+          from: '+14155551237',
+          to: '+16505550100',
+          text: '2.3',
+          receivedAt: Time.current.iso8601
+        }
+      )
+
+      expect(response).to have_http_status(:ok)
+      session = SmsPingSession.find_by!(from_phone: '+14155551237')
+      expect(session.interval_minutes).to eq(20)
+      expect(session.target_count).to eq(3)
+      expect(Sms::Outbound).to have_received(:send_sms!).with(
+        hash_including(message: a_string_including('every 20 minutes, 3 times'))
+      )
+    end
+
     it 'replies even when it does not know what to do' do
       post_webhook(
         {
