@@ -161,7 +161,7 @@ module AssignmentSurveys
 
     def maap_or_maintainer_casual_names
       maap_ids = organization.company_teammates.employed.with_maap_management.pluck(:id)
-      maintainer_ids = assignment.object_maintainers.pluck(:company_teammate_id)
+      maintainer_ids = assignment.maintaining_teammates.map(&:id)
       CompanyTeammate
         .where(id: (maap_ids | maintainer_ids))
         .includes(:person)

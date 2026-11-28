@@ -14,7 +14,7 @@
         = f.text_field :name, value: @payload.name, class: "form-control", required: true
       .mb-3
         = f.label :department_id, "Department", class: "form-label"
-        = f.collection_select :department_id, @organization.departments.order(:name), :id, :name, { include_blank: "No department", selected: @payload.department_id }, class: "form-select"
+        = f.collection_select :department_id, @organization.departments.sort_by { |d| d.display_name.to_s.downcase }, :id, :display_name, { include_blank: "No department", selected: @payload.department_id }, class: "form-select"
       .mb-3
         = f.label :description, class: "form-label"
         = f.text_area :description, value: @payload.description, class: "form-control", rows: 4, required: true

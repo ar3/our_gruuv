@@ -10,6 +10,7 @@
       %h1.mb-0.me-2
         %i.bi.bi-people.me-2
         = @team.name
+      %span.badge.text-bg-light.border= @team.team_type_label
     .d-flex.align-items-center.gap-2
       - if policy(@team).update?
         = link_to edit_organization_team_path(@organization, @team), class: "btn btn-outline-secondary" do
@@ -110,6 +111,64 @@
     = render "organizations/teams/assignment_roster", roster: @assignment_roster, team: @team, organization: @organization
 
     .card.mb-4
+      .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
+        %h5.mb-0
+          %i.bi.bi-journal-bookmark.me-2
+          Clarity docs this team owns
+          %span.badge.bg-secondary.ms-2= @owned_clarity_documents.size
+        = link_to organization_clarity_documents_path(@organization), class: "btn btn-sm btn-outline-secondary" do
+          %i.bi.bi-collection.me-1
+          OG Clarity Library
+      .card-body
+        - if @owned_clarity_documents.any?
+          .list-group.list-group-flush
+            - @owned_clarity_documents.each do |document|
+              = link_to organization_clarity_document_path(@organization, document), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center" do
+                %span
+                  = document.title
+                  %span.badge.text-bg-light.border.ms-2= Document::KIND_LABELS[document.kind] || document.kind.humanize
+                %i.bi.bi-chevron-right.text-muted
+        - else
+          %p.text-muted.mb-0
+            No Clarity Library documents owned by this team yet.
+
+    .card.mb-4
+      .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
+        %h5.mb-0
+          %i.bi.bi-shield-check.me-2
+          MAAP objects this team maintains
+          %span.badge.bg-secondary.ms-2= @maintained_assignments.size + @maintained_positions.size + @maintained_abilities.size
+        - if @can_manage_team_maintained_objects
+          = link_to manage_maintained_objects_organization_team_path(@organization, @team), class: "btn btn-sm btn-outline-primary" do
+            %i.bi.bi-pencil.me-1
+            Manage
+      .card-body
+        - if @maintained_assignments.any? || @maintained_positions.any? || @maintained_abilities.any?
+          - if @maintained_assignments.any?
+            %h6.mb-2 Assignments
+            %ul.mb-3
+              - @maintained_assignments.each do |assignment|
+                %li
+                  = link_to assignment.title, organization_assignment_path(@organization, assignment)
+          - if @maintained_positions.any?
+            %h6.mb-2 Positions
+            %ul.mb-3
+              - @maintained_positions.each do |position|
+                %li
+                  = link_to position.display_name, organization_position_path(@organization, position)
+          - if @maintained_abilities.any?
+            %h6.mb-2 Abilities
+            %ul.mb-0
+              - @maintained_abilities.each do |ability|
+                %li
+                  = link_to ability.display_name, organization_ability_path(@organization, ability)
+        - else
+          %p.text-muted.mb-0
+            This team is not the maintainer of any Assignment, Position, or Ability yet.
+            - if @can_manage_team_maintained_objects
+              = link_to "Add objects", manage_maintained_objects_organization_team_path(@organization, @team), class: "text-decoration-none ms-1"
+
+    .card.mb-4
       .card-header
         %h5.mb-0
           %i.bi.bi-info-circle.me-2
@@ -120,6 +179,8 @@
             %dl.row.mb-0
               %dt.col-sm-4 Name
               %dd.col-sm-8= @team.name
+              %dt.col-sm-4 Type
+              %dd.col-sm-8= @team.team_type_label
               %dt.col-sm-4 Company
               %dd.col-sm-8= @team.company.display_name
               %dt.col-sm-4 Department

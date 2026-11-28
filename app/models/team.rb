@@ -1,6 +1,13 @@
 class Team < ApplicationRecord
   include HasProfileImage
 
+  TEAM_TYPES = %w[general library_co_owners maap_maintainers].freeze
+  TEAM_TYPE_LABELS = {
+    "general" => "General",
+    "library_co_owners" => "Library co-owners",
+    "maap_maintainers" => "MAAP Maintainers"
+  }.freeze
+
   # Associations
   belongs_to :company, class_name: 'Organization'
   belongs_to :department, class_name: 'Department', optional: true
@@ -14,10 +21,12 @@ class Team < ApplicationRecord
   has_many :primary_assignment_outcomes, through: :team_primary_outcomes, source: :assignment_outcome
   has_many :third_party_object_associations, as: :associatable, dependent: :destroy
   has_one :team_asana_link, dependent: :destroy
+  has_many :object_maintainerships, as: :maintainer, class_name: "ObjectMaintainer", dependent: :destroy
 
   # Validations
   validates :name, presence: true
   validates :company, presence: true
+  validates :team_type, presence: true, inclusion: { in: TEAM_TYPES }
 
   # Soft delete support
   scope :active, -> { where(deleted_at: nil) }
@@ -26,6 +35,9 @@ class Team < ApplicationRecord
   # Convenience scopes
   scope :ordered, -> { order(:name) }
   scope :for_company, ->(company) { where(company: company) }
+  scope :general, -> { where(team_type: "general") }
+  scope :library_co_owners, -> { where(team_type: "library_co_owners") }
+  scope :maap_maintainers, -> { where(team_type: "maap_maintainers") }
 
   # Instance methods
   def soft_delete!
@@ -46,6 +58,28 @@ class Team < ApplicationRecord
 
   def display_name
     name
+  end
+
+  # Select / list label: unfurled department (or Company-wide) prefixes the team name.
+  def display_name_with_department
+    prefix = department&.display_name.presence || "Company-wide"
+    "#{prefix} · #{name}"
+  end
+
+  def team_type_label
+    TEAM_TYPE_LABELS[team_type] || team_type.to_s.humanize
+  end
+
+  def library_co_owners?
+    team_type == "library_co_owners"
+  end
+
+  def maap_maintainers?
+    team_type == "maap_maintainers"
+  end
+
+  def general?
+    team_type == "general"
   end
 
   # For URL generation (friendly URLs)

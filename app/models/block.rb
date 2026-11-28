@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Block < ApplicationRecord
+  has_paper_trail
+
   BLOCK_TYPES = %w[text].freeze
 
   belongs_to :document, inverse_of: :blocks

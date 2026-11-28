@@ -19,7 +19,9 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
     'Assignment' => Assignment,
     'Ability' => Ability,
     'Aspiration' => Aspiration,
+    'Block' => Block,
     'Department' => Department,
+    'Document' => Document,
     'Goal' => Goal,
     'GoalCheckIn' => GoalCheckIn,
     'Observation' => Observation,
@@ -38,7 +40,11 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
     raise ActiveRecord::RecordNotFound if klass.blank? || item_id.blank?
 
     @auditable = find_auditable_in_organization(klass, item_id)
-    authorize @auditable, :show?
+    if @auditable.is_a?(Block)
+      authorize @auditable.document, :show?
+    else
+      authorize @auditable, :show?
+    end
   end
 
   def find_auditable_in_organization(klass, id)
@@ -51,6 +57,10 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
               klass.where(company_id: org.id)
             when 'Observation'
               klass.where(company_id: org.id)
+            when 'Document'
+              klass.where(organization_id: org.id)
+            when 'Block'
+              klass.joins(:document).where(documents: { organization_id: org.id })
             when 'Position'
               klass.for_company(org)
             when 'PositionSuggestionMilestone'

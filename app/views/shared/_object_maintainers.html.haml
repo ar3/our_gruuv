@@ -1,5 +1,5 @@
 -# Locals: maintainable, organization, manage_path (optional)
-- maintainers = maintainable.maintainers.includes(:person).sort_by { |t| [ t.person.last_name.to_s, t.person.first_name.to_s ] }
+- membership = maintainable.object_maintainer
 - can_manage = policy(maintainable).manage_maintainers?
 - manage_path = local_assigns[:manage_path]
 
@@ -7,22 +7,26 @@
   .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
     %h5.mb-0
       %i.bi.bi-people.me-2
-      Maintainers
+      Maintainer
     - if can_manage && manage_path.present?
       = link_to manage_path, class: "btn btn-sm btn-outline-primary" do
         %i.bi.bi-pencil.me-1
         Manage
   .card-body
-    - if maintainers.any?
-      %ul.list-unstyled.mb-0
-        - maintainers.each do |teammate|
-          %li.py-1
-            %i.bi.bi-person.me-1.text-muted
-            = teammate.person.display_name
+    - if membership
+      %p.mb-1
+        %i.bi.bi-person-check.me-1.text-muted
+        %strong= membership.maintainer_display_name
+        %span.badge.text-bg-light.border.ms-1= membership.maintainer_type.underscore.humanize
+      - covered = membership.maintaining_teammates
+      - if membership.maintainer_type != "CompanyTeammate" && covered.any?
+        %p.small.text-muted.mb-0
+          Covered people:
+          = covered.map { |t| t.person.display_name }.sort.to_sentence
     - else
       %p.text-muted.mb-0
-        No maintainers yet.
+        No maintainer yet.
         - if can_manage && manage_path.present?
-          = link_to "Add maintainers", manage_path, class: "text-decoration-none ms-1"
+          = link_to "Set maintainer", manage_path, class: "text-decoration-none ms-1"
       %p.small.text-muted.mb-0.mt-1
-        Maintainers are responsible for keeping this #{maintainable.class.name.downcase} clear and up to date.
+        Maintainer is responsible for keeping this #{maintainable.class.name.downcase} clear and up to date.

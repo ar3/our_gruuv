@@ -326,18 +326,22 @@ class Organizations::GoalsBulkEditController < Organizations::OrganizationNamesp
     end
     groups << ["Company", sort_sheet_owner_options(company_opts)] if company_opts.any?
 
-    dept_opts = Department.for_company(company).active.ordered.filter_map do |dept|
-      next if dept.display_name.blank?
+    dept_opts = Department.for_company(company).active.to_a
+      .sort_by { |dept| dept.display_name.to_s.downcase }
+      .filter_map do |dept|
+        next if dept.display_name.blank?
 
-      [dept.display_name, "Department_#{dept.id}"]
-    end
+        [dept.display_name, "Department_#{dept.id}"]
+      end
     groups << ["Departments", sort_sheet_owner_options(dept_opts)] if dept_opts.any?
 
-    team_opts = Team.for_company(company).active.ordered.filter_map do |team|
-      next if team.display_name.blank?
+    team_opts = Team.for_company(company).active.includes(:department).to_a
+      .sort_by { |team| team.display_name_with_department.to_s.downcase }
+      .filter_map do |team|
+        next if team.name.blank?
 
-      [team.display_name, "Team_#{team.id}"]
-    end
+        [team.display_name_with_department, "Team_#{team.id}"]
+      end
     groups << ["Teams", sort_sheet_owner_options(team_opts)] if team_opts.any?
 
     groups

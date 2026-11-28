@@ -35,5 +35,32 @@ RSpec.describe DepartmentGroupedSelectsHelper, type: :helper do
       expect(html.index("Company-wide")).to be < html.index("Alpha Skill")
       expect(html.index("Alpha Skill")).to be < html.index("Beta Skill")
     end
+
+    it "orders department groups by full unfurled department name" do
+      parent = create(:department, company: organization, name: "Zebra Parent")
+      child = create(:department, company: organization, name: "Alpha Child", parent_department: parent)
+      early = create(:department, company: organization, name: "Beta Root")
+      in_child = create(:ability, company: organization, name: "Child Skill", department: child)
+      in_early = create(:ability, company: organization, name: "Early Skill", department: early)
+
+      html = helper.abilities_grouped_options_for_select([in_child, in_early])
+
+      expect(html.index("Beta Root")).to be < html.index("Zebra Parent &gt; Alpha Child")
+    end
+  end
+
+  describe "#teams_grouped_options_for_select" do
+    it "prefixes teams with unfurled department and sorts by that label" do
+      parent = create(:department, company: organization, name: "Ops")
+      child = create(:department, company: organization, name: "Support", parent_department: parent)
+      company_wide = create(:team, company: organization, department: nil, name: "All Hands")
+      nested = create(:team, company: organization, department: child, name: "Tier 1")
+
+      html = helper.teams_grouped_options_for_select([nested, company_wide])
+
+      expect(html).to include("Company-wide · All Hands")
+      expect(html).to include("Ops &gt; Support · Tier 1")
+      expect(html.index("Company-wide · All Hands")).to be < html.index("Ops &gt; Support · Tier 1")
+    end
   end
 end

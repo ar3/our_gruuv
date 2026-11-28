@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_28_180000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_28_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -623,6 +623,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_180000) do
     t.datetime "published_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_documents_on_deleted_at"
     t.index ["kind"], name: "index_documents_on_kind"
     t.index ["organization_id", "title"], name: "index_documents_on_organization_id_and_title"
     t.index ["organization_id"], name: "index_documents_on_organization_id"
@@ -1337,15 +1339,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_180000) do
   create_table "object_maintainers", force: :cascade do |t|
     t.string "maintainable_type", null: false
     t.bigint "maintainable_id", null: false
-    t.bigint "company_teammate_id", null: false
     t.bigint "added_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "maintainer_type", null: false
+    t.bigint "maintainer_id", null: false
     t.index ["added_by_id"], name: "index_object_maintainers_on_added_by_id"
-    t.index ["company_teammate_id", "maintainable_type"], name: "index_object_maintainers_on_teammate_and_type"
-    t.index ["company_teammate_id"], name: "index_object_maintainers_on_company_teammate_id"
-    t.index ["maintainable_type", "maintainable_id", "company_teammate_id"], name: "index_object_maintainers_unique_membership", unique: true
     t.index ["maintainable_type", "maintainable_id"], name: "index_object_maintainers_on_maintainable"
+    t.index ["maintainable_type", "maintainable_id"], name: "index_object_maintainers_unique_maintainable", unique: true
+    t.index ["maintainer_type", "maintainer_id"], name: "index_object_maintainers_on_maintainer"
   end
 
   create_table "observable_moments", force: :cascade do |t|
@@ -2448,10 +2450,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_180000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "department_id"
+    t.string "team_type", default: "general", null: false
     t.index ["company_id"], name: "index_teams_on_company_id"
     t.index ["deleted_at"], name: "index_teams_on_deleted_at"
     t.index ["department_id"], name: "index_teams_on_department_id"
     t.index ["migrate_from_organization_id"], name: "index_teams_on_migrate_from_organization_id", unique: true
+    t.index ["team_type"], name: "index_teams_on_team_type"
   end
 
   create_table "third_party_object_associations", force: :cascade do |t|
@@ -2703,7 +2707,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_180000) do
   add_foreign_key "notifications", "notifications", column: "main_thread_id"
   add_foreign_key "notifications", "notifications", column: "original_message_id"
   add_foreign_key "object_maintainers", "teammates", column: "added_by_id"
-  add_foreign_key "object_maintainers", "teammates", column: "company_teammate_id"
   add_foreign_key "observable_moments", "organizations", column: "company_id"
   add_foreign_key "observable_moments", "people", column: "created_by_id"
   add_foreign_key "observable_moments", "teammates", column: "primary_potential_observer_id"

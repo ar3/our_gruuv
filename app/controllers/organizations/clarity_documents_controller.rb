@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class Organizations::ClarityDocumentsController < Organizations::OrganizationNamespaceBaseController
+  CREATE_LIBRARY_CO_OWNERS_KEY = "__create_library_co_owners_team__".freeze
+
   before_action :authenticate_person!
-  before_action :set_document, only: %i[show edit update destroy unlink_assignment]
+  before_action :set_document, only: %i[show edit update archive unarchive unlink_assignment]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -18,6 +20,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @linked_assignments = @document.linked_assignments.ordered.includes(:department)
     @can_edit = policy(@document).update?
     @can_manage_assignment_links = policy(@document).manage_assignment_links?
+    preload_document_owner_for_show!
   end
 
   def new
@@ -38,10 +41,10 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @document = Document.new(organization: @organization)
     assign_document_attributes(@document)
     apply_create_assignment_link(@document)
-    ensure_creator_owner_unless_admin!(@document)
+    ensure_creator_owner_unless_admin!(@document) unless @document.errors.any?
     authorize @document
 
-    if @document.save
+    if @document.errors.none? && @document.save
       redirect_after_create(@document)
     else
       prefill_from_assignment
@@ -59,9 +62,11 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def update
     authorize @document
     assign_document_attributes(@document)
-    ensure_creator_owner_unless_admin!(@document) unless clarity_library_admin?
+    unless clarity_library_admin? || @document.errors.any?
+      ensure_creator_owner_unless_admin!(@document)
+    end
 
-    if @document.save
+    if @document.errors.none? && @document.save
       redirect_to organization_clarity_document_path(@organization, @document),
                   notice: "Document updated."
     else
@@ -70,11 +75,18 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     end
   end
 
-  def destroy
+  def archive
     authorize @document
-    @document.destroy!
+    @document.archive!
     redirect_to organization_clarity_documents_path(@organization),
-                notice: "Document removed from the OG Clarity Library."
+                notice: "Document archived."
+  end
+
+  def unarchive
+    authorize @document
+    @document.unarchive!
+    redirect_to organization_clarity_document_path(@organization, @document),
+                notice: "Document restored to the OG Clarity Library."
   end
 
   def unlink_assignment
@@ -91,6 +103,16 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @document = Document.for_organization(@organization).find(params[:id])
   end
 
+  def preload_document_owner_for_show!
+    owner = @document.owner
+    return unless owner.is_a?(Team)
+
+    ActiveRecord::Associations::Preloader.new(
+      records: [ owner ],
+      associations: { company_teammates: :person }
+    ).call
+  end
+
   def document_params
     params.require(:document).permit(
       :title,
@@ -105,20 +127,46 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     document.title = permitted[:title]
     document.kind = permitted[:kind]
     document.body = permitted[:body] if permitted.key?(:body)
-    document.assign_owner_from_key!(permitted[:owner_key]) if permitted[:owner_key].present?
+
+    if create_library_co_owners_requested?(permitted[:owner_key])
+      team_name = params.dig(:library_co_owners_team, :name).to_s.strip
+      team_name = "#{document.title.to_s.strip.presence || 'Untitled'} Library Doc Owners" if team_name.blank?
+      team_name = Teams::UniqueName.call(organization: @organization, base: team_name)
+
+      result = Teams::CreateLibraryCoOwners.new(
+        organization: @organization,
+        name: team_name,
+        member_ids: params.dig(:library_co_owners_team, :member_ids),
+        actor: current_company_teammate
+      ).call
+
+      if result.team
+        document.assign_owner_from_key!("Team_#{result.team.id}")
+      else
+        result.errors.each { |message| document.errors.add(:base, "Library co-owners team: #{message}") }
+        document.assign_owner_from_key!("CompanyTeammate_#{current_company_teammate.id}")
+      end
+    elsif permitted[:owner_key].present?
+      document.assign_owner_from_key!(permitted[:owner_key])
+    end
+  end
+
+  def create_library_co_owners_requested?(owner_key = nil)
+    key = owner_key.presence || params.dig(:document, :owner_key)
+    key.to_s == CREATE_LIBRARY_CO_OWNERS_KEY
   end
 
   def ensure_creator_owner_unless_admin!(document)
     return if clarity_library_admin?
 
-    # Non-admins may own as themselves or as a Team they belong to — never another teammate.
+    # Non-admins may own as themselves, any Library co-owners team, or a Team they belong to.
     forced_to_self = false
 
     if document.owner_type == "CompanyTeammate" && document.owner_id != current_company_teammate.id
       forced_to_self = true
     elsif document.owner_type == "Team"
       team = @organization.teams.find_by(id: document.owner_id)
-      forced_to_self = !team&.company_teammates&.exists?(id: current_company_teammate.id)
+      forced_to_self = !(team&.library_co_owners? || team&.company_teammates&.exists?(id: current_company_teammate.id))
     elsif document.owner_type.in?(%w[Department Organization])
       forced_to_self = true
     end
@@ -167,8 +215,19 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   end
 
   def load_form_collections
+    @create_library_co_owners_key = CREATE_LIBRARY_CO_OWNERS_KEY
     @owner_options = clarity_document_owner_options
     @clarity_library_admin = clarity_library_admin?
+    @library_co_owners_member_candidates = CompanyTeammate.employed
+      .where(organization: @organization)
+      .includes(:person, employment_tenures: { position: { title: :department } })
+      .joins(:person)
+      .order("people.last_name ASC", "people.first_name ASC")
+    title_for_default = @document&.title.to_s.strip.presence || "Untitled"
+    @suggested_library_co_owners_team_name = Teams::UniqueName.call(
+      organization: @organization,
+      base: "#{title_for_default} Library Doc Owners"
+    )
   end
 
   def clarity_document_owner_options
@@ -187,49 +246,51 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       ["Me", [[me_label, "CompanyTeammate_#{current_company_teammate.id}"]]]
     ]
 
-    my_teams = current_company_teammate.teams.merge(Team.for_company(@organization).active).includes(:department)
-    grouped.concat(teams_owner_optgroups(my_teams, prefix: "My teams"))
+    library_teams = Team.for_company(@organization).active.library_co_owners.includes(:department)
+    grouped.concat(teams_owner_optgroups(library_teams, prefix: "Library co-owners teams"))
+
+    my_other_teams = current_company_teammate.teams
+      .merge(Team.for_company(@organization).active)
+      .includes(:department)
+      .reject(&:library_co_owners?)
+    grouped.concat(teams_owner_optgroups(my_other_teams, prefix: "My teams"))
     grouped
   end
 
   def admin_owner_options
     company_options = [["Everyone in #{@organization.display_name}", "Organization_#{@organization.id}"]]
 
-    department_options = @organization.departments.order(:name).map do |department|
-      [department.display_name, "Department_#{department.id}"]
-    end
+    department_options = @organization.departments
+      .sort_by { |department| department.display_name.to_s.downcase }
+      .map do |department|
+        [department.display_name, "Department_#{department.id}"]
+      end
 
     teammate_options = @organization.company_teammates.includes(:person).map do |teammate|
       name = teammate.person&.display_name.presence || teammate.person&.full_name.presence || "Teammate ##{teammate.id}"
       [name, "CompanyTeammate_#{teammate.id}", name.to_s.downcase]
     end.sort_by { |(_, _, sort_key)| sort_key }.map { |label, value, _| [label, value] }
 
+    all_teams = @organization.teams.active.includes(:department).to_a
+    library_teams = all_teams.select(&:library_co_owners?)
+    other_teams = all_teams.reject(&:library_co_owners?)
+
     grouped = []
     grouped << ["Company", company_options]
     grouped << ["Departments", department_options] if department_options.any?
-    grouped.concat(teams_owner_optgroups(@organization.teams.active.includes(:department)))
+    grouped.concat(teams_owner_optgroups(library_teams, prefix: "Library co-owners teams"))
+    grouped.concat(teams_owner_optgroups(other_teams, prefix: "Teams"))
     grouped << ["Teammates", teammate_options] if teammate_options.any?
     grouped
   end
 
-  # Company-wide teams first, then departments A-Z; teams A-Z within each group.
+  # Teams listed with unfurled department prefix, sorted by that full label.
   def teams_owner_optgroups(teams, prefix: "Teams")
-    teams_by_department = Array(teams).group_by(&:department)
-    ordered_departments = teams_by_department.keys.sort_by { |dept| dept ? [1, dept.display_name.to_s.downcase] : [0, ""] }
+    options = Array(teams)
+      .map { |team| [team.display_name_with_department, "Team_#{team.id}"] }
+      .sort_by { |label, _value| label.to_s.downcase }
+    return [] if options.empty?
 
-    ordered_departments.filter_map do |department|
-      department_teams = teams_by_department[department]
-                          .sort_by { |team| team.display_name.to_s.downcase }
-      next if department_teams.empty?
-
-      group_label =
-        if department
-          "#{prefix} · #{department.display_name}"
-        else
-          "#{prefix} · Company-wide"
-        end
-
-      [group_label, department_teams.map { |team| [team.display_name, "Team_#{team.id}"] }]
-    end
+    [[prefix, options]]
   end
 end

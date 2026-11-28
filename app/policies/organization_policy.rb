@@ -137,10 +137,7 @@ class OrganizationPolicy < ApplicationPolicy
     return false unless record == viewing_teammate.organization
     return true if admin_bypass?
     return true if viewing_teammate.can_manage_employment?
-    return true if ObjectMaintainer.exists?(
-      company_teammate_id: viewing_teammate.id,
-      maintainable_type: "Ability"
-    )
+    return true if ObjectMaintainer.covers_teammate_as_ability_maintainer?(viewing_teammate)
 
     false
   end

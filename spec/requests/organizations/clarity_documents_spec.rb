@@ -58,8 +58,12 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("clarityLibraryShowPageHelp")
       expect(response.body).to include("Page the on-call.")
       expect(response.body).to include("Support Lead")
+      expect(response.body).to include("Actions")
+      expect(response.body).to include("Edit document")
+      expect(response.body).to include("Archive document")
       expect(response.body).to include("Linked Assignments")
       expect(response.body).to include("Troubleshooting")
+      expect(response.body).to include("View full change history")
     end
 
     it "lets a MAAP manager unlink without offering edit" do
@@ -76,6 +80,57 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Unlink")
       expect(response.body).to include("only the owner")
       expect(response.body).not_to include('aria-label="Edit Document"')
+    end
+
+    it "shows a team owner with a team link and overlapping member avatars" do
+      team = create(:team, :library_co_owners, company: organization, name: "Escalation Doc Owners")
+      create(:team_member, team: team, company_teammate: person_teammate)
+      create(:team_member, team: team, company_teammate: other_teammate)
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: team,
+                        title: "Escalation Guide")
+
+      get organization_clarity_document_path(organization, document)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Escalation Doc Owners")
+      expect(response.body).to include(organization_team_path(organization, team))
+      expect(response.body).to include(organization_company_teammate_path(organization, person_teammate))
+      expect(response.body).to include(organization_company_teammate_path(organization, other_teammate))
+      expect(response.body).to include(person_teammate.person.preferred_first_then_last_display_name)
+      expect(response.body).to include("View full change history")
+      expect(response.body).to include("paper_trail")
+      expect(response.body).to include("item_type=Document")
+      expect(response.body).to include("item_id=#{document.id}")
+    end
+
+    it "archives instead of deleting and keeps a paper trail" do
+      PaperTrail.enabled = true
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Soon Archived")
+
+      expect {
+        patch archive_organization_clarity_document_path(organization, document)
+      }.to change { document.reload.versions.count }.by_at_least(1)
+
+      expect(response).to redirect_to(organization_clarity_documents_path(organization))
+      expect(document.reload).to be_archived
+
+      get organization_clarity_documents_path(organization)
+      expect(response.body).not_to include("Soon Archived")
+
+      get organization_clarity_document_path(organization, document)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("This document is archived")
+
+      patch unarchive_organization_clarity_document_path(organization, document)
+      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
+      expect(document.reload).not_to be_archived
+    ensure
+      PaperTrail.enabled = false
     end
   end
 
@@ -122,6 +177,31 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(document.linked_assignments).to be_empty
       expect(document.kind).to eq("faq_reference")
     end
+
+    it "creates a Library co-owners team from Owner and assigns it as owner" do
+      expect {
+        post organization_clarity_documents_path(organization), params: {
+          library_co_owners_team: {
+            name: "Co-owned Guide Library Doc Owners",
+            member_ids: [ person_teammate.id, other_teammate.id ]
+          },
+          document: {
+            title: "Co-owned Guide",
+            kind: "playbook",
+            body: "Owned by a library team.",
+            owner_key: Organizations::ClarityDocumentsController::CREATE_LIBRARY_CO_OWNERS_KEY
+          }
+        }
+      }.to change(Document, :count).by(1)
+        .and change(Team, :count).by(1)
+
+      document = Document.order(:id).last
+      team = Team.order(:id).last
+      expect(team.team_type).to eq("library_co_owners")
+      expect(team.name).to eq("Co-owned Guide Library Doc Owners")
+      expect(team.company_teammates).to include(person_teammate, other_teammate)
+      expect(document.owner).to eq(team)
+    end
   end
 
   describe "DELETE unlink_assignment" do
@@ -165,21 +245,39 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to match(/id="document_kind_playbook"[^>]*checked/)
     end
 
-    it "groups owner teams by department for Clarity Library Admins" do
+    it "lists owner teams with unfurled department prefixes for Clarity Library Admins" do
       admin_person = create(:person)
       create(:teammate, :unassigned_employee, :clarity_library_admin, person: admin_person, organization: organization)
-      department = create(:department, company: organization, name: "Customer Experience")
+      parent = create(:department, company: organization, name: "Customer Experience")
+      child = create(:department, company: organization, name: "Support", parent_department: parent)
       create(:team, company: organization, department: nil, name: "Company Ops")
-      create(:team, company: organization, department: department, name: "CX Pod")
+      create(:team, company: organization, department: child, name: "CX Pod")
+      create(:team, :library_co_owners, company: organization, department: nil, name: "Doc Owners Guild")
 
       sign_in_as_teammate_for_request(admin_person, organization)
       get new_organization_clarity_document_path(organization)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("<optgroup label=\"Teams · Company-wide\">")
-      expect(response.body).to include("<optgroup label=\"Teams · Customer Experience\">")
-      expect(response.body).to include("Company Ops")
-      expect(response.body).to include("CX Pod")
+      expect(response.body).to include("Create new Library co-owners team")
+      expect(response.body).to include("<optgroup label=\"Library co-owners teams\">")
+      expect(response.body).to include("Company-wide · Doc Owners Guild")
+      expect(response.body).to include("<optgroup label=\"Teams\">")
+      expect(response.body).to include("Company-wide · Company Ops")
+      expect(response.body).to include("Customer Experience &gt; Support · CX Pod")
+      expect(response.body.index("Company-wide · Company Ops")).to be < response.body.index("Customer Experience &gt; Support · CX Pod")
+    end
+
+    it "includes all Library co-owners teams for non-admin authors, even when they are not members" do
+      library_team = create(:team, :library_co_owners, company: organization, name: "Shared Doc Owners")
+      get new_organization_clarity_document_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("<optgroup label=\"Library co-owners teams\">")
+      expect(response.body).to include("Shared Doc Owners")
+      expect(response.body).to include("Create new Library co-owners team")
+      expect(response.body).to include("Untitled Library Doc Owners")
+      expect(response.body).to include("__create_library_co_owners_team__")
+      expect(response.body).not_to include('id="create_library_co_owners"')
     end
 
     it "shows kinds with descriptions and owner help" do
@@ -210,7 +308,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("form-check-input")
       expect(response.body).to include("<optgroup label=\"Me\">")
       expect(response.body).to include("can edit")
-      expect(response.body).to include("must periodically verify")
+      expect(response.body).to include("must periodically re-verify")
     end
   end
 end

@@ -33,8 +33,17 @@ class DocumentPolicy < ApplicationPolicy
     clarity_library_admin? || owner_editor?
   end
 
-  def destroy?
+  def archive?
     update?
+  end
+
+  def unarchive?
+    update?
+  end
+
+  # Documents are archived, never destroyed.
+  def destroy?
+    false
   end
 
   # MAAP managers (and owners/admins) may link/unlink Assignments without editing body.
@@ -52,9 +61,10 @@ class DocumentPolicy < ApplicationPolicy
       return scope.none unless viewing_teammate
 
       person = viewing_teammate.person
-      return scope.all if person.admin? || person.og_admin?
+      base = scope.unarchived
+      return base if person.admin? || person.og_admin?
 
-      scope.where(organization_id: viewing_teammate.organization_id)
+      base.where(organization_id: viewing_teammate.organization_id)
     end
   end
 

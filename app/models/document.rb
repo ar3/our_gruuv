@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Document < ApplicationRecord
+  has_paper_trail
+
   OWNER_TYPES = %w[CompanyTeammate Team Department Organization].freeze
 
   # Closed vocabulary: one primary kind per document. Announcement + training_record
@@ -87,14 +89,14 @@ class Document < ApplicationRecord
   belongs_to :organization
   belongs_to :owner, polymorphic: true
 
-  has_many :blocks, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :document
-  has_many :document_links, dependent: :destroy, inverse_of: :document
+  has_many :blocks, -> { order(:position, :id) }, dependent: :restrict_with_exception, inverse_of: :document
+  has_many :document_links, dependent: :restrict_with_exception, inverse_of: :document
   has_many :linked_assignments,
            through: :document_links,
            source: :linkable,
            source_type: "Assignment"
 
-  accepts_nested_attributes_for :blocks, allow_destroy: true
+  accepts_nested_attributes_for :blocks, allow_destroy: false
 
   before_validation :normalize_owner_type
   before_validation :ensure_published_at
@@ -107,6 +109,8 @@ class Document < ApplicationRecord
 
   scope :for_organization, ->(organization) { where(organization: organization) }
   scope :ordered, -> { order(:title) }
+  scope :unarchived, -> { where(deleted_at: nil) }
+  scope :archived, -> { where.not(deleted_at: nil) }
 
   attr_accessor :body
   attr_accessor :owner_key
@@ -118,6 +122,18 @@ class Document < ApplicationRecord
 
   def to_param
     "#{id}-#{title.to_s.parameterize}"
+  end
+
+  def archived?
+    deleted_at.present?
+  end
+
+  def archive!
+    update!(deleted_at: Time.current)
+  end
+
+  def unarchive!
+    update!(deleted_at: nil)
   end
 
   def kind_label
@@ -159,7 +175,9 @@ class Document < ApplicationRecord
     case owner
     when CompanyTeammate
       owner.person&.display_name.presence || owner.person&.full_name.presence || "Teammate ##{owner.id}"
-    when Organization, Department, Team
+    when Team
+      owner.display_name_with_department
+    when Organization, Department
       owner.try(:display_name).presence || owner.try(:name).presence || "#{owner_type} ##{owner_id}"
     else
       "#{owner_type} ##{owner_id}"

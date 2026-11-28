@@ -6,7 +6,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     :show, :edit, :update, :archive,
     :manage_members, :update_members,
     :manage_assignment_needs, :update_assignment_needs,
-    :manage_primary_outcomes, :update_primary_outcomes
+    :manage_primary_outcomes, :update_primary_outcomes,
+    :manage_maintained_objects, :update_maintained_objects
   ]
 
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
@@ -22,8 +23,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     end
     teams_array = @teams.to_a
     grouped = teams_array.group_by(&:department)
-    @teams_by_department = grouped.sort_by { |dept, _| dept ? [1, dept.display_name] : [0, ''] }.to_h
-    @teams_by_department.each_value { |list| list.sort_by!(&:name) }
+    @teams_by_department = grouped.sort_by { |dept, _| dept ? [1, dept.display_name.to_s.downcase] : [0, ''] }.to_h
+    @teams_by_department.each_value { |list| list.sort_by! { |team| team.name.to_s.downcase } }
     @department_stats = {}
     @teams_by_department.each do |dept, list|
       @department_stats[dept] = { teams_count: list.size }
@@ -62,6 +63,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
                   else
                     Goal.none
                   end
+
+    load_team_ownership_sections
   end
 
   def new
@@ -219,6 +222,33 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     redirect_to organization_team_path(@organization, @team), notice: "Team primary outcomes were updated."
   end
 
+  def manage_maintained_objects
+    authorize @team, :update?
+    load_maintained_objects_form
+  end
+
+  def update_maintained_objects
+    authorize @team, :update?
+
+    unless can_manage_team_maintained_objects?
+      redirect_to organization_team_path(@organization, @team),
+                  alert: "You do not have permission to change MAAP objects this team maintains."
+      return
+    end
+
+    ::Teams::SetMaintainedObjects.new(
+      team: @team,
+      actor: current_company_teammate,
+      assignment_ids: params[:assignment_ids],
+      position_ids: params[:position_ids],
+      ability_ids: params[:ability_ids],
+      unrestricted: unrestricted_maintainer_admin?
+    ).call
+
+    redirect_to organization_team_path(@organization, @team),
+                notice: "MAAP objects this team maintains were updated."
+  end
+
   private
 
   def set_team
@@ -232,7 +262,52 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
   end
 
   def team_params
-    params.require(:team).permit(:name, :huddle_channel_id, :department_id, :profile_image, :remove_profile_image)
+    permitted = [ :name, :huddle_channel_id, :department_id, :profile_image, :remove_profile_image ]
+    permitted << :team_type if can_set_team_type?
+    params.require(:team).permit(*permitted)
+  end
+
+  def can_set_team_type?
+    return true if current_person&.admin? || current_person&.og_admin?
+    return true if current_company_teammate&.can_manage_departments_and_teams?
+    return true if current_company_teammate&.can_manage_maap?
+
+    false
+  end
+
+  def unrestricted_maintainer_admin?
+    return true if current_person&.admin? || current_person&.og_admin?
+
+    current_company_teammate&.can_manage_maap?
+  end
+
+  def can_manage_team_maintained_objects?
+    # Same grain as object maintainer management: MAAP/admin (plus dept/teams managers for team cockpit).
+    return true if unrestricted_maintainer_admin?
+    return true if current_company_teammate&.can_manage_departments_and_teams?
+
+    false
+  end
+
+  def load_team_ownership_sections
+    memberships = @team.object_maintainerships.includes(:maintainable).to_a
+    @maintained_assignments = memberships.select { |m| m.maintainable_type == "Assignment" }.map(&:maintainable).compact.sort_by { |a| a.title.to_s.downcase }
+    @maintained_positions = memberships.select { |m| m.maintainable_type == "Position" }.map(&:maintainable).compact
+    @maintained_abilities = memberships.select { |m| m.maintainable_type == "Ability" }.map(&:maintainable).compact.sort_by { |a| a.display_name.to_s.downcase }
+    @owned_clarity_documents = Document.for_organization(@organization)
+      .where(owner_type: "Team", owner_id: @team.id)
+      .ordered
+    @can_manage_team_maintained_objects = can_manage_team_maintained_objects?
+  end
+
+  def load_maintained_objects_form
+    load_team_ownership_sections
+    @candidate_assignments = @organization.assignments.unarchived.includes(:department).order(:title)
+    @candidate_abilities = @organization.abilities.unarchived.order(:name)
+    @candidate_positions = Position.joins(:title).where(titles: { company_id: @organization.id }).includes(:title).order("titles.external_title")
+    @selected_assignment_ids = @maintained_assignments.map(&:id).to_set
+    @selected_position_ids = @maintained_positions.map(&:id).to_set
+    @selected_ability_ids = @maintained_abilities.map(&:id).to_set
   end
 
   def load_slack_channels_for_team_edit

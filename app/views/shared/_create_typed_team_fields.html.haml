@@ -1,0 +1,89 @@
+-# Shared create-typed-team fields (MAAP Maintainers from maintainer picker, Library co-owners from Owner, etc.)
+-# Locals:
+-#   form: form builder (required for selection toolbar)
+-#   param_namespace: "maap_maintainers_team" / "library_co_owners_team"
+-#   team_type_label: "MAAP Maintainers"
+-#   member_candidates: enumerable of CompanyTeammate
+-#   default_member_ids: Array of Integer
+-#   name_value: optional String
+-#   placeholder: optional String
+-#   heading: optional String
+-#   help_text: optional String
+-#   name_caption: optional String under the team name field
+-#   save_label: optional (only used if show_toolbar_save)
+-#   show_toolbar_save: false by default (outer form owns Save)
+- param_namespace = local_assigns.fetch(:param_namespace)
+- team_type_label = local_assigns.fetch(:team_type_label)
+- member_candidates = Array(local_assigns.fetch(:member_candidates))
+- default_member_ids = Array(local_assigns.fetch(:default_member_ids)).map(&:to_i)
+- name_value = local_assigns[:name_value]
+- placeholder = local_assigns.fetch(:placeholder, "e.g. #{@maintainable_label.presence || 'Object'} Maintainers")
+- heading = local_assigns.fetch(:heading, "New #{team_type_label} team")
+- help_text = local_assigns[:help_text]
+- name_caption = local_assigns[:name_caption]
+- form = local_assigns.fetch(:form)
+- show_toolbar_save = local_assigns.fetch(:show_toolbar_save, false)
+- save_label = local_assigns.fetch(:save_label, "Save")
+- name_field_data = local_assigns.fetch(:name_field_data, {})
+- name_field_id = "#{param_namespace}_name"
+
+%p.mb-2
+  %strong= heading
+  - if help_text.present?
+    %span.text-muted= help_text
+
+.mb-3
+  = label_tag name_field_id, "Team name", class: "form-label"
+  = text_field_tag "#{param_namespace}[name]",
+                   name_value,
+                   class: "form-control",
+                   id: name_field_id,
+                   placeholder: placeholder,
+                   data: name_field_data
+  - if name_caption.present?
+    .form-text= name_caption
+
+- if member_candidates.any?
+  = label_tag nil, "Members", class: "form-label"
+  .mb-0{data: {controller: "selection-toolbar options-filter"}}
+    = render "shared/selection_pages/toolbar",
+             form: form,
+             save_label: save_label,
+             can_manage: true,
+             search_placeholder: "Search teammates...",
+             search_aria_label: "Filter teammates",
+             show_save: show_toolbar_save,
+             large_save: true
+
+    .selection-page-columns{data: {options_filter_target: "list"}}
+      - member_candidates.each do |teammate|
+        - checked = default_member_ids.include?(teammate.id)
+        - display_name = teammate.person.preferred_first_then_last_display_name
+        - checkbox_id = "#{param_namespace}_member_#{teammate.id}"
+        %label.card.filterable-option.text-decoration-none{for: checkbox_id, style: "cursor: pointer;"}
+          .card-body
+            .d-flex.align-items-start
+              .form-check.me-2.mt-1
+                = check_box_tag "#{param_namespace}[member_ids][]",
+                                teammate.id,
+                                checked,
+                                class: "form-check-input",
+                                id: checkbox_id,
+                                data: {selection_toolbar_label: display_name}
+              .flex-grow-1
+                .d-flex.align-items-center.mb-2
+                  .me-3
+                    = teammate_profile_image(teammate, size: 48)
+                  .flex-grow-1
+                    %h6.mb-1= display_name
+                - active_tenure = teammate.employment_tenures.find { |tenure| tenure.ended_at.nil? && tenure.company_id == teammate.organization_id }
+                - department = active_tenure&.position&.title&.department
+                - if department
+                  %p.text-muted.mb-1
+                    %small Department: #{department.display_name}
+                - if active_tenure&.position&.title
+                  %p.text-muted.mb-0
+                    %small Position: #{active_tenure.position.title.external_title}
+- else
+  .alert.alert-warning.mb-0
+    No teammates available to add to this team.

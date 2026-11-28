@@ -230,7 +230,7 @@ RSpec.describe AssignmentSurveys::ExpectationAlignmentScore do
     it "shows for assignment maintainers even with one employee" do
       maintainer = create(:teammate, :assigned_employee, organization: organization, can_manage_maap: false)
       create(:employment_tenure, company_teammate: maintainer, company: organization)
-      assignment.object_maintainers.create!(company_teammate: maintainer)
+      assignment.create_object_maintainer!(maintainer: maintainer)
       a = create_employee
       create_finalized_check_in(
         teammate: a,

@@ -1478,11 +1478,14 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     # 4) Departments: hierarchically and alphabetically (root first, then children alphabetically)
     options.concat(department_goal_owner_options(company))
 
-    # Teams (alphabetically)
-    Team.where(company: company).ordered.each do |t|
-      next unless t.display_name.present? && t.id.present?
-      options << ["Team: #{t.display_name}", "Team_#{t.id}"]
-    end
+    # Teams (department-prefixed, sorted by unfurled label)
+    Team.where(company: company).includes(:department).to_a
+      .sort_by { |t| t.display_name_with_department.to_s.downcase }
+      .each do |t|
+        next unless t.name.present? && t.id.present?
+
+        options << ["Team: #{t.display_name_with_department}", "Team_#{t.id}"]
+      end
 
     options.reject { |label, value| label.blank? || value.blank? || value.nil? }
   end
@@ -1518,11 +1521,13 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     dept_opts = department_goal_owner_options(company)
     groups << ["Departments", dept_opts] if dept_opts.any?
 
-    team_opts = Team.where(company: company).ordered.filter_map do |team|
-      next unless team.display_name.present? && team.id.present?
+    team_opts = Team.where(company: company).includes(:department).to_a
+      .sort_by { |team| team.display_name_with_department.to_s.downcase }
+      .filter_map do |team|
+        next unless team.name.present? && team.id.present?
 
-      ["Team: #{team.display_name}", "Team_#{team.id}"]
-    end
+        ["Team: #{team.display_name_with_department}", "Team_#{team.id}"]
+      end
     groups << ["Teams", team_opts] if team_opts.any?
 
     groups

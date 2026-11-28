@@ -17,6 +17,16 @@
     .form-text
       Give your team a descriptive name that identifies its purpose or members.
 
+  - if local_assigns.fetch(:show_team_type, true)
+    .mb-3
+      = form.label :team_type, "Team type", class: "form-label"
+      = form.select :team_type,
+                   Team::TEAM_TYPES.map { |type| [ Team::TEAM_TYPE_LABELS[type], type ] },
+                   {},
+                   class: "form-select"
+      .form-text.text-muted
+        General teams are the default. Library co-owners own Clarity docs together. MAAP Maintainers steward Assignments, Positions, and Abilities. A team has exactly one type.
+
   - if defined?(@departments) && @departments.present?
     .mb-3
       = form.label :department_id, "Department", class: "form-label"

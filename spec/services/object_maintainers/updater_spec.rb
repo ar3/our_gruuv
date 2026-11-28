@@ -13,25 +13,39 @@ RSpec.describe ObjectMaintainers::Updater do
     create(:object_maintainer, maintainable: assignment, company_teammate: maintainer, added_by: maap_admin)
   end
 
-  it "lets a MAAP admin add and remove maintainers including self-removals" do
+  it "lets a MAAP admin set a single maintainer including replacing self-coverage" do
     described_class.new(
       maintainable: assignment,
       actor: maap_admin,
-      selected_teammate_ids: [ peer.id ],
+      maintainer_key: "CompanyTeammate_#{peer.id}",
       unrestricted: true
     ).call
 
-    expect(assignment.reload.maintainers).to contain_exactly(peer)
+    expect(assignment.reload.maintainer).to eq(peer)
   end
 
-  it "lets a maintainer add others but not remove themselves" do
+  it "lets a maintainer change to a team they belong to" do
+    team = create(:team, company: organization)
+    create(:team_member, team: team, company_teammate: maintainer)
+
     described_class.new(
       maintainable: assignment,
       actor: maintainer,
-      selected_teammate_ids: [ peer.id ],
+      maintainer_key: "Team_#{team.id}",
       unrestricted: false
     ).call
 
-    expect(assignment.reload.maintainers).to contain_exactly(maintainer, peer)
+    expect(assignment.reload.maintainer).to eq(team)
+  end
+
+  it "does not let a maintainer abandon coverage to someone else" do
+    described_class.new(
+      maintainable: assignment,
+      actor: maintainer,
+      maintainer_key: "CompanyTeammate_#{peer.id}",
+      unrestricted: false
+    ).call
+
+    expect(assignment.reload.maintainer).to eq(maintainer)
   end
 end

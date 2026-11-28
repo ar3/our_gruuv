@@ -1,0 +1,30 @@
+-# Locals: document, organization
+- owner = document.owner
+
+%h6.text-muted Owner
+- case owner
+- when CompanyTeammate
+  .d-flex.align-items-center.gap-2
+    = link_to organization_company_teammate_path(organization, owner), class: "d-inline-block text-decoration-none rounded-circle border border-2 border-white shadow-sm", style: "width: 36px; height: 36px; overflow: hidden; box-sizing: content-box;", title: owner.person.preferred_first_then_last_display_name, data: { bs_toggle: "tooltip", bs_placement: "top" } do
+      = teammate_profile_image(owner, size: 36)
+    = link_to owner.person.preferred_first_then_last_display_name, organization_company_teammate_path(organization, owner), class: "text-decoration-none"
+- when Team
+  .d-flex.flex-column.gap-2
+    = link_to organization_team_path(organization, owner), class: "text-decoration-none fw-semibold" do
+      = owner.display_name_with_department
+    - members = owner.company_teammates.includes(:person).sort_by { |t| [ t.person.last_name.to_s, t.person.first_name.to_s ] }
+    - if members.any?
+      .d-flex.align-items-center{style: "margin-left: -0.25rem;"}
+        - members.first(12).each_with_index do |teammate, idx|
+          = link_to organization_company_teammate_path(organization, teammate), class: "d-inline-block text-decoration-none rounded-circle border border-2 border-white shadow-sm", style: "width: 36px; height: 36px; overflow: hidden; box-sizing: content-box; margin-left: #{idx.zero? ? 0 : -0.65}rem; z-index: #{members.size - idx};", title: teammate.person.preferred_first_then_last_display_name, data: { bs_toggle: "tooltip", bs_placement: "top" } do
+            = teammate_profile_image(teammate, size: 36)
+        - if members.size > 12
+          %span.small.text-muted.ms-2 +#{members.size - 12} more
+    - else
+      %p.small.text-muted.mb-0 No members on this team yet.
+- when Department
+  = link_to owner.display_name, organization_department_path(organization, owner), class: "text-decoration-none"
+- when Organization
+  %div= owner.display_name
+- else
+  %div= document.owner_display_name

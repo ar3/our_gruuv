@@ -151,6 +151,10 @@ module PaperTrailHelper
       organization_title_path(organization, record)
     when TalentDensityStance
       organization_talent_density_path(organization)
+    when Document
+      organization_clarity_document_path(organization, record)
+    when Block
+      organization_clarity_document_path(organization, record.document)
     end
   end
 

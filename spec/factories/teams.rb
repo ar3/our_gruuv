@@ -3,9 +3,18 @@ FactoryBot.define do
     sequence(:name) { |n| "Team #{n}" }
     association :company, factory: :organization
     department { nil }
+    team_type { "general" }
 
     trait :with_department do
       department { association(:department, company: company) }
+    end
+
+    trait :library_co_owners do
+      team_type { "library_co_owners" }
+    end
+
+    trait :maap_maintainers do
+      team_type { "maap_maintainers" }
     end
 
     trait :archived do

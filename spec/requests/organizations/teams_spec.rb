@@ -255,6 +255,22 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('No department')
     end
 
+    it 'shows team type, clarity ownership, and MAAP maintainer sections' do
+      team.update!(team_type: 'library_co_owners')
+      create(:document, :with_text_block, organization: organization, owner: team, title: 'Team Playbook')
+      assignment = create(:assignment, company: organization, title: 'Maintained Assignment')
+      create(:object_maintainer, maintainable: assignment, maintainer: team)
+
+      get organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Library co-owners')
+      expect(response.body).to include('Clarity docs this team owns')
+      expect(response.body).to include('Team Playbook')
+      expect(response.body).to include('MAAP objects this team maintains')
+      expect(response.body).to include('Maintained Assignment')
+    end
+
     it 'collapses member names/emails by default and shows team goals under members' do
       member_person = create(:person, first_name: 'Casey', last_name: 'Member', email: 'casey@example.com')
       member = create(:teammate, person: member_person, organization: organization,

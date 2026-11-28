@@ -900,9 +900,11 @@ Rails.application.routes.draw do
     resources :position_level_sets, only: [:show], param: :name, module: :organizations
     
     # OG Clarity Library (Documents / Blocks)
-    resources :clarity_documents, path: "clarity-library", module: :organizations do
+    resources :clarity_documents, path: "clarity-library", module: :organizations, except: [:destroy] do
       member do
         delete :unlink_assignment
+        patch :archive
+        patch :unarchive
       end
     end
 
@@ -1146,6 +1148,8 @@ Rails.application.routes.draw do
         patch :update_assignment_needs
         get :manage_primary_outcomes
         patch :update_primary_outcomes
+        get :manage_maintained_objects
+        patch :update_maintained_objects
       end
       resources :assignment_needs, only: [], module: :teams do
         member do

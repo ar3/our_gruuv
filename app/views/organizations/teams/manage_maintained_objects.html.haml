@@ -1,0 +1,67 @@
+- content_for :title, "MAAP objects — #{@team.name}"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Teams", url: organization_teams_path(@organization) }, { label: @team.name, url: organization_team_path(@organization, @team) }, { label: "MAAP objects", url: nil }])
+
+- content_for :header do
+  %h1.mb-0
+    %i.bi.bi-shield-check.me-2
+    MAAP objects this team maintains
+
+%p.text-muted
+  Choose Assignments, Positions, and Abilities for which
+  %strong= @team.name
+  is the single maintainer. Setting this team replaces any previous maintainer on that object.
+
+= form_with url: update_maintained_objects_organization_team_path(@organization, @team), method: :patch, local: true do
+  .card.mb-4
+    .card-header
+      %h5.mb-0 Assignments
+    .card-body
+      - if @candidate_assignments.any?
+        - @candidate_assignments.each do |assignment|
+          .form-check
+            = check_box_tag "assignment_ids[]",
+                            assignment.id,
+                            @selected_assignment_ids.include?(assignment.id),
+                            class: "form-check-input",
+                            id: "assignment_#{assignment.id}"
+            = label_tag "assignment_#{assignment.id}", assignment.title, class: "form-check-label"
+      - else
+        %p.text-muted.mb-0 No assignments available.
+
+  .card.mb-4
+    .card-header
+      %h5.mb-0 Positions
+    .card-body
+      - if @candidate_positions.any?
+        - @candidate_positions.each do |position|
+          .form-check
+            = check_box_tag "position_ids[]",
+                            position.id,
+                            @selected_position_ids.include?(position.id),
+                            class: "form-check-input",
+                            id: "position_#{position.id}"
+            = label_tag "position_#{position.id}", position.display_name, class: "form-check-label"
+      - else
+        %p.text-muted.mb-0 No positions available.
+
+  .card.mb-4
+    .card-header
+      %h5.mb-0 Abilities
+    .card-body
+      - if @candidate_abilities.any?
+        - @candidate_abilities.each do |ability|
+          .form-check
+            = check_box_tag "ability_ids[]",
+                            ability.id,
+                            @selected_ability_ids.include?(ability.id),
+                            class: "form-check-input",
+                            id: "ability_#{ability.id}"
+            = label_tag "ability_#{ability.id}", ability.display_name, class: "form-check-label"
+      - else
+        %p.text-muted.mb-0 No abilities available.
+
+  .d-flex.gap-2
+    = submit_tag "Save maintained objects", class: "btn btn-primary"
+    = link_to "Cancel", organization_team_path(@organization, @team), class: "btn btn-outline-secondary"

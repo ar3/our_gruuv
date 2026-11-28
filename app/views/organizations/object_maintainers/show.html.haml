@@ -1,9 +1,9 @@
-- content_for :title, "Manage Maintainers - #{@maintainable_label}"
+- content_for :title, "Manage Maintainer - #{@maintainable_label}"
 
 - content_for :header do
   %h1.mb-0
     %i.bi.bi-people.me-2
-    Manage Maintainers
+    Manage Maintainer
     %small.text-muted — #{@maintainable_label}
 
 - content_for :return_url do
@@ -12,65 +12,62 @@
 - content_for :return_text do
   = @return_text
 
+- create_selected = @selected_maintainer_key == @create_maap_maintainers_key
+- special_options = []
+- special_options << ["No maintainer", ""] if @unrestricted_maintainer_admin
+- special_options << ["Create new MAAP Maintainers team…", @create_maap_maintainers_key]
+- maintainer_select_options = options_for_select(special_options, @selected_maintainer_key) + grouped_options_for_select(@maintainer_options, @selected_maintainer_key)
+- team_selected = @selected_maintainer_key.to_s.start_with?("Team_")
+
 = form_with url: @update_path, method: :patch, local: true do |form|
   .row
     .col-12
       .card.mb-4
         .card-header
           %h5.mb-0
-            %i.bi.bi-list-check.me-2
-            Select Maintainers
-        .card-body
+            %i.bi.bi-person-check.me-2
+            Choose Maintainer
+        .card-body{data: {controller: "select-reveal maintainer-team-banner", select_reveal_value_value: @create_maap_maintainers_key, maintainer_team_banner_teams_value: @maintainer_team_banner_map.to_json}}
           %p.text-muted.mb-2
-            Maintainers are responsible for keeping this #{@maintainable.class.name.downcase} clear and up to date.
-            Capabilities (like Assignment Experience score visibility) hang off this label over time.
+            Exactly one maintainer keeps this #{@maintainable.class.name.downcase} clear and up to date.
+            Maintainer can be a person, a team (any type), or a department... not the whole company.
           - unless @unrestricted_maintainer_admin
             %p.small.text-muted.mb-3
-              You can add or remove other maintainers. You cannot remove yourself; ask a MAAP admin if you need to leave.
+              You can change the maintainer, but you cannot leave yourself without coverage. Ask a MAAP admin if you need to step away.
           - else
             %p.small.text-muted.mb-3
-              MAAP admins can add or remove any maintainers, including the last remaining person.
+              MAAP admins can set or clear any maintainer.
 
-          - if @candidate_teammates.any?
-            .mb-3{data: {controller: "selection-toolbar options-filter"}}
-              = render "shared/selection_pages/toolbar",
-                form: form,
-                save_label: "Save Maintainers",
-                can_manage: @can_manage_maintainers,
-                search_placeholder: "Search people...",
-                search_aria_label: "Filter teammates",
-                disabled_tooltip: "You do not have permission to manage maintainers",
-                large_save: true
+          .mb-3
+            = label_tag :maintainer_key, "Maintainer", class: "form-label"
+            = select_tag :maintainer_key,
+                         maintainer_select_options,
+                         class: "form-select",
+                         required: !@unrestricted_maintainer_admin,
+                         data: { select_reveal_target: "select", maintainer_team_banner_target: "select", action: "change->select-reveal#sync change->maintainer-team-banner#sync" }
 
-              .selection-page-columns{data: {options_filter_target: "list"}}
-                - @candidate_teammates.each do |teammate|
-                  - locked_self = !@unrestricted_maintainer_admin && teammate.id == current_company_teammate.id && @existing_maintainer_ids.include?(teammate.id)
-                  .filterable-option
-                    .form-check
-                      = check_box_tag "maintainer_teammate_ids[]",
-                        teammate.id,
-                        @existing_maintainer_ids.include?(teammate.id),
-                        class: "form-check-input",
-                        id: "maintainer_teammate_#{teammate.id}",
-                        disabled: locked_self,
-                        data: {selection_toolbar_label: teammate.person.display_name}
-                      - if locked_self
-                        = hidden_field_tag "maintainer_teammate_ids[]", teammate.id
-                      = label_tag "maintainer_teammate_#{teammate.id}", class: "form-check-label" do
-                        %strong= teammate.person.display_name
-                        - if locked_self
-                          %br
-                          %small.text-muted You (cannot remove yourself)
-          - else
-            .alert.alert-info
-              %i.bi.bi-info-circle.me-2
-              No employed teammates found to assign as maintainers.
+          .alert.alert-info{class: (team_selected ? nil : "d-none"), data: {maintainer_team_banner_target: "banner"}}
+            To change who is on this team, go to the
+            = link_to (@maintainer_team_banner_map[@selected_maintainer_key]&.dig("name") || "team"),
+                      (@maintainer_team_banner_map[@selected_maintainer_key]&.dig("url") || "#"),
+                      data: { maintainer_team_banner_target: "link" }
+            page.
+
+          .mt-3{class: (create_selected ? nil : "d-none"), data: {select_reveal_target: "panel"}}
+            .card.border-0.bg-light
+              .card-body.py-3
+                = render "shared/create_typed_team_fields",
+                         form: form,
+                         param_namespace: "maap_maintainers_team",
+                         team_type_label: Team::TEAM_TYPE_LABELS["maap_maintainers"],
+                         member_candidates: @create_team_member_candidates,
+                         default_member_ids: @create_team_member_ids,
+                         name_value: @create_team_name,
+                         placeholder: "e.g. #{@maintainable_label} Maintainers",
+                         heading: "New MAAP Maintainers team",
+                         help_text: "Name the team and pick people who will maintain this object together.",
+                         show_toolbar_save: false
 
       .card.mb-4
         .card-body
-          = render "shared/selection_pages/save_button",
-            form: form,
-            label: "Save Maintainers",
-            can_manage: @can_manage_maintainers,
-            large: true,
-            disabled_tooltip: "You do not have permission to manage maintainers"
+          = form.submit "Save Maintainer", class: "btn btn-primary btn-lg", disabled: !@can_manage_maintainers
