@@ -63,18 +63,24 @@ RSpec.describe Sms::InboundMessageService do
     expect(result.reply).to include("I've cancelled your active pings.")
   end
 
-  it 'reports status for ? including active ping, name, and company' do
-    person = create(:person, preferred_name: 'Alex', unique_textable_phone_number: '+15551230006')
+  it 'reports status for ? including active ping, next arrival, name, and company' do
+    person = create(
+      :person,
+      preferred_name: 'Alex',
+      unique_textable_phone_number: '+15551230006',
+      timezone: 'America/New_York'
+    )
     organization = create(:organization, :company, name: 'Acme Co')
     create(:company_teammate, :unassigned_employee, person: person, organization: organization)
     session = SmsPingSession.start_or_restart!(from_phone: '+15551230006', target_count: 3, interval_minutes: 15)
-    session.update!(next_ping: 2)
+    session.update!(next_ping: 2, last_pinged_at: 5.minutes.ago)
 
     result = described_class.call(from: '+15551230006', text: '?')
 
     expect(result.known_action).to eq(true)
     expect(result.reply).to include('You texted me ?.')
     expect(result.reply).to include('Active ping: next is Ping 2 of 3, every 15 minutes (2 left).')
+    expect(result.reply).to match(/Expect the next one in about \d+ minutes \(around .+\)/)
     expect(result.reply).to include('Your name is Alex.')
     expect(result.reply).to include('Your company is Acme Co.')
   end

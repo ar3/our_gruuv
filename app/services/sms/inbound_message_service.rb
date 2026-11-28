@@ -74,7 +74,7 @@ module Sms
       if session
         remaining = session.target_count - session.next_ping + 1
         interval = describe_interval(session.interval_minutes)
-        parts << "Active ping: next is Ping #{session.next_ping} of #{session.target_count}, every #{interval} (#{remaining} left)."
+        parts << "Active ping: next is Ping #{session.next_ping} of #{session.target_count}, every #{interval} (#{remaining} left). #{describe_next_arrival(session, person)}."
       else
         parts << 'You have no active pings.'
       end
@@ -130,6 +130,22 @@ module Sms
 
     def describe_interval(minutes)
       minutes == 1 ? '1 minute' : "#{minutes} minutes"
+    end
+
+    def describe_next_arrival(session, person)
+      now = Time.current
+      next_at = session.next_ping_at
+      tz_name = person&.timezone.presence || 'America/New_York'
+      local = next_at.in_time_zone(tz_name)
+      clock = local.strftime('%-l:%M %p %Z')
+
+      if next_at <= now
+        "Expect the next one any minute now (it was due around #{clock})"
+      else
+        minutes_left = ((next_at - now) / 60.0).ceil
+        relative = minutes_left == 1 ? 'about 1 minute' : "about #{minutes_left} minutes"
+        "Expect the next one in #{relative} (around #{clock})"
+      end
     end
 
     def build_reply(person:, known_action:, action_description:)

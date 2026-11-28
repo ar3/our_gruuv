@@ -44,8 +44,12 @@ class SmsPingSession < ApplicationRecord
   def due_for_ping?(now = Time.current)
     return false unless active?
 
+    next_ping_at <= now
+  end
+
+  def next_ping_at
     anchor = last_pinged_at || created_at
-    anchor <= now - interval_minutes.minutes
+    anchor + interval_minutes.minutes
   end
 
   def message_for_current_ping

@@ -38,6 +38,30 @@ RSpec.describe SmsPingSession, type: :model do
     end
   end
 
+  describe '#next_ping_at' do
+    it 'is interval_minutes after created_at when never pinged' do
+      session = described_class.start_or_restart!(
+        from_phone: '+15550004444',
+        target_count: 2,
+        interval_minutes: 15
+      )
+
+      expect(session.next_ping_at).to be_within(1.second).of(session.created_at + 15.minutes)
+    end
+
+    it 'is interval_minutes after last_pinged_at when pinged' do
+      session = described_class.start_or_restart!(
+        from_phone: '+15550005555',
+        target_count: 3,
+        interval_minutes: 15
+      )
+      pinged_at = 10.minutes.ago
+      session.update!(last_pinged_at: pinged_at, next_ping: 2)
+
+      expect(session.next_ping_at).to be_within(1.second).of(pinged_at + 15.minutes)
+    end
+  end
+
   describe '#due_for_ping?' do
     it 'is not due until the interval has elapsed since create' do
       session = described_class.start_or_restart!(

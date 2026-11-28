@@ -255,6 +255,20 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('No department')
     end
 
+    it 'renders page help, header edit, and actions spotlight without team details card' do
+      get organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('teamShowPageHelp')
+      expect(response.body).to include('Edit Team')
+      expect(response.body).to include('Spotlight')
+      expect(response.body).to include('Actions')
+      expect(response.body).to include(manage_members_organization_team_path(organization, team))
+      expect(response.body).to include(manage_primary_outcomes_organization_team_path(organization, team))
+      expect(response.body).to include(archive_organization_team_path(organization, team))
+      expect(response.body).not_to include('Team Details')
+    end
+
     it 'shows team type, clarity ownership, and MAAP maintainer sections' do
       team.update!(team_type: 'library_co_owners')
       create(:document, :with_text_block, organization: organization, owner: team, title: 'Team Playbook')
@@ -271,7 +285,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Maintained Assignment')
     end
 
-    it 'collapses member names/emails by default and shows team goals under members' do
+    it 'collapses member names/emails by default and orders ownership before goals' do
       member_person = create(:person, first_name: 'Casey', last_name: 'Member', email: 'casey@example.com')
       member = create(:teammate, person: member_person, organization: organization,
                       first_employed_at: 1.year.ago, last_terminated_at: nil)
@@ -299,8 +313,17 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include(organization_goal_path(organization, team_goal))
       expect(response.body).to include(organization_goals_path(organization, owner_id: "Team_#{team.id}"))
       expect(response.body).to include(new_organization_goal_path(organization, owner_id: "Team_#{team.id}"))
-      # Team Goals card should appear after Team Members in the markup
-      expect(response.body.index('Team Members')).to be < response.body.index('Team Goals')
+      members_idx = response.body.index('Team Members')
+      clarity_idx = response.body.index('Clarity docs this team owns')
+      maap_idx = response.body.index('MAAP objects this team maintains')
+      goals_idx = response.body.index('Team Goals')
+      huddle_channel_idx = response.body.index('Huddle Channel')
+      kudos_idx = response.body.index('Team Kudos (Last 14 Days)')
+      expect(members_idx).to be < clarity_idx
+      expect(clarity_idx).to be < maap_idx
+      expect(maap_idx).to be < goals_idx
+      expect(goals_idx).to be < huddle_channel_idx
+      expect(huddle_channel_idx).to be < kudos_idx
     end
   end
 
