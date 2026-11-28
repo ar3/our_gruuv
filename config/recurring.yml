@@ -64,6 +64,11 @@ production:
     queue: default
     schedule: every hour
 
+  send_hourly_sms_pings:
+    class: Sms::SendHourlyPingsJob
+    queue: default
+    schedule: every hour
+
   schedule_slack_pogo_auto_refresh:
     class: SlackPogoAutoRefresh::ScheduleJob
     queue: default

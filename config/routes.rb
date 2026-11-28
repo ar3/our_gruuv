@@ -102,6 +102,9 @@ Rails.application.routes.draw do
   # Asana OAuth callback (fixed URL for Asana)
   get 'asana/oauth/callback', to: 'organizations/company_teammates/asana/oauth#callback'
   
+  # Pingram (NotificationAPI) inbound SMS — configured as https://ourgruuv.com/sms-webhook
+  post 'sms-webhook', to: 'sms_webhook#create'
+
   # Slack webhooks (support both /slack/interactions and /webhooks/slack/interactions)
   post 'slack/interactions', to: 'webhooks/slack#create'
   # Slack slash commands

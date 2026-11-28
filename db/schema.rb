@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_28_200000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_28_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -2142,6 +2142,18 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_200000) do
     t.index ["subject_company_teammate_id", "channel_id", "message_ts"], name: "idx_slack_possible_observations_uniq", unique: true
     t.index ["subject_company_teammate_id"], name: "idx_slack_possible_observations_on_subject_id"
     t.index ["visibility"], name: "index_slack_possible_observations_on_visibility"
+  end
+
+  create_table "sms_ping_sessions", force: :cascade do |t|
+    t.string "from_phone", null: false
+    t.integer "target_count", null: false
+    t.integer "next_ping", default: 1, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "last_pinged_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active"], name: "index_sms_ping_sessions_on_active"
+    t.index ["from_phone"], name: "index_sms_ping_sessions_on_from_phone", unique: true
   end
 
   create_table "solid_cache_entries", force: :cascade do |t|
