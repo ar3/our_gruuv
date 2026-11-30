@@ -1338,9 +1338,9 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       elsif @everyone_in_company_filter || (@my_department_filter && @my_department_missing)
         policy_scope(Goal).where(privacy_level: 'everyone_in_company')
       elsif @created_by_me_filter
-        policy_scope(Goal).where(creator: current_teammate)
+        policy_scope(Goal).where(creator: current_company_teammate)
       elsif @my_relevant_goals_filter
-        policy_scope(Goal).active.merge(my_relevant_goals_condition(current_teammate))
+        policy_scope(Goal).active.merge(my_relevant_goals_condition(current_company_teammate))
       elsif @all_my_teams_filter
         team_ids = Array(@viewer_teams_for_filter).map(&:id)
         if team_ids.any?

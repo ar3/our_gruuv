@@ -1941,6 +1941,45 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).not_to include('Created By Other')
     end
 
+    it 'loads goals overview spotlight for created_by_me without error' do
+      create(:goal, creator: teammate, owner: teammate, title: 'Created By Me Spotlight', started_at: 1.week.ago)
+
+      get organization_goals_path(organization, owner_id: 'created_by_me', spotlight: 'goals_overview')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Created By Me Spotlight')
+      expect(response.body).to include('goals-overview-table')
+      expect(response.body).to include('Visions')
+    end
+
+    it 'loads the index for my_relevant_goals and includes owned plus company-visible goals' do
+      owned = create(:goal, creator: teammate, owner: teammate, title: 'My Relevant Owned', started_at: 1.week.ago)
+      other_person = create(:person)
+      other_teammate = other_person.company_teammates.find_or_create_by!(organization: organization) { |t| t.first_employed_at = nil; t.last_terminated_at = nil }
+      public_other = create(:goal, creator: other_teammate, owner: other_teammate, title: 'My Relevant Public',
+                            privacy_level: 'everyone_in_company', started_at: 1.week.ago)
+      private_other = create(:goal, creator: other_teammate, owner: other_teammate, title: 'My Relevant Private',
+                             privacy_level: 'only_creator', started_at: 1.week.ago)
+
+      get organization_goals_path(organization, owner_id: 'my_relevant_goals')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('My Relevant Owned')
+      expect(response.body).to include('My Relevant Public')
+      expect(response.body).not_to include('My Relevant Private')
+    end
+
+    it 'loads goals overview spotlight for my_relevant_goals without error' do
+      create(:goal, creator: teammate, owner: teammate, title: 'Relevant Spotlight Goal', started_at: 1.week.ago)
+
+      get organization_goals_path(organization, owner_id: 'my_relevant_goals', spotlight: 'goals_overview')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Relevant Spotlight Goal')
+      expect(response.body).to include('goals-overview-table')
+      expect(response.body).to include('Visions')
+    end
+
     it 'loads the index for "All goals visible to everyone at <Company>" and shows only public (everyone_in_company) goals' do
       organization.update!(name: 'Acme Corp') # ensure display_name for dropdown
       public_goal = create(:goal, creator: teammate, owner: teammate, title: 'Public Goal', privacy_level: 'everyone_in_company', started_at: 1.week.ago)
