@@ -51,8 +51,8 @@ class Document < ApplicationRecord
       key: "daily",
       title: "Used day to day",
       freshness_popover: "Document health moves Healthy → Warning → Needs Attention. " \
-                        "Warning after 60 days and Needs Attention after 90 without an owner re-verify " \
-                        "or positive viewer reactions... whichever path hits first. " \
+                        "Warning after 60 days and Needs Attention after 90 without an owner re-verify. " \
+                        "Edits and positive reactions do not reset that clock — only explicit Re-verify does. " \
                         "Viewers can react on helpfulness and trustworthiness; " \
                         "3 negative reactions in a row (last 3, either axis) also drop health one level. " \
                         "It is a race between time and negative reactions.",
@@ -62,8 +62,8 @@ class Document < ApplicationRecord
       key: "stable",
       title: "Change infrequently",
       freshness_popover: "Document health moves Healthy → Warning → Needs Attention. " \
-                        "Warning after 6 months and Needs Attention after 9 without an owner re-verify " \
-                        "or positive viewer reactions... whichever path hits first. " \
+                        "Warning after 6 months and Needs Attention after 9 without an owner re-verify. " \
+                        "Edits and positive reactions do not reset that clock — only explicit Re-verify does. " \
                         "Viewers can react on helpfulness and trustworthiness; " \
                         "3 negative reactions in a row (last 3, either axis) also drop health one level. " \
                         "It is a race between time and negative reactions.",
@@ -75,7 +75,7 @@ class Document < ApplicationRecord
       freshness_popover: "These documents are historical by design. Health moves to Warning after 1 year. " \
                         "Needs Attention only when viewers leave enough negative reactions " \
                         "(3 negative in a row in the last 3... either helpfulness or trustworthiness). " \
-                        "Viewers can react; owner re-verify is not the main clock here. " \
+                        "Owner re-verify is not the main clock here. " \
                         "It is still a race between time (to Warning) and negative reactions (to Needs Attention).",
       kinds: %w[announcement training_record generic]
     }
@@ -91,6 +91,7 @@ class Document < ApplicationRecord
 
   has_many :blocks, -> { order(:position, :id) }, dependent: :restrict_with_exception, inverse_of: :document
   has_many :document_links, dependent: :restrict_with_exception, inverse_of: :document
+  has_many :document_reactions, dependent: :destroy, inverse_of: :document
   has_many :linked_assignments,
            through: :document_links,
            source: :linkable,
@@ -100,6 +101,7 @@ class Document < ApplicationRecord
 
   before_validation :normalize_owner_type
   before_validation :ensure_published_at
+  before_validation :ensure_verified_at
 
   validates :title, presence: true
   validates :kind, presence: true, inclusion: { in: KINDS }
@@ -154,6 +156,18 @@ class Document < ApplicationRecord
 
   def staleness_exempt?
     STALENESS_EXEMPT_KINDS.include?(kind.to_s)
+  end
+
+  def freshness_result(as_of: Time.current)
+    ClarityLibrary::FreshnessStatus.call(self, as_of: as_of)
+  end
+
+  def freshness_status(as_of: Time.current)
+    freshness_result(as_of: as_of).status
+  end
+
+  def reverify!
+    update!(verified_at: Time.current)
   end
 
   def to_markdown
@@ -219,6 +233,10 @@ class Document < ApplicationRecord
 
   def ensure_published_at
     self.published_at ||= Time.current
+  end
+
+  def ensure_verified_at
+    self.verified_at ||= published_at || Time.current
   end
 
   def owner_belongs_to_organization

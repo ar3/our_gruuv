@@ -236,6 +236,11 @@ class OrganizationPolicy < ApplicationPolicy
     view_assignments?
   end
 
+  # Clarity Library · Health / Insights — org teammates who can browse the library.
+  def clarity_library_health?
+    show?
+  end
+
   def view_assignment_flows?
     return false unless viewing_teammate
     return false unless organization_in_hierarchy?

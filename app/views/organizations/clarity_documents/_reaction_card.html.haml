@@ -1,0 +1,41 @@
+- return unless @can_react && !@document.archived?
+
+.card.border{ role: "region", "aria-labelledby": "clarity-document-reaction" }
+  .card-header
+    %h6.mb-0{ id: "clarity-document-reaction" }
+      %i.bi.bi-hand-thumbs-up.me-2
+      React to this document
+  .card-body
+    - if @latest_reaction_by_me
+      %p.small.text-muted.mb-3
+        Your last reaction:
+        = @latest_reaction_by_me.helpfulness_label
+        ·
+        = @latest_reaction_by_me.trustworthiness_label
+        — submitting again records a new reaction.
+
+    = form_with url: organization_clarity_document_reactions_path(@organization, @document),
+                scope: :document_reaction,
+                method: :post,
+                local: true do |f|
+      .mb-3
+        = f.label :helpfulness, "Helpfulness", class: "form-label"
+        - DocumentReaction::HELPFULNESS_VALUES.each do |value|
+          .form-check
+            = f.radio_button :helpfulness, value,
+                             class: "form-check-input",
+                             id: "reaction_helpfulness_#{value}",
+                             checked: (@latest_reaction_by_me&.helpfulness == value),
+                             required: true
+            = label_tag "reaction_helpfulness_#{value}", DocumentReaction::HELPFULNESS_LABELS[value], class: "form-check-label"
+      .mb-3
+        = f.label :trustworthiness, "Trustworthiness", class: "form-label"
+        - DocumentReaction::TRUSTWORTHINESS_VALUES.each do |value|
+          .form-check
+            = f.radio_button :trustworthiness, value,
+                             class: "form-check-input",
+                             id: "reaction_trustworthiness_#{value}",
+                             checked: (@latest_reaction_by_me&.trustworthiness == value),
+                             required: true
+            = label_tag "reaction_trustworthiness_#{value}", DocumentReaction::TRUSTWORTHINESS_LABELS[value], class: "form-check-label"
+      = f.submit "Submit reaction", class: "btn btn-outline-primary btn-sm w-100"

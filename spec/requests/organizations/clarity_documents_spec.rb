@@ -31,7 +31,10 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       get organization_clarity_documents_path(organization)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("OG Clarity Library")
+      expect(response.body).to include("Clarity Library")
+      expect(response.body).to include("List")
+      expect(response.body).to include("Switch object")
+      expect(response.body).to include("Switch page type")
       expect(response.body).to include("clarityLibraryIndexPageHelp")
       expect(response.body).to include("Goal of this page")
       expect(response.body).to include("Shared Process")
@@ -60,10 +63,49 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Support Lead")
       expect(response.body).to include("Actions")
       expect(response.body).to include("Edit document")
+      expect(response.body).to include("Re-verify document")
       expect(response.body).to include("Archive document")
       expect(response.body).to include("Linked Assignments")
       expect(response.body).to include("Troubleshooting")
       expect(response.body).to include("View full change history")
+      expect(response.body).to include("React to this document")
+      expect(response.body).to include("Healthy")
+    end
+
+    it "lets the owner re-verify and records a viewer reaction" do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Needs Verify",
+                        verified_at: 100.days.ago)
+
+      patch reverify_organization_clarity_document_path(organization, document)
+      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
+      expect(document.reload.verified_at).to be_within(5.seconds).of(Time.current)
+
+      expect {
+        post organization_clarity_document_reactions_path(organization, document),
+             params: {
+               document_reaction: {
+                 helpfulness: "helpful",
+                 trustworthiness: "fully_trustworthy"
+               }
+             }
+      }.to change { document.document_reactions.count }.by(1)
+
+      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
+    end
+
+    it "does not let a non-owner re-verify" do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Owned elsewhere")
+
+      sign_in_as_teammate_for_request(manager, organization)
+      patch reverify_organization_clarity_document_path(organization, document)
+      expect(response).to have_http_status(:redirect)
+      expect(document.reload.verified_at).to be_within(1.minute).of(document.created_at)
     end
 
     it "lets a MAAP manager unlink without offering edit" do

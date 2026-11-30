@@ -1,0 +1,18 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    See which Clarity Library documents are Healthy, Warning, or Needs Attention — grouped by kind — so owners know what to re-verify.
+
+  %h3.fw-semibold.mb-2 How status is calculated
+  %ul.mb-0
+    %li
+      %strong Used day to day
+      — Warning after 60 days without owner Re-verify; Needs Attention after 90.
+    %li
+      %strong Change infrequently
+      — Warning after 6 months; Needs Attention after 9.
+    %li
+      %strong Dated
+      — Warning after 1 year; Needs Attention only via negative reactions.
+    %li Edits and positive reactions do not reset the clock — only explicit owner Re-verify does.
+    %li Last 3 viewer reactions all negative (either helpfulness or trust) demotes health one level.

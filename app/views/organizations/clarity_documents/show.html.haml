@@ -5,6 +5,7 @@
   .d-flex.flex-wrap.align-items-center.gap-2
     %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
       = @document.title
+      %span.badge.fs-6{class: document_freshness_badge_class(@freshness.status)}= document_freshness_label(@freshness.status)
       = render "shared/page_help/header_info_button",
                collapse_id: page_help_id,
                tooltip: "Read this Clarity Library document. Click for details."
@@ -41,11 +42,22 @@
           - if @document.kind_description.present?
             .small.text-muted= @document.kind_description
 
-        .mb-3.mb-lg-0
+        .mb-3
           = render "organizations/clarity_documents/owner", document: @document, organization: @organization
+
+        .mb-3.mb-lg-0
+          %h6.text-muted Freshness
+          %div
+            %span.badge{class: document_freshness_badge_class(@freshness.status)}= document_freshness_label(@freshness.status)
+            %span.small.text-muted.ms-2
+              Last verified
+              = @document.verified_at.present? ? format_time_in_user_timezone(@document.verified_at) : "never"
+          - if @freshness.reaction_demotion
+            .small.text-muted.mt-1 Last 3 reactions are negative — health demoted one level.
 
       .col-lg-4.d-flex.flex-column.gap-4
         = render "organizations/clarity_documents/actions_card"
+        = render "organizations/clarity_documents/reaction_card"
 
     - if @blocks.any?
       - @blocks.each do |block|

@@ -1,23 +1,31 @@
 - content_for :title, "OG Clarity Library"
 - page_help_id = "clarityLibraryIndexPageHelp"
 
-- content_for :header do
-  .d-flex.flex-wrap.align-items-center.gap-2
-    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
-      OG Clarity Library
-      = render "shared/page_help/header_info_button",
-               collapse_id: page_help_id,
-               tooltip: "Process and how-to docs next to Assignments. Click for details."
-      - if @can_create
-        = link_to new_organization_clarity_document_path(@organization),
-                  class: "btn btn-primary",
-                  title: "Add new Document",
-                  "aria-label" => "Add new Document",
-                  data: { "bs-toggle" => "tooltip" } do
-          %i.bi.bi-plus
-
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: nil }])
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Process and how-to docs next to Assignments. Click for details."
+    - if @can_create
+      = link_to new_organization_clarity_document_path(@organization),
+                class: "btn btn-primary",
+                title: "Add new Document",
+                "aria-label" => "Add new Document",
+                data: { "bs-toggle" => "tooltip", "bs-placement" => "top" } do
+        %i.bi.bi-plus
+    - else
+      %span.d-inline-flex.align-items-center.gap-2
+        .btn.btn-primary.disabled{style: "opacity: 0.6; cursor: not-allowed;", "aria-label" => "Add new Document"}
+          %i.bi.bi-plus
+        %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need permission to create Clarity Library documents"}
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :clarity_library,
+           current_lens: :list,
+           trailing: object_lens_trailing
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/clarity_documents/page_help_index"

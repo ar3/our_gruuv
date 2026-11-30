@@ -21,6 +21,19 @@
               Edit document
           %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "Only the owner (or a Clarity Library Admin) can edit this document"}
 
+      - unless @document.archived?
+        - if @can_reverify
+          = button_to reverify_organization_clarity_document_path(@organization, @document), method: :patch, class: "btn btn-outline-success btn-sm w-100" do
+            %i.bi.bi-shield-check.me-2
+            Re-verify document
+        - else
+          .d-flex.align-items-center.gap-2
+            .flex-grow-1
+              %button.btn.btn-outline-secondary.btn-sm.w-100{type: "button", disabled: true}
+                %i.bi.bi-shield-check.me-2
+                Re-verify document
+            %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "Only the document owner can re-verify freshness"}
+
       - if @document.archived?
         - if @can_edit
           = button_to unarchive_organization_clarity_document_path(@organization, @document), method: :patch, class: "btn btn-outline-success btn-sm w-100" do

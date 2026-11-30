@@ -1,0 +1,76 @@
+- content_for :title, "Clarity Library Health"
+- page_help_id = "clarityLibraryHealthPageHelp"
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "See which Clarity Library docs are Healthy, Warning, or Needs Attention. Click for details."
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :clarity_library,
+           current_lens: :health,
+           trailing: object_lens_trailing
+
+.mb-4
+  = content_for :go_back_link
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/clarity_library_health/page_help"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Clarity Library Health", url: nil }])
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-body
+        .row
+          .col-md-9
+            .row.text-center
+              .col-3
+                .h3.text-primary= @spotlight_stats[:total_count]
+                %small.text-muted Active docs
+              .col-3
+                .h3.text-success= @spotlight_stats[:healthy_count]
+                %small.text-muted Healthy
+              .col-3
+                .h3.text-warning= @spotlight_stats[:warning_count]
+                %small.text-muted Warning
+              .col-3
+                .h3.text-danger= @spotlight_stats[:needs_attention_count]
+                %small.text-muted Needs Attention
+          .col-md-3
+            - if @spotlight_stats[:needs_attention_count].to_i.positive?
+              .alert.alert-danger.small.mb-0
+                %i.bi.bi-exclamation-triangle.me-2
+                %strong= "#{@spotlight_stats[:needs_attention_count]} need attention"
+      .card-footer.bg-light
+        %small.text-muted
+          Kind category sets the re-verify clock. Owners re-verify explicitly; viewer reactions can demote health one level when the last 3 are negative.
+
+- if @groups.blank?
+  .alert.alert-light.border
+    No active Clarity Library documents yet.
+    = link_to "Browse the library", organization_clarity_documents_path(@organization), class: "alert-link"
+- else
+  - @groups.each do |group|
+    .row.justify-content-center.mb-4
+      .col-lg-12
+        .card.border-0.shadow-sm
+          .card-header.bg-white
+            %h5.mb-0= group[:title]
+          .card-body
+            - group[:kinds].each do |kind_section|
+              .mb-4
+                %h6.text-muted.mb-3= kind_section[:label]
+                .list-group
+                  - kind_section[:rows].each do |row|
+                    - document = row.document
+                    - status = row.result.status
+                    = link_to organization_clarity_document_path(@organization, document), class: "list-group-item list-group-item-action" do
+                      .d-flex.justify-content-between.align-items-start.gap-3
+                        %div
+                          .fw-semibold= document.title
+                          .small.text-muted Owned by #{document.owner_display_name}
+                        %span.badge{class: document_freshness_badge_class(status)}= document_freshness_label(status)

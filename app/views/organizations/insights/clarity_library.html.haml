@@ -1,0 +1,78 @@
+- content_for :title, "Insights: Clarity Library"
+- page_help_id = "clarityLibraryInsightsPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: "Insights: Clarity Library", url: nil }])
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Trends for Clarity Library document health. Click for details."
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :clarity_library,
+           current_lens: :insights,
+           trailing: object_lens_trailing
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/insights/clarity_library_page_help"
+
+.row.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-header.bg-white
+        %h5.mb-0
+          %i.bi.bi-pie-chart.me-2
+          Current distribution by kind category
+      .card-body
+        #clarity-kind-distribution-chart{style: "height: 320px;"}
+
+= render "timeframe_selector",
+  timeframe: @timeframe,
+  path_for: ->(**opts) { organization_insights_clarity_library_path(@organization, **opts) },
+  show_custom: true,
+  custom_from: @insights_custom_from,
+  custom_to: @insights_custom_to,
+  wrapper_class: "mb-4"
+
+.row.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-header.bg-white
+        %h5.mb-0
+          %i.bi.bi-graph-up.me-2
+          Status mix over time — #{@chart_title_period}
+      .card-body
+        #clarity-status-over-time-chart{style: "height: 320px;"}
+
+:javascript
+  document.addEventListener("DOMContentLoaded", function() {
+    const kindData = #{@kind_distribution_chart_data.to_json.html_safe};
+    const timeData = #{@status_over_time_chart_data.to_json.html_safe};
+    const colors = ["#198754", "#ffc107", "#dc3545"];
+
+    if (window.ApexCharts && document.querySelector("#clarity-kind-distribution-chart")) {
+      new ApexCharts(document.querySelector("#clarity-kind-distribution-chart"), {
+        chart: { type: "bar", stacked: true, height: 320, toolbar: { show: false } },
+        series: kindData.series,
+        xaxis: { categories: kindData.categories },
+        colors: colors,
+        legend: { position: "top" },
+        plotOptions: { bar: { horizontal: false } },
+        dataLabels: { enabled: false }
+      }).render();
+    }
+
+    if (window.ApexCharts && document.querySelector("#clarity-status-over-time-chart")) {
+      new ApexCharts(document.querySelector("#clarity-status-over-time-chart"), {
+        chart: { type: "area", stacked: true, height: 320, toolbar: { show: false } },
+        series: timeData.series,
+        xaxis: { categories: timeData.categories },
+        colors: colors,
+        legend: { position: "top" },
+        dataLabels: { enabled: false },
+        stroke: { curve: "smooth", width: 2 }
+      }).render();
+    }
+  });

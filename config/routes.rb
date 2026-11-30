@@ -908,8 +908,11 @@ Rails.application.routes.draw do
         delete :unlink_assignment
         patch :archive
         patch :unarchive
+        patch :reverify
       end
+      resources :reactions, only: [:create], controller: "clarity_document_reactions"
     end
+    get :clarity_library_health, to: "organizations/clarity_library_health#index"
 
     # Aspirations management
     resources :aspirations, module: :organizations do
@@ -1079,6 +1082,7 @@ Rails.application.routes.draw do
       get 'seats', to: 'insights#seats'
       get 'seats_titles_positions', to: 'insights#seats_titles_positions'
       get 'assignments', to: 'insights#assignments'
+      get 'clarity_library', to: 'insights#clarity_library'
       get 'abilities', to: 'insights#abilities'
       get 'milestones', to: 'insights#milestones'
       get 'values', to: 'insights#values'

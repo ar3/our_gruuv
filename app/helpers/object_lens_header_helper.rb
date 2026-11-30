@@ -10,11 +10,12 @@ module ObjectLensHeaderHelper
     { key: :check_ins, label: "Check-ins" },
     # Person-scoped last before catalog divider.
     { key: :milestones, label: "Milestones" },
-    # Org/MAAP catalog — Abilities → Assignments → Positions, then Values/Teams.
+    # Org/MAAP catalog — Abilities → Assignments → Positions, then Values → Library → Teams.
     { key: :abilities, label: "Abilities", divider_before: true },
     { key: :assignments, label: "Assignments" },
     { key: :position, label: "Positions" },
     { key: :values, label: "Values", divider_before: true },
+    { key: :clarity_library, label: "Library" },
     { key: :teams, label: "Teams" },
     { key: :departments, label: "Departments" }
   ].freeze
@@ -28,6 +29,7 @@ module ObjectLensHeaderHelper
     milestones: :list,
     abilities: :list,
     assignments: :list,
+    clarity_library: :list,
     values: :list,
     position: :list,
     teams: :list,
@@ -101,6 +103,12 @@ module ObjectLensHeaderHelper
       organization_assignments_health_path(organization)
     when %i[assignments insights]
       organization_insights_assignments_path(organization)
+    when %i[clarity_library list]
+      organization_clarity_documents_path(organization)
+    when %i[clarity_library health]
+      organization_clarity_library_health_path(organization)
+    when %i[clarity_library insights]
+      organization_insights_clarity_library_path(organization)
     when %i[values list]
       organization_aspirations_path(organization)
     when %i[values health]
@@ -164,6 +172,11 @@ module ObjectLensHeaderHelper
       policy(organization).view_abilities?
     when %i[assignments list], %i[assignments insights], %i[assignments health]
       policy(organization).view_assignments?
+    when %i[clarity_library list]
+      # Same bar as DocumentPolicy#index?: org teammate can browse the library.
+      policy(organization).show?
+    when %i[clarity_library health], %i[clarity_library insights]
+      policy(organization).clarity_library_health?
     when %i[values list], %i[values insights], %i[values health]
       policy(organization).view_aspirations?
     when %i[position list], %i[position insights], %i[position health]

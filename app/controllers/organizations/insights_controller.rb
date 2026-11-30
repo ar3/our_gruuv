@@ -160,6 +160,24 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
       chart_range: chart_range
     ).call
   end
+
+  def clarity_library
+    authorize company, :clarity_library_health?
+
+    @organization = company
+    @timeframe = parse_timeframe(params[:timeframe])
+    range, @insights_custom_from, @insights_custom_to = insights_date_range_and_custom_fields
+    chart_range = range || (26.weeks.ago..Time.current)
+    @chart_title_period = insights_chart_title_period(@timeframe, range, chart_range)
+    analytics = ClarityLibrary::InsightsAnalytics.new(
+      organization: company,
+      chart_range: chart_range
+    ).call
+    @kind_distribution = analytics[:kind_distribution]
+    @status_over_time = analytics[:status_over_time]
+    @status_over_time_chart_data = clarity_library_status_over_time_chart_data(@status_over_time)
+    @kind_distribution_chart_data = clarity_library_kind_distribution_chart_data(@kind_distribution)
+  end
   
   def abilities
     authorize company, :view_abilities?
@@ -858,6 +876,7 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
     links << { label: 'Seats', path: organization_insights_seats_path(organization) } if policy(company).view_seats?
     links << { label: 'Titles & Positions', path: organization_insights_seats_titles_positions_path(organization) } if policy(company).view_seats?
     links << { label: 'Assignments', path: organization_insights_assignments_path(organization) } if policy(company).view_assignments?
+    links << { label: 'Clarity Library', path: organization_insights_clarity_library_path(organization) } if policy(company).clarity_library_health?
     links << { label: 'Abilities', path: organization_insights_abilities_path(organization) } if policy(company).view_abilities?
     links << { label: 'Values', path: organization_insights_values_path(organization) } if policy(company).view_aspirations?
     links << { label: 'Goals', path: organization_insights_goals_path(organization) } if policy(company).view_goals?
@@ -1799,6 +1818,28 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
       }
     end
     { categories: categories, series: series }
+  end
+
+  def clarity_library_status_over_time_chart_data(rows)
+    {
+      categories: rows.map { |r| r[:week_end].strftime("%b %d, %Y") },
+      series: [
+        { name: "Healthy", data: rows.map { |r| r[:healthy] } },
+        { name: "Warning", data: rows.map { |r| r[:warning] } },
+        { name: "Needs Attention", data: rows.map { |r| r[:needs_attention] } }
+      ]
+    }
+  end
+
+  def clarity_library_kind_distribution_chart_data(rows)
+    {
+      categories: rows.map { |r| r[:title] },
+      series: [
+        { name: "Healthy", data: rows.map { |r| r[:healthy] } },
+        { name: "Warning", data: rows.map { |r| r[:warning] } },
+        { name: "Needs Attention", data: rows.map { |r| r[:needs_attention] } }
+      ]
+    }
   end
 
   # --- Abilities insights chart data ---

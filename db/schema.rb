@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_28_220000) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_28_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -614,6 +614,19 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_220000) do
     t.index ["linkable_type", "linkable_id"], name: "index_document_links_on_linkable_type_and_linkable_id"
   end
 
+  create_table "document_reactions", force: :cascade do |t|
+    t.bigint "document_id", null: false
+    t.bigint "company_teammate_id", null: false
+    t.string "helpfulness", null: false
+    t.string "trustworthiness", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_teammate_id"], name: "index_document_reactions_on_company_teammate_id"
+    t.index ["document_id", "company_teammate_id"], name: "idx_on_document_id_company_teammate_id_a9cfc0c072"
+    t.index ["document_id", "created_at"], name: "index_document_reactions_on_document_id_and_created_at"
+    t.index ["document_id"], name: "index_document_reactions_on_document_id"
+  end
+
   create_table "documents", force: :cascade do |t|
     t.bigint "organization_id", null: false
     t.string "title", null: false
@@ -624,11 +637,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_220000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.datetime "verified_at"
     t.index ["deleted_at"], name: "index_documents_on_deleted_at"
     t.index ["kind"], name: "index_documents_on_kind"
     t.index ["organization_id", "title"], name: "index_documents_on_organization_id_and_title"
     t.index ["organization_id"], name: "index_documents_on_organization_id"
     t.index ["owner_type", "owner_id"], name: "index_documents_on_owner_type_and_owner_id"
+    t.index ["verified_at"], name: "index_documents_on_verified_at"
   end
 
   create_table "employment_tenures", force: :cascade do |t|
@@ -2638,6 +2653,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_28_220000) do
   add_foreign_key "departments", "position_eligibility_requirements", column: "minor_2_position_eligibility_requirement_id"
   add_foreign_key "departments", "position_eligibility_requirements", column: "minor_3_position_eligibility_requirement_id"
   add_foreign_key "document_links", "documents"
+  add_foreign_key "document_reactions", "documents"
+  add_foreign_key "document_reactions", "teammates", column: "company_teammate_id"
   add_foreign_key "documents", "organizations"
   add_foreign_key "employment_tenures", "organizations", column: "company_id"
   add_foreign_key "employment_tenures", "positions"

@@ -41,6 +41,20 @@ class DocumentPolicy < ApplicationPolicy
     update?
   end
 
+  # Explicit freshness re-verify — Owners only (not Clarity Library Admin alone).
+  def reverify?
+    return true if admin_bypass?
+    return false unless viewing_teammate
+    return false unless record&.organization_id
+    return false unless same_organization_for_record?
+
+    owner_editor?
+  end
+
+  def react?
+    show?
+  end
+
   # Documents are archived, never destroyed.
   def destroy?
     false

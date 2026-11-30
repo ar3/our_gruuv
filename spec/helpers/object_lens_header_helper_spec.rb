@@ -27,6 +27,7 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
           milestones_health?: true,
           view_assignments?: true,
           assignments_health?: true,
+          clarity_library_health?: true,
           view_aspirations?: true,
           values_health?: true,
           view_titles?: true,
@@ -52,6 +53,12 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
       expect(helper.object_lens_path(organization, :assignments, :list)).to eq(organization_assignments_path(organization))
       expect(helper.object_lens_path(organization, :assignments, :health)).to eq(organization_assignments_health_path(organization))
       expect(helper.object_lens_path(organization, :assignments, :insights)).to eq(organization_insights_assignments_path(organization))
+    end
+
+    it "maps Clarity Library lenses" do
+      expect(helper.object_lens_path(organization, :clarity_library, :list)).to eq(organization_clarity_documents_path(organization))
+      expect(helper.object_lens_path(organization, :clarity_library, :health)).to eq(organization_clarity_library_health_path(organization))
+      expect(helper.object_lens_path(organization, :clarity_library, :insights)).to eq(organization_insights_clarity_library_path(organization))
     end
 
     it "maps Values lenses" do
@@ -110,6 +117,7 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
             milestones_health?: false,
             view_assignments?: false,
             assignments_health?: false,
+            clarity_library_health?: false,
             view_aspirations?: false,
             values_health?: false,
             view_titles?: false,
@@ -138,13 +146,16 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
       expect(menu.find { |o| o[:key] == :milestones }[:divider_before]).to eq(false)
       expect(menu.find { |o| o[:key] == :assignments }[:divider_before]).to eq(false)
       expect(menu.find { |o| o[:key] == :position }[:divider_before]).to eq(false)
+      expect(menu.find { |o| o[:key] == :clarity_library }[:divider_before]).to eq(false)
       keys = menu.map { |o| o[:key] }
       expect(keys.index(:milestones)).to be < keys.index(:abilities)
       expect(keys.index(:abilities)).to be < keys.index(:assignments)
       expect(keys.index(:assignments)).to be < keys.index(:position)
       expect(keys.index(:position)).to be < keys.index(:values)
-      expect(keys.index(:values)).to be < keys.index(:teams)
+      expect(keys.index(:values)).to be < keys.index(:clarity_library)
+      expect(keys.index(:clarity_library)).to be < keys.index(:teams)
       expect(keys.index(:teams)).to be < keys.index(:departments)
+      expect(menu.find { |o| o[:key] == :clarity_library }[:label]).to eq("Library")
       expect(menu.find { |o| o[:key] == :position }[:label]).to eq("Positions")
     end
   end

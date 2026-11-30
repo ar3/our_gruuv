@@ -4,7 +4,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   CREATE_LIBRARY_CO_OWNERS_KEY = "__create_library_co_owners_team__".freeze
 
   before_action :authenticate_person!
-  before_action :set_document, only: %i[show edit update archive unarchive unlink_assignment]
+  before_action :set_document, only: %i[show edit update archive unarchive reverify unlink_assignment]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -20,6 +20,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @linked_assignments = @document.linked_assignments.ordered.includes(:department)
     @can_edit = policy(@document).update?
     @can_manage_assignment_links = policy(@document).manage_assignment_links?
+    @can_reverify = policy(@document).reverify?
+    @can_react = policy(@document).react?
+    @freshness = @document.freshness_result
+    @latest_reaction_by_me = @document.document_reactions
+                                      .where(company_teammate: current_company_teammate)
+                                      .newest_first
+                                      .first
     preload_document_owner_for_show!
   end
 
@@ -87,6 +94,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @document.unarchive!
     redirect_to organization_clarity_document_path(@organization, @document),
                 notice: "Document restored to the OG Clarity Library."
+  end
+
+  def reverify
+    authorize @document, :reverify?
+    @document.reverify!
+    redirect_to organization_clarity_document_path(@organization, @document),
+                notice: "Document marked as re-verified."
   end
 
   def unlink_assignment
