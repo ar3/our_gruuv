@@ -22,6 +22,8 @@ class Team < ApplicationRecord
   has_many :third_party_object_associations, as: :associatable, dependent: :destroy
   has_one :team_asana_link, dependent: :destroy
   has_many :object_maintainerships, as: :maintainer, class_name: "ObjectMaintainer", dependent: :destroy
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
 
   # Validations
   validates :name, presence: true

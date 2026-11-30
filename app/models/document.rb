@@ -96,6 +96,10 @@ class Document < ApplicationRecord
            through: :document_links,
            source: :linkable,
            source_type: "Assignment"
+  has_many :linked_teams,
+           through: :document_links,
+           source: :linkable,
+           source_type: "Team"
 
   accepts_nested_attributes_for :blocks, allow_destroy: false
 

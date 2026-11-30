@@ -1,0 +1,99 @@
+- content_for :title, "Manage links · #{@document.title}"
+- page_help_id = "clarityLibraryManageLinksPageHelp"
+
+- content_for :header do
+  .d-flex.flex-wrap.align-items-center.gap-2
+    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+      Manage links
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "Link this document to Assignments and Teams. Click for details."
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Manage links", url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-0
+      Link or unlink this document from objects that use it. Ownership is separate — linking does not change who owns or re-verifies the doc. Anyone who can see the document and the object can change links; history is audited.
+
+%p.text-muted.mb-4
+  Document:
+  = link_to @document.title, organization_clarity_document_path(@organization, @document), class: "text-decoration-none"
+
+- if @latest_document_link
+  %p.small.mb-4
+    = link_to organization_paper_trail_path(@organization, item_type: "DocumentLink", item_id: @latest_document_link.id), class: "text-decoration-none" do
+      %i.bi.bi-clock-history.me-1
+      View link history
+    %span.text-muted
+      (opens the latest DocumentLink audit trail)
+
+= form_with url: manage_links_organization_clarity_document_path(@organization, @document), method: :patch, local: true do |form|
+  .card.mb-4
+    .card-body{data: {controller: "selection-toolbar options-filter"}}
+      = render "shared/selection_pages/toolbar",
+        form: form,
+        save_label: "Save links",
+        can_manage: true,
+        search_placeholder: "Search by name or department...",
+        search_aria_label: "Filter linked objects"
+
+      %div{data: {options_filter_target: "list"}}
+        %h6.text-muted.mb-2 Assignments
+        .selection-page-columns.mb-4
+          - @candidate_assignments.each do |assignment|
+            - checked = @selected_assignment_ids.include?(assignment.id)
+            - pill_label = "Assignment: #{assignment.title}"
+            %label.card.filterable-option.text-decoration-none{for: "assignment_#{assignment.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "assignment_ids[]",
+                      assignment.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "assignment_#{assignment.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= assignment.title
+                    - if assignment.department
+                      %br
+                      %small.text-muted= assignment.department.display_name
+
+        %h6.text-muted.mb-2 Teams
+        .selection-page-columns
+          - @candidate_teams.each do |team|
+            - checked = @selected_team_ids.include?(team.id)
+            - pill_label = "Team: #{team.name}"
+            %label.card.filterable-option.text-decoration-none{for: "team_#{team.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "team_ids[]",
+                      team.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "team_#{team.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong
+                      = team.name
+                      %span.badge.text-bg-light.border.ms-1.fw-normal= team.team_type_label
+                    - if team.department
+                      %br
+                      %small.text-muted= team.department.display_name
+
+  .card.mb-4
+    .card-header
+      %h5.mb-0 Coming soon
+    .card-body
+      %p.small.text-muted.mb-2 These object types will get link surfaces in later phases.
+      %ul.mb-0
+        - @coming_soon_types.each do |row|
+          %li.text-muted= row[:label]
+
+  .d-flex.gap-2
+    = render "shared/selection_pages/save_button", form: form, label: "Save links", can_manage: true
+    = link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"

@@ -1,0 +1,57 @@
+- content_for :title, "Link Clarity Documents"
+
+- content_for :header do
+  Link documents to "#{@clarity_link_object_label}"
+
+- content_for :return_url do
+  = @return_url
+
+- content_for :return_text do
+  Back to #{@clarity_link_object_label}
+
+.card.mb-3
+  .card-header
+    %h5.mb-0
+      %i.bi.bi-link-45deg.me-2
+      Select documents
+  .card-body
+    %p.text-muted.mb-3
+      Checked documents will be linked to #{@clarity_link_object_label}. Uncheck to leave them unlinked from this object (other links are unchanged).
+
+    = form_with url: @clarity_link_existing_path, method: :patch, local: true do |form|
+      - if @documents.any?
+        .mb-3{data: {controller: "selection-toolbar options-filter"}}
+          = render "shared/selection_pages/toolbar",
+            form: form,
+            save_label: "Save links",
+            can_manage: true,
+            search_placeholder: "Search documents...",
+            search_aria_label: "Filter documents"
+
+          .selection-page-columns{data: {options_filter_target: "list"}}
+            - @documents.each do |document|
+              - checked = @selected_document_ids.include?(document.id)
+              - label = document.title
+              %label.card.filterable-option.text-decoration-none{for: "document_#{document.id}", style: "cursor: pointer;"}
+                .card-body.py-2
+                  .d-flex.align-items-start
+                    .form-check.me-2.mt-1
+                      = check_box_tag "document_ids[]",
+                        document.id,
+                        checked,
+                        class: "form-check-input",
+                        id: "document_#{document.id}",
+                        data: {selection_toolbar_label: label}
+                    .flex-grow-1
+                      %h6.mb-1= document.title
+                      %p.text-muted.mb-0.small
+                        = document.kind_label
+                        %span.mx-1 ·
+                        Owned by #{document.owner_display_name}
+      - else
+        .alert.alert-light.border
+          No Clarity Library documents available to link yet.
+
+      .d-flex.gap-2.mt-3
+        = render "shared/selection_pages/save_button", form: form, label: "Save links", can_manage: true
+        = link_to "Cancel", @return_url, class: "btn btn-outline-secondary"

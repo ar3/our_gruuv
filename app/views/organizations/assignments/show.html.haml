@@ -163,11 +163,11 @@
                         "aria-label" => "Open OG Clarity Library in a new tab",
                         data: { "bs-toggle" => "tooltip" } do
                 %i.bi.bi-box-arrow-up-right
-            - if @can_create_clarity_documents
-              = link_to new_organization_clarity_document_path(@organization, assignment_id: @assignment.id),
+            - if @can_link_clarity_documents
+              = link_to choose_clarity_document_organization_assignment_path(@organization, @assignment),
                         class: "btn btn-outline-primary btn-sm",
-                        title: "Add new Document",
-                        "aria-label" => "Add new Document",
+                        title: "Add Document",
+                        "aria-label" => "Add Document",
                         data: { "bs-toggle" => "tooltip" } do
                 %i.bi.bi-plus
           - if @clarity_documents.present?

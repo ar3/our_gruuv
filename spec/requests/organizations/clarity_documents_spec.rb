@@ -66,10 +66,16 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Re-verify document")
       expect(response.body).to include("Archive document")
       expect(response.body).to include("Linked Assignments")
+      expect(response.body).to include("Manage links")
       expect(response.body).to include("Troubleshooting")
       expect(response.body).to include("View full change history")
-      expect(response.body).to include("React to this document")
+      expect(response.body).to include("React to the document: Escalation Guide")
+      expect(response.body).to include("May be helpful to others")
+      expect(response.body).to include("Some concerns")
       expect(response.body).to include("Healthy")
+      # Content should appear before the Actions overview row.
+      expect(response.body.index("Page the on-call.")).to be < response.body.index("Actions")
+      expect(response.body.index("React to the document:")).to be < response.body.index("Page the on-call.")
     end
 
     it "lets the owner re-verify and records a viewer reaction" do
@@ -94,6 +100,13 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       }.to change { document.document_reactions.count }.by(1)
 
       expect(response).to redirect_to(organization_clarity_document_path(organization, document))
+
+      get organization_clarity_document_path(organization, document)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("You reacted")
+      expect(response.body).to include("Helpful")
+      expect(response.body).to include("Trustworthy")
+      expect(response.body).to include("Update")
     end
 
     it "does not let a non-owner re-verify" do
@@ -108,7 +121,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(document.reload.verified_at).to be_within(1.minute).of(document.created_at)
     end
 
-    it "lets a MAAP manager unlink without offering edit" do
+    it "lets a non-owner manage links without offering edit" do
       document = create(:document, :with_text_block, :linked_to_assignment,
                         organization: organization,
                         owner: person_teammate,
@@ -119,8 +132,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       get organization_clarity_document_path(organization, document)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Unlink")
-      expect(response.body).to include("only the owner")
+      expect(response.body).to include("Manage links")
+      expect(response.body).to include("Support Lead")
       expect(response.body).not_to include('aria-label="Edit Document"')
     end
 
@@ -274,7 +287,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("New Clarity Library Document")
       expect(response.body).to include("Will link to Assignment")
       expect(response.body).to include(assignment.title)
-      expect(response.body).to include("associate additional Assignments later")
+      expect(response.body).to include("manage additional links later")
       expect(response.body).to include(%(name="assignment_id"))
       expect(response.body).not_to include("Linked Assignments")
     end

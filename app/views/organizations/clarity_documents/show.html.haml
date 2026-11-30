@@ -32,7 +32,18 @@
         as of #{l(@document.deleted_at, format: :long)}
     %p.mb-0 It no longer appears in the active OG Clarity Library list, but remains viewable and its history is preserved.
 
-.row.justify-content-center
+= render "organizations/clarity_documents/reaction_bar"
+
+- if @blocks.any?
+  - @blocks.each do |block|
+    .mb-3{id: "block-#{block.uuid}"}
+      .markdown-content.markdown-content--bordered
+        = render_markdown(block.content.to_s)
+- else
+  .alert.alert-light.border.mb-4
+    This document has no content blocks yet.
+
+.row.justify-content-center.mt-4
   .col-12
     .row.g-4.mb-4.align-items-start
       .col-lg-8
@@ -57,13 +68,3 @@
 
       .col-lg-4.d-flex.flex-column.gap-4
         = render "organizations/clarity_documents/actions_card"
-        = render "organizations/clarity_documents/reaction_card"
-
-    - if @blocks.any?
-      - @blocks.each do |block|
-        .mb-3{id: "block-#{block.uuid}"}
-          .markdown-content.markdown-content--bordered
-            = render_markdown(block.content.to_s)
-    - else
-      .alert.alert-light.border
-        This document has no content blocks yet.

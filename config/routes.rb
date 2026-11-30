@@ -584,6 +584,9 @@ Rails.application.routes.draw do
         get :manage_goals
         get :associate_existing_goals
         post :associate_existing_goals
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resource :ability_milestones, only: [:show, :update], module: :assignments
       resources :assignment_outcomes, only: [:edit, :update], module: :assignments
@@ -906,6 +909,8 @@ Rails.application.routes.draw do
     resources :clarity_documents, path: "clarity-library", module: :organizations, except: [:destroy] do
       member do
         delete :unlink_assignment
+        get :manage_links
+        patch :manage_links
         patch :archive
         patch :unarchive
         patch :reverify
@@ -1157,6 +1162,9 @@ Rails.application.routes.draw do
         patch :update_primary_outcomes
         get :manage_maintained_objects
         patch :update_maintained_objects
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resources :assignment_needs, only: [], module: :teams do
         member do

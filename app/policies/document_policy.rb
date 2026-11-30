@@ -60,14 +60,14 @@ class DocumentPolicy < ApplicationPolicy
     false
   end
 
-  # MAAP managers (and owners/admins) may link/unlink Assignments without editing body.
-  def manage_assignment_links?
-    return true if admin_bypass?
-    return false unless viewing_teammate
-    return false unless record&.organization_id
-    return false unless same_organization_for_record?
+  # Open linking: anyone who can see the doc can manage its links (object visibility checked per link).
+  def manage_links?
+    show?
+  end
 
-    clarity_library_admin? || owner_editor? || viewing_teammate.can_manage_maap?
+  # Legacy name used by older views/specs — same as manage_links?.
+  def manage_assignment_links?
+    manage_links?
   end
 
   class Scope < ApplicationPolicy::Scope

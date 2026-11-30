@@ -1,0 +1,45 @@
+- content_for :title, "Add Clarity Document"
+
+- content_for :header do
+  Add Clarity docs to "#{@clarity_link_object_label}"
+
+- content_for :return_url do
+  = @return_url
+
+- content_for :return_text do
+  Back to #{@clarity_link_object_label}
+
+.card.mb-3
+  .card-header
+    %h5.mb-0
+      %i.bi.bi-journal-bookmark.me-2
+      How do you want to add documents?
+  .card-body
+    .list-group.list-group-flush
+      - if @can_create_clarity_document
+        %a.list-group-item.list-group-item-action.d-flex.align-items-center{href: @clarity_create_document_path, data: { turbo: false }}
+          %i.bi.bi-plus-circle.me-3.fs-4
+          .flex-grow-1
+            %strong Create a new Document
+            %small.d-block.text-muted
+              Start a new Clarity Library document and link it to #{@clarity_link_object_label}.
+          %i.bi.bi-chevron-right
+      - else
+        .list-group-item.d-flex.align-items-center.text-muted
+          %i.bi.bi-plus-circle.me-3.fs-4
+          .flex-grow-1
+            %strong Create a new Document
+            %small.d-block
+              You need permission to create Clarity Library documents.
+
+      %a.list-group-item.list-group-item-action.d-flex.align-items-center{href: @clarity_link_existing_path, data: { turbo: false }}
+        %i.bi.bi-link-45deg.me-3.fs-4
+        .flex-grow-1
+          %strong Link existing Documents
+          %small.d-block.text-muted
+            Choose from Clarity Library documents you can see.
+        %i.bi.bi-chevron-right
+    .mt-3
+      = link_to @return_url, class: "btn btn-outline-secondary" do
+        %i.bi.bi-arrow-left.me-1
+        Cancel

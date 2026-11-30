@@ -1,5 +1,6 @@
 class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseController
   include ProfileImageParams
+  include ClarityLibraryObjectLinking
 
   before_action :require_authentication
   before_action :set_team, only: [
@@ -7,7 +8,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     :manage_members, :update_members,
     :manage_assignment_needs, :update_assignment_needs,
     :manage_primary_outcomes, :update_primary_outcomes,
-    :manage_maintained_objects, :update_maintained_objects
+    :manage_maintained_objects, :update_maintained_objects,
+    :choose_clarity_document, :link_clarity_documents
   ]
 
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
@@ -296,7 +298,14 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     @maintained_abilities = memberships.select { |m| m.maintainable_type == "Ability" }.map(&:maintainable).compact.sort_by { |a| a.display_name.to_s.downcase }
     @owned_clarity_documents = Document.for_organization(@organization)
       .where(owner_type: "Team", owner_id: @team.id)
+      .unarchived
       .ordered
+    @linked_clarity_documents = @team.clarity_documents.unarchived.ordered.includes(:owner)
+    @can_link_clarity_documents = policy(@team).show?
+    @can_create_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: @organization)
+    ).create?
     @can_manage_team_maintained_objects = can_manage_team_maintained_objects?
   end
 
@@ -336,5 +345,25 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
 
   def record_not_found
     render file: Rails.root.join('public', '404.html'), status: :not_found, layout: false
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @team
+  end
+
+  def clarity_link_return_url
+    organization_team_path(@organization, @team)
+  end
+
+  def clarity_link_object_label
+    @team.name
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_team_path(@organization, @team)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, team_id: @team.id)
   end
 end

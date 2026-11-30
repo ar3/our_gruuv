@@ -9,22 +9,24 @@ class DocumentReaction < ApplicationRecord
 
   TRUSTWORTHINESS_VALUES = %w[
     fully_trustworthy
-    not_sure_up_to_date
-    minor_issues
+    unsure_or_minor
     major_issues
   ].freeze
 
+  # Short labels for the sticky react bar / forms (meaning preserved, wording trimmed).
   HELPFULNESS_LABELS = {
     "helpful" => "Helpful",
-    "not_what_i_needed" => "Not what I needed, but could help someone",
-    "cant_imagine_who" => "Can't imagine who this helps"
+    "not_what_i_needed" => "May be helpful to others",
+    "cant_imagine_who" => "Not useful"
   }.freeze
 
   TRUSTWORTHINESS_LABELS = {
-    "fully_trustworthy" => "Fully trustworthy",
-    "not_sure_up_to_date" => "Not sure it's fully up to date",
-    "minor_issues" => "Minor issues",
-    "major_issues" => "Major issues / untrustworthy"
+    "fully_trustworthy" => "Trustworthy",
+    "unsure_or_minor" => "Some concerns",
+    "major_issues" => "Untrustworthy",
+    # Legacy values (pre-merge) still readable in history.
+    "not_sure_up_to_date" => "Some concerns",
+    "minor_issues" => "Some concerns"
   }.freeze
 
   POSITIVE_HELPFULNESS = "helpful"

@@ -2,10 +2,11 @@ class Organizations::AssignmentsController < ApplicationController
   include PreloadsObservationRateables
   include AssignsPublicKudosRateableCard
   include Organizations::AssociableGoalManagement
+  include ClarityLibraryObjectLinking
 
   before_action :authenticate_person!
   before_action :set_organization
-  before_action :set_assignment, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :bulk_remove_from_positions, :bulk_close_assignment_tenures, :restore, :refresh_expectation_alignment_score, :choose_manage_goals, :manage_goals, :associate_existing_goals]
+  before_action :set_assignment, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :bulk_remove_from_positions, :bulk_close_assignment_tenures, :restore, :refresh_expectation_alignment_score, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents]
 
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
@@ -227,8 +228,7 @@ class Organizations::AssignmentsController < ApplicationController
       pundit_user,
       Document.new(organization: @organization)
     ).create?
-    @can_manage_clarity_assignment_links = current_company_teammate&.can_manage_maap? ||
-                                           current_company_teammate&.can_manage_clarity_library?
+    @can_link_clarity_documents = policy(@assignment).show?
 
     render layout: determine_layout
   end
@@ -572,5 +572,25 @@ class Organizations::AssignmentsController < ApplicationController
       user_agent: request.user_agent,
       timestamp: Time.current.iso8601
     }
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @assignment
+  end
+
+  def clarity_link_return_url
+    organization_assignment_path(@organization, @assignment)
+  end
+
+  def clarity_link_object_label
+    @assignment.title
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_assignment_path(@organization, @assignment)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, assignment_id: @assignment.id)
   end
 end

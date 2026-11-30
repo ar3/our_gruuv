@@ -16,6 +16,8 @@
 
   - if !document.persisted? && @prefill_assignment
     = hidden_field_tag :assignment_id, @prefill_assignment.id
+  - if !document.persisted? && @prefill_team
+    = hidden_field_tag :team_id, @prefill_team.id
 
   .mb-3
     = f.label :title, class: "form-label"

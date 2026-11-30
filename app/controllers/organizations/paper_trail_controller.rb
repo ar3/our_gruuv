@@ -22,6 +22,7 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
     'Block' => Block,
     'Department' => Department,
     'Document' => Document,
+    'DocumentLink' => DocumentLink,
     'Goal' => Goal,
     'GoalCheckIn' => GoalCheckIn,
     'Observation' => Observation,
@@ -59,6 +60,8 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
               klass.where(company_id: org.id)
             when 'Document'
               klass.where(organization_id: org.id)
+            when 'DocumentLink'
+              klass.joins(:document).where(documents: { organization_id: org.id })
             when 'Block'
               klass.joins(:document).where(documents: { organization_id: org.id })
             when 'Position'

@@ -4,7 +4,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   CREATE_LIBRARY_CO_OWNERS_KEY = "__create_library_co_owners_team__".freeze
 
   before_action :authenticate_person!
-  before_action :set_document, only: %i[show edit update archive unarchive reverify unlink_assignment]
+  before_action :set_document, only: %i[show edit update archive unarchive reverify unlink_assignment manage_links]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -18,8 +18,10 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     authorize @document
     @blocks = @document.blocks.to_a
     @linked_assignments = @document.linked_assignments.ordered.includes(:department)
+    @linked_teams = @document.linked_teams.active.ordered.includes(:department)
     @can_edit = policy(@document).update?
-    @can_manage_assignment_links = policy(@document).manage_assignment_links?
+    @can_manage_links = policy(@document).manage_links?
+    @can_manage_assignment_links = @can_manage_links
     @can_reverify = policy(@document).reverify?
     @can_react = policy(@document).react?
     @freshness = @document.freshness_result
@@ -39,7 +41,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       owner_id: current_company_teammate.id
     )
     authorize @document
-    prefill_from_assignment
+    prefill_from_linkable
     @document.kind = "playbook" if @prefill_assignment
     load_form_collections
   end
@@ -47,14 +49,15 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def create
     @document = Document.new(organization: @organization)
     assign_document_attributes(@document)
-    apply_create_assignment_link(@document)
+    apply_create_linkable_link(@document)
     ensure_creator_owner_unless_admin!(@document) unless @document.errors.any?
     authorize @document
 
     if @document.errors.none? && @document.save
+      apply_create_team_link!(@document)
       redirect_after_create(@document)
     else
-      prefill_from_assignment
+      prefill_from_linkable
       load_form_collections
       render :new, status: :unprocessable_entity
     end
@@ -104,11 +107,44 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   end
 
   def unlink_assignment
-    authorize @document, :manage_assignment_links?
+    authorize @document, :manage_links?
     assignment = @organization.assignments.find(params[:assignment_id])
     @document.document_links.where(linkable: assignment).destroy_all
     redirect_to organization_clarity_document_path(@organization, @document),
                 notice: "Removed link to #{assignment.title}."
+  end
+
+  def manage_links
+    authorize @document, :manage_links?
+
+    if request.patch?
+      ClarityLibrary::SyncLinks.call(
+        document: @document,
+        linkable_type: "Assignment",
+        linkable_ids: params[:assignment_ids]
+      )
+      ClarityLibrary::SyncLinks.call(
+        document: @document,
+        linkable_type: "Team",
+        linkable_ids: params[:team_ids]
+      )
+      redirect_to manage_links_organization_clarity_document_path(@organization, @document),
+                  notice: "Links updated."
+      return
+    end
+
+    @candidate_assignments = @organization.assignments.unarchived.includes(:department).to_a.sort_by do |assignment|
+      dept = assignment.department
+      [dept ? 1 : 0, dept&.display_name.to_s.downcase, assignment.title.to_s.downcase]
+    end
+    @candidate_teams = @organization.teams.active.includes(:department).to_a.sort_by do |team|
+      dept = team.department
+      [dept ? 1 : 0, dept&.display_name.to_s.downcase, team.name.to_s.downcase]
+    end
+    @selected_assignment_ids = @document.linked_assignments.pluck(:id).to_set
+    @selected_team_ids = @document.linked_teams.pluck(:id).to_set
+    @coming_soon_types = DocumentLink::COMING_SOON_LINKABLE_TYPES
+    @latest_document_link = @document.document_links.order(updated_at: :desc, id: :desc).first
   end
 
   private
@@ -195,6 +231,11 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     current_company_teammate&.can_manage_clarity_library?
   end
 
+  def prefill_from_linkable
+    prefill_from_assignment
+    prefill_from_team
+  end
+
   def prefill_from_assignment
     assignment = assignment_from_param
     return unless assignment
@@ -202,19 +243,37 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @prefill_assignment = assignment
   end
 
-  def apply_create_assignment_link(document)
-    assignment = assignment_from_param
-    return unless assignment
+  def prefill_from_team
+    team = team_from_param
+    return unless team
 
-    @prefill_assignment = assignment
-    document.assignment_ids_to_link = [assignment.id]
+    @prefill_team = team
+  end
+
+  def apply_create_linkable_link(document)
+    assignment = assignment_from_param
+    if assignment
+      @prefill_assignment = assignment
+      document.assignment_ids_to_link = [assignment.id]
+    end
+  end
+
+  def apply_create_team_link!(document)
+    team = @prefill_team || team_from_param
+    return unless team
+
+    document.document_links.find_or_create_by!(linkable: team)
   end
 
   def redirect_after_create(document)
     assignment = @prefill_assignment || assignment_from_param
+    team = @prefill_team || team_from_param
     if assignment
       redirect_to organization_assignment_path(@organization, assignment),
-                  notice: "Document added to #{assignment.title}."
+                  notice: "Document linked to #{assignment.title}."
+    elsif team
+      redirect_to organization_team_path(@organization, team),
+                  notice: "Document linked to #{team.name}."
     else
       redirect_to organization_clarity_document_path(@organization, document),
                   notice: "Document created in the OG Clarity Library."
@@ -226,6 +285,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return if assignment_id.blank?
 
     @organization.assignments.find_by(id: assignment_id)
+  end
+
+  def team_from_param
+    team_id = params[:team_id].presence
+    return if team_id.blank?
+
+    @organization.teams.find_by(id: team_id)
   end
 
   def load_form_collections

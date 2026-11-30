@@ -1,0 +1,46 @@
+- return unless @can_react && !@document.archived?
+- selected_trust = @latest_reaction_by_me&.trustworthiness
+- selected_trust = nil unless DocumentReaction::TRUSTWORTHINESS_VALUES.include?(selected_trust)
+
+.clarity-document-reaction-bar.sticky-top.bg-body.border.rounded.px-3.py-2.mb-3{role: "region", "aria-labelledby": "clarity-document-reaction", style: "z-index: 1020; top: 0.5rem;"}
+  .mb-2#clarity-document-reaction.small
+    %strong
+      %i.bi.bi-hand-thumbs-up.me-1
+      React to the document: #{@document.title}
+    - if @latest_reaction_by_me
+      %span.text-muted
+        · You reacted
+        = @latest_reaction_by_me.helpfulness_label
+        ·
+        = @latest_reaction_by_me.trustworthiness_label
+        on #{format_time_in_user_timezone(@latest_reaction_by_me.created_at)}
+
+  = form_with url: organization_clarity_document_reactions_path(@organization, @document),
+              scope: :document_reaction,
+              method: :post,
+              local: true,
+              html: { class: "row g-2 align-items-center" } do |f|
+    .col-lg-5
+      .btn-group.btn-group-sm.w-100.flex-wrap{role: "group", "aria-label": "Helpfulness"}
+        - DocumentReaction::HELPFULNESS_VALUES.each do |value|
+          - input_id = "reaction_helpfulness_#{value}"
+          = f.radio_button :helpfulness, value,
+                           class: "btn-check",
+                           id: input_id,
+                           checked: (@latest_reaction_by_me&.helpfulness == value),
+                           required: true,
+                           autocomplete: "off"
+          %label.btn.btn-outline-secondary{for: input_id}= DocumentReaction::HELPFULNESS_LABELS[value]
+    .col-lg-5
+      .btn-group.btn-group-sm.w-100.flex-wrap{role: "group", "aria-label": "Trust"}
+        - DocumentReaction::TRUSTWORTHINESS_VALUES.each do |value|
+          - input_id = "reaction_trustworthiness_#{value}"
+          = f.radio_button :trustworthiness, value,
+                           class: "btn-check",
+                           id: input_id,
+                           checked: (selected_trust == value),
+                           required: true,
+                           autocomplete: "off"
+          %label.btn.btn-outline-secondary{for: input_id}= DocumentReaction::TRUSTWORTHINESS_LABELS[value]
+    .col-lg-2
+      = f.submit(@latest_reaction_by_me ? "Update" : "Submit", class: "btn btn-outline-primary btn-sm w-100")
