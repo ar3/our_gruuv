@@ -300,7 +300,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
       .where(owner_type: "Team", owner_id: @team.id)
       .unarchived
       .ordered
-    @linked_clarity_documents = @team.clarity_documents.unarchived.ordered.includes(:owner)
+      .includes(:blocks)
+    @linked_clarity_documents = @team.clarity_documents.unarchived.ordered.includes(:owner, :blocks)
     @can_link_clarity_documents = policy(@team).show?
     @can_create_clarity_documents = DocumentPolicy.new(
       pundit_user,

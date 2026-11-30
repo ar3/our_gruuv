@@ -1,0 +1,12 @@
+-# Locals: document:, organization:
+- body = document.blocks.map { |block| block.content.to_s.strip }.reject(&:blank?).join("\n\n")
+.mb-3
+  %h6.mb-2
+    = link_to document.title, organization_clarity_document_path(organization, document), class: "text-decoration-none"
+    %span.small.text-muted.fw-normal
+      · #{document.kind_label}
+  - if body.present?
+    .markdown-content.markdown-content--bordered
+      = render_markdown(body)
+  - else
+    %p.small.text-muted.mb-0 No content yet.

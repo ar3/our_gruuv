@@ -68,6 +68,8 @@ RSpec.describe "Clarity Library document links", type: :request do
       expect(response.body).to include("Clarity docs linked to this team")
       expect(response.body).to include("Owned Playbook")
       expect(response.body).to include("Linked How-to")
+      expect(response.body.index("Team Members")).to be < response.body.index("Clarity docs linked to this team")
+      expect(response.body.index("Clarity docs linked to this team")).to be < response.body.index("Clarity docs this team owns")
       expect(response.body).to include(choose_clarity_document_organization_team_path(organization, team))
 
       get choose_clarity_document_organization_team_path(organization, team)

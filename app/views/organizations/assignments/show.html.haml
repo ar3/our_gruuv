@@ -172,17 +172,7 @@
                 %i.bi.bi-plus
           - if @clarity_documents.present?
             - @clarity_documents.each do |document|
-              - body = document.blocks.map { |block| block.content.to_s.strip }.reject(&:blank?).join("\n\n")
-              .mb-3
-                %h6.mb-2
-                  = link_to document.title, organization_clarity_document_path(@organization, document), class: "text-decoration-none"
-                  %span.small.text-muted.fw-normal
-                    · #{document.kind_label}
-                - if body.present?
-                  .markdown-content.markdown-content--bordered
-                    = render_markdown(body)
-                - else
-                  %p.small.text-muted.mb-0 No content yet.
+              = render "organizations/shared/linked_clarity_document", document: document, organization: @organization
           - else
             %p.small.text-muted.mb-2 No Clarity docs linked yet.
 
