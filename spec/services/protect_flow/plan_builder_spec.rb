@@ -75,6 +75,41 @@ RSpec.describe ProtectFlow::PlanBuilder do
       expect(plan[:historical]).to be(false)
     end
 
+    it "orders Milestones after the other four signals within the same severity" do
+      create_category_status(
+        teammate: report,
+        category: EngagementHealth::CATEGORY_MILESTONES,
+        status: EngagementHealth::WARNING
+      )
+      create_category_status(
+        teammate: report,
+        category: EngagementHealth::CATEGORY_GOAL_CONFIDENCE,
+        status: EngagementHealth::WARNING
+      )
+      create_category_status(
+        teammate: report,
+        category: EngagementHealth::CATEGORY_OGO_GIVEN,
+        status: EngagementHealth::WARNING
+      )
+      EngagementHealth::CATEGORIES.each do |category|
+        next if category.in?([
+          EngagementHealth::CATEGORY_MILESTONES,
+          EngagementHealth::CATEGORY_GOAL_CONFIDENCE,
+          EngagementHealth::CATEGORY_OGO_GIVEN
+        ])
+
+        create_category_status(teammate: report, category: category, status: EngagementHealth::HEALTHY)
+      end
+
+      plan = described_class.call(organization: company, week_store: store, teammates: [report])
+
+      expect(plan[:people].sole[:attention_items].map { |a| a[:category] }).to eq([
+        EngagementHealth::CATEGORY_GOAL_CONFIDENCE,
+        EngagementHealth::CATEGORY_OGO_GIVEN,
+        EngagementHealth::CATEGORY_MILESTONES
+      ])
+    end
+
     it "shows only clear items when all categories are healthy (no maintain hero)" do
       seed_all_categories(report, clarity_status: EngagementHealth::HEALTHY)
 
@@ -200,9 +235,10 @@ RSpec.describe ProtectFlow::PlanBuilder do
 
       expect(clarity[:opportunity][:link_text]).to eq("checking in on Support Desk")
       expect(clarity[:opportunity][:after]).to include(" by ")
-      expect(ogo[:opportunity][:before]).to eq("Haven't received an OGO in a while — ")
+      expect(ogo[:opportunity][:before]).to include("dedicated feedback request")
       expect(ogo[:opportunity][:link_text]).to eq("send a feedback request")
       expect(ogo[:opportunity][:link_method]).to eq(:post)
+      expect(ogo[:opportunity][:after]).to include("can we get this clear by")
     end
 
     it "closes the prior week and allows browsing history" do

@@ -6,12 +6,13 @@ module ProtectFlow
   class PlanBuilder
     include Rails.application.routes.url_helpers
 
+    # Ability attainment (Milestones) is hardest — keep it after the other four signals.
     CATEGORY_PRIORITY = [
       EngagementHealth::CATEGORY_REQUIRED_CLARITY,
-      EngagementHealth::CATEGORY_MILESTONES,
       EngagementHealth::CATEGORY_GOAL_CONFIDENCE,
       EngagementHealth::CATEGORY_OGO_GIVEN,
-      EngagementHealth::CATEGORY_OGO_RECEIVED
+      EngagementHealth::CATEGORY_OGO_RECEIVED,
+      EngagementHealth::CATEGORY_MILESTONES
     ].freeze
 
     CATEGORY_FLOW_ROLE = {

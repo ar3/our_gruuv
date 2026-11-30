@@ -93,7 +93,9 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
       expect(response.body).to include("Consult OG")
       expect(response.body).to include("bi-stars")
       expect(response.body).to include("name=\"body\"")
-      expect(response.body).to match(/focus on Clarity Check-ins/)
+      expect(response.body).to include("Check in on the Assignment Clarity Item A")
+      expect(response.body).to include("We'll automatically add a link/button to this")
+      expect(response.body).to include("Overall Health page (with this manager selected)")
       expect(response.body).to match(/class="collapse" id="healthNudge-protect_flow"/)
       expect(response.body).not_to match(/class="collapse show" id="healthNudge-protect_flow"/)
     end

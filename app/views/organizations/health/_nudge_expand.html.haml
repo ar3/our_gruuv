@@ -31,9 +31,8 @@
                           maxlength: HealthNudges::SuggestedBody::MAX_CHARS,
                           data: { protect_flow_nudge_draft_target: "textarea", action: "input->protect-flow-nudge-draft#syncHidden" }
           %p.small.text-muted.mb-2
-            Plain text for the main Slack message. A large
-            %strong Open Overall Health
-            button is added automatically. Person details stay in the thread.
+            Plain text for the main Slack message. We'll automatically add a link/button to this
+            Overall Health page (with this manager selected). Person details stay in the thread.
           .d-flex.flex-wrap.align-items-center.gap-2.mb-2
             - if consult_path.present?
               %span.small.text-muted Want help with the content to send:

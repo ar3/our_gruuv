@@ -66,14 +66,48 @@ module HealthNudges
         return "#{name}: all health signals look steady — keep the cadence going."
       end
 
-      bits = attention.first(2).map do |item|
-        label = item[:short_title].presence || item[:title]
-        status = item[:status_label].presence || EngagementHealth::STATUS_LABELS[item[:status]]
-        "#{label} (#{status})"
+      focus = focus_items(attention)
+      bits = focus.map { |item| bit_for(item) }.compact
+      return "#{name}: all health signals look steady — keep the cadence going." if bits.empty?
+
+      if bits.size == 1
+        "#{name}: #{bits.first}"
+      else
+        "#{name}: #{bits.first} Also: #{bits.second}"
       end
-      extra = attention.size - bits.size
-      tail = extra.positive? ? " +#{extra} more" : ""
-      "#{name}: focus on #{bits.join(' and ')}#{tail}."
+    end
+
+    # Clarity Needs Attention outranks everything — single focus only.
+    # Otherwise top 2 (already severity + category priority ordered).
+    def focus_items(attention)
+      clarity_na = attention.find do |item|
+        item[:category].to_s == EngagementHealth::CATEGORY_REQUIRED_CLARITY &&
+          item[:status].to_s == EngagementHealth::NEEDS_ATTENTION
+      end
+      return [clarity_na] if clarity_na
+
+      attention.first(2)
+    end
+
+    def bit_for(item)
+      prose = opportunity_prose(item[:opportunity])
+      return prose if prose.present?
+
+      label = item[:short_title].presence || item[:title]
+      status = item[:status_label].presence || EngagementHealth::STATUS_LABELS[item[:status]]
+      return nil if label.blank?
+
+      "focus on #{label} (#{status})."
+    end
+
+    def opportunity_prose(opportunity)
+      return nil if opportunity.blank?
+
+      hash = opportunity.is_a?(Hash) ? opportunity.with_indifferent_access : nil
+      return nil unless hash
+
+      text = "#{hash[:before]}#{hash[:link_text]}#{hash[:after]}".to_s.gsub(/\s+/, " ").strip
+      text.presence
     end
 
     def truncate_to_limit(body)

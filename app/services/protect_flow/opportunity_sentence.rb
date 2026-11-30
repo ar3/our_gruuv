@@ -54,11 +54,16 @@ module ProtectFlow
       when EngagementHealth::CATEGORY_OGO_RECEIVED
         ogo_received_attention
       when EngagementHealth::CATEGORY_OGO_GIVEN
+        soft_by = soft_clear_by_clause(
+          status: @status,
+          escalate_on: escalate_date_for(item_inputs(@items.first)),
+          other_count: 0
+        )
         sentence(
-          before: "Haven't given an OGO in a while — ",
-          link_text: "write an observation",
+          before: "How can we help them give the gift of feedback — ",
+          link_text: "write an OGO",
           link_path: ogos_from_organization_company_teammate_path(@organization, @teammate),
-          after: "."
+          after: soft_by.presence || "?"
         )
       when EngagementHealth::CATEGORY_REQUIRED_CLARITY
         clarity_attention
@@ -122,19 +127,26 @@ module ProtectFlow
     end
 
     def ogo_received_attention
+      soft_by = soft_clear_by_clause(
+        status: @status,
+        escalate_on: escalate_date_for(item_inputs(@items.first)),
+        other_count: 0
+      )
+      after = soft_by.presence || "?"
+
       if viewing_self?
         sentence(
-          before: "Haven't received an OGO in a while — ",
+          before: "How can we help them receive fresh feedback — ",
           link_text: "request feedback about yourself",
           link_path: new_organization_feedback_request_path(
             @organization,
             subject_of_feedback_teammate_id: @teammate.id
           ),
-          after: "."
+          after: after
         )
       else
         sentence(
-          before: "Haven't received an OGO in a while — ",
+          before: "How can we help them receive fresh feedback via a dedicated feedback request — ",
           link_text: "send a feedback request",
           link_path: accept_feedback_offer_organization_company_teammate_path(
             @organization,
@@ -142,7 +154,7 @@ module ProtectFlow
             offer_key: "values"
           ),
           link_method: :post,
-          after: "."
+          after: after
         )
       end
     end
@@ -180,20 +192,26 @@ module ProtectFlow
       path = focus&.dig(:path).presence ||
              up_next_organization_company_teammate_check_ins_path(@organization, @teammate)
       last_clause = last_finalized_clause(focus&.dig(:last_event_on), label: "check-in")
+      other_count = [@items.size - 1, 0].max
+      soft_by = soft_clear_by_clause(
+        status: @status,
+        escalate_on: escalate_on_for_focus(focus),
+        other_count: other_count
+      )
 
       if @status == EngagementHealth::NEEDS_ATTENTION
         sentence(
           before: "",
           link_text: "Check in on the #{object_type} #{name}",
           link_path: path,
-          after: last_clause
+          after: join_after(last_clause, soft_by)
         )
       else
         sentence(
           before: "Clarity is getting stale — ",
           link_text: "check in on #{name}",
           link_path: path,
-          after: last_clause
+          after: join_after(last_clause, soft_by)
         )
       end
     end
@@ -204,20 +222,26 @@ module ProtectFlow
       path = focus&.dig(:path).presence ||
              my_growth_goals_organization_company_teammate_path(@organization, @teammate)
       last_clause = last_finalized_clause(focus&.dig(:last_event_on), label: "confidence check-in")
+      other_count = [@items.size - 1, 0].max
+      soft_by = soft_clear_by_clause(
+        status: @status,
+        escalate_on: escalate_on_for_focus(focus),
+        other_count: other_count
+      )
 
       if @status == EngagementHealth::NEEDS_ATTENTION
         sentence(
           before: "",
           link_text: "Update confidence on the goal #{name}",
           link_path: path,
-          after: last_clause
+          after: join_after(last_clause, soft_by)
         )
       else
         sentence(
           before: "Goal confidence is getting stale — ",
           link_text: "update confidence on #{name}",
           link_path: path,
-          after: last_clause
+          after: join_after(last_clause, soft_by)
         )
       end
     end
@@ -242,17 +266,17 @@ module ProtectFlow
 
       if @status == EngagementHealth::NEEDS_ATTENTION
         sentence(
-          before: "",
-          link_text: "Review the ability #{name}",
+          before: "When will we have enough evidence to consider recognition on ",
+          link_text: name,
           link_path: path,
-          after: "."
+          after: " — or when will we set a goal on the missing milestones?"
         )
       else
         sentence(
-          before: "Milestones could use a nudge — ",
-          link_text: "review #{name}",
+          before: "Milestones could use a nudge — when will we have enough evidence to consider recognition on ",
+          link_text: name,
           link_path: path,
-          after: "."
+          after: ", or when will we set a goal on the missing milestones?"
         )
       end
     end
@@ -279,21 +303,75 @@ module ProtectFlow
         next if name.blank? && !ogo_category?
 
         warning_on = warning_date_for(inputs)
+        escalate_on = escalate_date_for(inputs)
         path = path_for_item(item)
         entity_type = item_entity_type(item)
         {
           name: name,
           warning_on: warning_on,
+          escalate_on: escalate_on,
           path: path,
           entity_type: entity_type,
           last_event_on: parse_date(inputs["last_event_at"]),
-          sort_key: prefer_warning_date ? (warning_on || Date.new(9999, 12, 31)) : severity_sort(item)
+          sort_key: if prefer_warning_date
+                      warning_on || Date.new(9999, 12, 31)
+                    else
+                      # Most stale first: soonest escalate date, then severity, then name.
+                      escalate_on || Date.new(1, 1, 1)
+                    end,
+          severity: severity_sort(item)
         }
       end
       return scored.min_by { |row| [row[:sort_key], row[:name].to_s.downcase] } if prefer_warning_date
 
-      # Attention: worst severity first, then name. Prefer matching item_links path.
-      scored.min_by { |row| [row[:sort_key], row[:name].to_s.downcase] }
+      # Attention: most stale escalate date first, then worst severity, then name.
+      scored.min_by { |row| [row[:sort_key], row[:severity], row[:name].to_s.downcase] }
+    end
+
+    def escalate_on_for_focus(focus)
+      focus&.dig(:escalate_on)
+    end
+
+    # Soft, non-accusatory "can we get clear by" clause for date-based signals.
+    def soft_clear_by_clause(status:, escalate_on:, other_count:)
+      by_date =
+        if status == EngagementHealth::NEEDS_ATTENTION
+          @reference_date + 14.days
+        else
+          escalate_on
+        end
+      return "" if by_date.blank?
+
+      others =
+        if other_count.to_i.positive?
+          " and the other #{other_count} that need attention"
+        else
+          ""
+        end
+      " — can we get this#{others} clear by #{by_date.strftime(DATE_FORMAT)}?"
+    end
+
+    def join_after(last_clause, soft_by)
+      base = last_clause.to_s.sub(/\.\z/, "")
+      return "#{base}." if soft_by.blank?
+
+      "#{base}#{soft_by}"
+    end
+
+    def escalate_date_for(inputs)
+      case @category
+      when EngagementHealth::CATEGORY_REQUIRED_CLARITY
+        parse_date(inputs["needs_attention_at"])
+      when EngagementHealth::CATEGORY_GOAL_CONFIDENCE,
+           EngagementHealth::CATEGORY_OGO_GIVEN,
+           EngagementHealth::CATEGORY_OGO_RECEIVED
+        last_event = parse_date(inputs["last_event_at"])
+        needs_at = positive_int(inputs["needs_attention_at_days"])
+        return @reference_date if last_event.blank? # never → already overdue
+        return nil if needs_at.blank?
+
+        last_event + needs_at.days
+      end
     end
 
     def item_entity_type(item)
