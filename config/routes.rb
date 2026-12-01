@@ -178,6 +178,9 @@ Rails.application.routes.draw do
     resource :protect_flow_nudge_consult, only: [:create], controller: 'organizations/protect_flow_nudge_consults' do
       get :status, on: :member
     end
+    resource :health_nudge_consult, only: [:create], controller: 'organizations/health_nudge_consults' do
+      get :status, on: :member
+    end
 
     # Org data integrity debug (employment managers)
     resource :debug, only: [:show], controller: 'organizations/debug' do

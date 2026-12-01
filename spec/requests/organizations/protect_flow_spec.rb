@@ -127,6 +127,8 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Overall Health Consult OG is processing")
       expect(response.body).to include("og-consultation-status-poll")
+      expect(response.body).to include("manager_id=CompanyTeammate_#{manager.id}")
+      expect(response.body).not_to match(/health_nudge_consult\/status\?[^"']*\?/)
     end
 
     it "rejects everyone scope and falls back to my direct employees" do

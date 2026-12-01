@@ -29,7 +29,13 @@
         (ability, assignment, position clarity, teammate growth) and
         %strong OGO search
         (transcript and Slack).
-      %li Timeframe filters by when the consultation was started (created).
+      %li
+        The
+        %strong Health nudges
+        section tracks Overall / Check-ins / Goals / Milestones / Observations nudge sends and whether
+        people used templated, consulted, customized, or consulted-then-customized copy — plus Consult OG
+        runs that never became a send.
+      %li Timeframe filters by when the consultation was started (created) and when nudges were sent.
       %li Status strip includes completed, failed, and in-flight runs in the selected period — not only billable completions.
       %li
         Example: if Ability clarity shows 12 and OGO search (Slack) shows 3 for Last 90 days, teammates ran fifteen consultations in that window.
@@ -94,10 +100,124 @@
           - else
             %p.text-muted.mb-0 No data for this period.
 
+  - health = @health_nudge_insights || {}
+  %hr.my-5
+  .row.mb-3
+    .col-12
+      %h2.h3.mb-1
+        %i.bi.bi-bell.me-2
+        Health nudges
+      %p.text-muted.mb-0
+        Ideal: nudges are sent, and they are sent using Consult OG. Track adoption and how much people edit.
+
+  .row.mb-4
+    .col-12
+      .d-flex.flex-wrap.gap-3.align-items-center
+        .text-muted
+          %strong= health[:sent_count].to_i
+          nudges sent
+        .text-muted
+          %strong= health[:consult_count].to_i
+          Consult OG runs
+        .text-muted
+          %strong= health[:consults_completed].to_i
+          completed consults
+        .text-muted
+          %strong= health[:consults_not_sent].to_i
+          completed consults not linked to a send
+
+  .row.mb-4
+    .col-12
+      .card.border-0.shadow-sm
+        .card-header.bg-primary.text-white
+          %h4.mb-0
+            %i.bi.bi-bar-chart-steps.me-2
+            Health nudges sent vs Consult OG by week (#{chart_title_period})
+        .card-body
+          #health-nudges-weekly-chart{style: "height: 360px;"}
+
+  .row.mb-4
+    .col-lg-6.mb-4.mb-lg-0
+      .card.border-0.shadow-sm.h-100
+        .card-header.bg-info.text-white
+          %h4.mb-0
+            %i.bi.bi-pie-chart.me-2
+            Sent body source (#{chart_title_period})
+        .card-body
+          #health-nudges-body-source-pie{style: "height: 340px;"}
+          - if Array(health[:body_source_pie]).blank?
+            %p.text-muted.mb-0.mt-2 No sent nudges in this period.
+    .col-lg-6
+      .card.border-0.shadow-sm.h-100
+        .card-header.bg-secondary.text-white
+          %h4.mb-0
+            %i.bi.bi-grid.me-2
+            By health page
+        .card-body
+          - rows = Array(health[:by_health_object])
+          - if rows.any?
+            .table-responsive
+              %table.table.table-sm.mb-0
+                %thead
+                  %tr
+                    %th Page
+                    %th.text-end Sent
+                    %th.text-end Consults
+                %tbody
+                  - rows.each do |row|
+                    %tr
+                      %td= row[:label]
+                      %td.text-end= row[:sent]
+                      %td.text-end= row[:consults]
+          - else
+            %p.text-muted.mb-0 No data for this period.
+
+  .row.mb-4
+    .col-lg-6.mb-4.mb-lg-0
+      .card.border-0.shadow-sm.h-100
+        .card-header.bg-success.text-white
+          %h4.mb-0
+            %i.bi.bi-person-check.me-2
+            Top 10 nudgers
+        .card-body
+          - if Array(health[:top_nudgers]).any?
+            %ol.ps-3.mb-0
+              - health[:top_nudgers].each do |entry|
+                %li.mb-1
+                  - if entry[:company_teammate]
+                    = link_to entry[:person].display_name, internal_organization_company_teammate_path(@organization, entry[:company_teammate]), class: 'text-decoration-none'
+                  - else
+                    = entry[:person].display_name
+                  %span.text-muted.ms-1
+                    = "(#{entry[:count]})"
+          - else
+            %p.text-muted.mb-0 No sends in this period.
+    .col-lg-6
+      .card.border-0.shadow-sm.h-100
+        .card-header.bg-warning
+          %h4.mb-0
+            %i.bi.bi-people.me-2
+            Top 10 managers nudged
+        .card-body
+          - if Array(health[:top_managers_nudged]).any?
+            %ol.ps-3.mb-0
+              - health[:top_managers_nudged].each do |entry|
+                %li.mb-1
+                  - if entry[:company_teammate]
+                    = link_to entry[:person].display_name, internal_organization_company_teammate_path(@organization, entry[:company_teammate]), class: 'text-decoration-none'
+                  - else
+                    = entry[:person].display_name
+                  %span.text-muted.ms-1
+                    = "(#{entry[:count]})"
+          - else
+            %p.text-muted.mb-0 No sends in this period.
+
 :javascript
   (function() {
     var byKindWeekData = #{@og_consultations_by_kind_week_chart_data.to_json};
     var kindsPieData = #{@og_consultations_kinds_pie_chart_data.to_json};
+    var healthWeekly = #{(health[:weekly_chart] || { categories: [], series: [] }).to_json};
+    var healthBodyPie = #{Array(health[:body_source_pie]).to_json};
     var chartTitle = #{chart_title_period.to_json};
 
     function initializeByKindWeekChart() {
@@ -156,9 +276,57 @@
       });
     }
 
+    function initializeHealthWeeklyChart() {
+      if (typeof Highcharts === 'undefined') return;
+      var el = document.getElementById('health-nudges-weekly-chart');
+      if (!el) return;
+      Highcharts.chart('health-nudges-weekly-chart', {
+        chart: { type: 'column' },
+        title: { text: 'Health nudges sent vs Consult OG (' + chartTitle + ')' },
+        accessibility: { enabled: false },
+        xAxis: {
+          categories: healthWeekly.categories || [],
+          title: { text: 'Week of' }
+        },
+        yAxis: {
+          min: 0,
+          title: { text: 'Count' }
+        },
+        series: healthWeekly.series || []
+      });
+    }
+
+    function initializeHealthBodyPie() {
+      if (typeof Highcharts === 'undefined') return;
+      var el = document.getElementById('health-nudges-body-source-pie');
+      if (!el || !(healthBodyPie || []).length) return;
+      Highcharts.chart('health-nudges-body-source-pie', {
+        chart: { type: 'pie' },
+        title: { text: 'Sent body source (' + chartTitle + ')' },
+        accessibility: { enabled: false },
+        plotOptions: {
+          pie: {
+            allowPointSelect: true,
+            cursor: 'pointer',
+            dataLabels: {
+              enabled: true,
+              format: '{point.name}: {point.y}'
+            }
+          }
+        },
+        series: [{
+          name: 'Sends',
+          colorByPoint: true,
+          data: healthBodyPie
+        }]
+      });
+    }
+
     function initializeCharts() {
       initializeByKindWeekChart();
       initializeKindsPieChart();
+      initializeHealthWeeklyChart();
+      initializeHealthBodyPie();
     }
 
     var attempts = 0;

@@ -9,6 +9,6 @@ class ProtectFlowNudgeConsultJob < ApplicationJob
     return if consultation.terminal?
 
     consultation.mark_processing!
-    HealthNudges::ProtectFlowNudgeRunner.call(og_consultation: consultation)
+    HealthNudges::NudgeConsultRunner.call(og_consultation: consultation)
   end
 end

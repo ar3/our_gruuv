@@ -160,7 +160,43 @@ module OgConsultations
         label: 'Overall Health nudge',
         result_class_name: 'ProtectFlowNudgeResult',
         job_class_name: 'ProtectFlowNudgeConsultJob',
-        runner_class_name: 'HealthNudges::ProtectFlowNudgeRunner',
+        runner_class_name: 'HealthNudges::NudgeConsultRunner',
+        llm_purpose: 'protect_flow_nudge',
+        billable: true
+      ),
+      OgConsultation::KIND_CHECK_INS_HEALTH_NUDGE => Entry.new(
+        kind: OgConsultation::KIND_CHECK_INS_HEALTH_NUDGE,
+        label: 'Check-ins Health nudge',
+        result_class_name: 'ProtectFlowNudgeResult',
+        job_class_name: 'ProtectFlowNudgeConsultJob',
+        runner_class_name: 'HealthNudges::NudgeConsultRunner',
+        llm_purpose: 'protect_flow_nudge',
+        billable: true
+      ),
+      OgConsultation::KIND_GOALS_HEALTH_NUDGE => Entry.new(
+        kind: OgConsultation::KIND_GOALS_HEALTH_NUDGE,
+        label: 'Goals Health nudge',
+        result_class_name: 'ProtectFlowNudgeResult',
+        job_class_name: 'ProtectFlowNudgeConsultJob',
+        runner_class_name: 'HealthNudges::NudgeConsultRunner',
+        llm_purpose: 'protect_flow_nudge',
+        billable: true
+      ),
+      OgConsultation::KIND_MILESTONES_HEALTH_NUDGE => Entry.new(
+        kind: OgConsultation::KIND_MILESTONES_HEALTH_NUDGE,
+        label: 'Milestones Health nudge',
+        result_class_name: 'ProtectFlowNudgeResult',
+        job_class_name: 'ProtectFlowNudgeConsultJob',
+        runner_class_name: 'HealthNudges::NudgeConsultRunner',
+        llm_purpose: 'protect_flow_nudge',
+        billable: true
+      ),
+      OgConsultation::KIND_OBSERVATIONS_HEALTH_NUDGE => Entry.new(
+        kind: OgConsultation::KIND_OBSERVATIONS_HEALTH_NUDGE,
+        label: 'Observations Health nudge',
+        result_class_name: 'ProtectFlowNudgeResult',
+        job_class_name: 'ProtectFlowNudgeConsultJob',
+        runner_class_name: 'HealthNudges::NudgeConsultRunner',
         llm_purpose: 'protect_flow_nudge',
         billable: true
       )

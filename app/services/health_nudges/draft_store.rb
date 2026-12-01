@@ -1,19 +1,26 @@
 # frozen_string_literal: true
 
 module HealthNudges
-  # Calendar-day sticky draft for Overall Health nudge (suggested + Consult OG).
-  # Scoped to nudger person + org + manager filter.
+  # Calendar-day sticky draft for health nudges (suggested + Consult OG).
+  # Scoped to nudger person + org + manager filter + health_object.
   class DraftStore
-    PREFERENCE_KEY_PREFIX = "protect_flow_nudge_draft_v1"
+    PREFERENCE_KEY_PREFIX = "health_nudge_draft_v1"
+    LEGACY_PROTECT_FLOW_PREFIX = "protect_flow_nudge_draft_v1"
 
-    def self.for(person:, organization:, manager_teammate:)
-      new(person: person, organization: organization, manager_teammate: manager_teammate)
+    def self.for(person:, organization:, manager_teammate:, health_object: "protect_flow")
+      new(
+        person: person,
+        organization: organization,
+        manager_teammate: manager_teammate,
+        health_object: health_object
+      )
     end
 
-    def initialize(person:, organization:, manager_teammate:)
+    def initialize(person:, organization:, manager_teammate:, health_object: "protect_flow")
       @person = person
       @organization = organization
       @manager_teammate = manager_teammate
+      @health_object = health_object.to_s
       @prefs = UserPreference.for_person(person)
     end
 
@@ -24,6 +31,10 @@ module HealthNudges
     def read
       raw = @prefs.preferences[preference_key]
       data = raw.is_a?(Hash) ? raw.deep_stringify_keys : {}
+      if data["date"] != today && @health_object == "protect_flow"
+        legacy = @prefs.preferences[legacy_protect_flow_key]
+        data = legacy.is_a?(Hash) ? legacy.deep_stringify_keys : {}
+      end
       return blank_payload if data["date"] != today
 
       data
@@ -92,7 +103,11 @@ module HealthNudges
     private
 
     def preference_key
-      "#{PREFERENCE_KEY_PREFIX}_org_#{@organization.id}_mgr_#{@manager_teammate.id}"
+      "#{PREFERENCE_KEY_PREFIX}_#{@health_object}_org_#{@organization.id}_mgr_#{@manager_teammate.id}"
+    end
+
+    def legacy_protect_flow_key
+      "#{LEGACY_PROTECT_FLOW_PREFIX}_org_#{@organization.id}_mgr_#{@manager_teammate.id}"
     end
 
     def blank_payload
@@ -102,12 +117,13 @@ module HealthNudges
         "og_consulted_body" => "",
         "og_consultation_id" => nil,
         "body" => "",
-        "base" => BodySource::SUGGESTED
+        "base" => BodySource::SUGGESTED,
+        "health_object" => @health_object
       }
     end
 
     def write!(data)
-      payload = data.stringify_keys.merge("date" => today)
+      payload = data.stringify_keys.merge("date" => today, "health_object" => @health_object)
       @prefs.update_preference(preference_key, payload)
       @prefs.reload
       payload

@@ -18,7 +18,13 @@ class Organizations::ObservationsHealthController < Organizations::OrganizationN
     @employee_rows = all_rows[@pagy.offset, @pagy.items]
     @current_manager_filter = params[:manager_id]
     @available_manager_filter_options = observations_health_spotlight_service.available_manager_filter_options
-    assign_health_nudge_context!(health_object: "observations_health", spotlight_stats: @spotlight_stats)
+    entries = HealthNudges::EmployeeEntries.from_observations_rows(all_rows)
+    people = HealthNudges::PeopleFromEntries.call(entries: entries, health_object: "observations_health")
+    assign_health_nudge_context!(
+      health_object: "observations_health",
+      spotlight_stats: @spotlight_stats,
+      people: people
+    )
   end
 
   def nudge
@@ -26,10 +32,12 @@ class Organizations::ObservationsHealthController < Organizations::OrganizationN
     apply_filter_default_if_needed
 
     data = observations_health_spotlight_service.rows_and_spotlight_for(params[:manager_id])
+    entries = HealthNudges::EmployeeEntries.from_observations_rows(data[:rows])
     perform_health_nudge!(
       health_object: "observations_health",
       spotlight_stats: data[:spotlight_stats],
-      employee_entries: HealthNudges::EmployeeEntries.from_observations_rows(data[:rows]),
+      employee_entries: entries,
+      people: HealthNudges::PeopleFromEntries.call(entries: entries, health_object: "observations_health"),
       redirect_path: organization_observations_health_path(@organization, manager_id: params[:manager_id])
     )
   end

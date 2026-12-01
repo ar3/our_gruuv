@@ -16,6 +16,10 @@ class OgConsultation < ApplicationRecord
     check_in_period_brief
     feedback_request_question_clarity
     protect_flow_nudge
+    check_ins_health_nudge
+    goals_health_nudge
+    milestones_health_nudge
+    observations_health_nudge
   ].freeze
 
   STATUSES = %w[pending processing completed failed].freeze
@@ -34,6 +38,18 @@ class OgConsultation < ApplicationRecord
   KIND_CHECK_IN_PERIOD_BRIEF = 'check_in_period_brief'
   KIND_FEEDBACK_REQUEST_QUESTION_CLARITY = 'feedback_request_question_clarity'
   KIND_PROTECT_FLOW_NUDGE = 'protect_flow_nudge'
+  KIND_CHECK_INS_HEALTH_NUDGE = 'check_ins_health_nudge'
+  KIND_GOALS_HEALTH_NUDGE = 'goals_health_nudge'
+  KIND_MILESTONES_HEALTH_NUDGE = 'milestones_health_nudge'
+  KIND_OBSERVATIONS_HEALTH_NUDGE = 'observations_health_nudge'
+
+  HEALTH_NUDGE_KINDS = [
+    KIND_PROTECT_FLOW_NUDGE,
+    KIND_CHECK_INS_HEALTH_NUDGE,
+    KIND_GOALS_HEALTH_NUDGE,
+    KIND_MILESTONES_HEALTH_NUDGE,
+    KIND_OBSERVATIONS_HEALTH_NUDGE
+  ].freeze
 
   belongs_to :subject, polymorphic: true, optional: true
   belongs_to :organization, class_name: 'Organization'

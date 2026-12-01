@@ -20,7 +20,14 @@ class Organizations::CheckInsHealthController < Organizations::OrganizationNames
     @employee_health_data = data.fetch(:rows)
     @current_manager_filter = params[:manager_id]
     @available_manager_filter_options = check_ins_health_spotlight_service.available_manager_filter_options
-    assign_health_nudge_context!(health_object: "check_ins_health", spotlight_stats: @spotlight_stats)
+    nudge_rows = check_ins_health_spotlight_service.rows_and_spotlight_for(params[:manager_id])[:rows]
+    entries = HealthNudges::EmployeeEntries.from_check_ins_rows(nudge_rows)
+    people = HealthNudges::PeopleFromEntries.call(entries: entries, health_object: "check_ins_health")
+    assign_health_nudge_context!(
+      health_object: "check_ins_health",
+      spotlight_stats: @spotlight_stats,
+      people: people
+    )
   end
 
   def nudge
@@ -28,10 +35,12 @@ class Organizations::CheckInsHealthController < Organizations::OrganizationNames
     apply_filter_default_if_needed
 
     data = check_ins_health_spotlight_service.rows_and_spotlight_for(params[:manager_id])
+    entries = HealthNudges::EmployeeEntries.from_check_ins_rows(data[:rows])
     perform_health_nudge!(
       health_object: "check_ins_health",
       spotlight_stats: data[:spotlight_stats],
-      employee_entries: HealthNudges::EmployeeEntries.from_check_ins_rows(data[:rows]),
+      employee_entries: entries,
+      people: HealthNudges::PeopleFromEntries.call(entries: entries, health_object: "check_ins_health"),
       redirect_path: organization_check_ins_health_path(@organization, manager_id: params[:manager_id])
     )
   end

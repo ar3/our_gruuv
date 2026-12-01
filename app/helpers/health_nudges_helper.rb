@@ -52,13 +52,18 @@ module HealthNudgesHelper
       last_nudge: @last_health_nudge,
       manager_id: manager_id,
       health_object: @health_nudge_object,
-      editable: @health_nudge_object.to_s == "protect_flow",
+      editable: true,
       body: @health_nudge_body,
       suggested_body: @health_nudge_suggested_body,
       og_consulted_body: @health_nudge_og_consulted_body,
       consultation: @health_nudge_consultation,
-      consult_path: (@health_nudge_object.to_s == "protect_flow" ? organization_protect_flow_nudge_consult_path(@organization) : nil),
-      consult_status_path: (@health_nudge_object.to_s == "protect_flow" ? status_organization_protect_flow_nudge_consult_path(@organization) : nil)
+      consult_path: organization_health_nudge_consult_path(@organization, health_object: @health_nudge_object),
+      # Include manager_id here so the status banner does not append a second "?…"
+      consult_status_path: status_organization_health_nudge_consult_path(
+        @organization,
+        health_object: @health_nudge_object,
+        manager_id: manager_id
+      )
     }
   end
 
@@ -70,5 +75,14 @@ module HealthNudgesHelper
       aside_html: capture { render "organizations/health/nudge_trigger", **locals },
       below_html: capture { render "organizations/health/nudge_expand", **locals }
     }
+  end
+
+  def health_nudge_body_source_label(source)
+    {
+      HealthNudges::BodySource::SUGGESTED => "templated",
+      HealthNudges::BodySource::OG_CONSULTED => "consulted",
+      HealthNudges::BodySource::CUSTOM_FROM_SUGGESTED => "customized",
+      HealthNudges::BodySource::CUSTOM_FROM_OG_CONSULTED => "consulted then customized"
+    }[source.to_s] || source.to_s.tr("_", " ")
   end
 end

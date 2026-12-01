@@ -11,7 +11,7 @@ module HealthNudges
     NOTIFICATION_TYPE = "health_nudge"
     LEGACY_GOALS_NOTIFICATION_TYPE = "goals_health_nudge"
 
-    def self.call(organization:, health_object:, manager_teammate:, nudger_company_teammate:, spotlight_stats:, recipient_scope:, employee_entries: [], body: nil, suggested_body: nil, og_consulted_body: nil, body_base: nil)
+    def self.call(organization:, health_object:, manager_teammate:, nudger_company_teammate:, spotlight_stats:, recipient_scope:, employee_entries: [], body: nil, suggested_body: nil, og_consulted_body: nil, body_base: nil, og_consultation_id: nil)
       new(
         organization: organization,
         health_object: health_object,
@@ -23,7 +23,8 @@ module HealthNudges
         body: body,
         suggested_body: suggested_body,
         og_consulted_body: og_consulted_body,
-        body_base: body_base
+        body_base: body_base,
+        og_consultation_id: og_consultation_id
       ).call
     end
 
@@ -91,7 +92,7 @@ module HealthNudges
       }
     end
 
-    def initialize(organization:, health_object:, manager_teammate:, nudger_company_teammate:, spotlight_stats:, recipient_scope:, employee_entries: [], body: nil, suggested_body: nil, og_consulted_body: nil, body_base: nil)
+    def initialize(organization:, health_object:, manager_teammate:, nudger_company_teammate:, spotlight_stats:, recipient_scope:, employee_entries: [], body: nil, suggested_body: nil, og_consulted_body: nil, body_base: nil, og_consultation_id: nil)
       @organization = organization
       @health_object = health_object.to_s
       @manager_teammate = manager_teammate
@@ -103,6 +104,7 @@ module HealthNudges
       @suggested_body = suggested_body
       @og_consulted_body = og_consulted_body
       @body_base = body_base
+      @og_consultation_id = og_consultation_id
       @config = Registry.fetch(@health_object)
     end
 
@@ -144,7 +146,7 @@ module HealthNudges
       return Result.err(dm_result[:error].presence || "Could not open Slack group DM.") unless dm_result[:success]
 
       channel_id = dm_result[:channel_id]
-      custom_body = @body.to_s.strip.presence if @health_object == "protect_flow"
+      custom_body = @body.to_s.strip.presence
       message = Message.new(
         health_object: @health_object,
         organization: @organization,
@@ -158,7 +160,7 @@ module HealthNudges
       og_consulted = @og_consulted_body.to_s.presence
       sent_body = custom_body.presence || message.preview_plain
       body_source =
-        if @health_object == "protect_flow" && custom_body.present?
+        if custom_body.present?
           BodySource.resolve(
             sent: sent_body,
             suggested: suggested,
@@ -179,7 +181,8 @@ module HealthNudges
         "suggested_body" => suggested,
         "og_consulted_body" => og_consulted,
         "sent_body" => sent_body,
-        "body_source" => body_source
+        "body_source" => body_source,
+        "og_consultation_id" => @og_consultation_id
       }.compact
 
       notification = @manager_teammate.notifications.create!(

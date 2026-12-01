@@ -7,13 +7,14 @@
 - skip_disabled_reason = health_nudge_send_disabled_reason(recipients_manager_and_skip, viewer: current_company_teammate, skip_required: true, skip_level: skip_level)
 - manager_only_label = health_nudge_manager_only_button_label(manager)
 - manager_and_skip_label = health_nudge_manager_and_skip_button_label(manager, skip_level)
-- editable = local_assigns.fetch(:editable, false)
+- editable = local_assigns.fetch(:editable, true)
 - body = local_assigns[:body]
 - suggested_body = local_assigns[:suggested_body]
 - og_consulted_body = local_assigns[:og_consulted_body]
 - consultation = local_assigns[:consultation]
 - consult_path = local_assigns[:consult_path]
 - consult_status_path = local_assigns[:consult_status_path]
+- health_object = local_assigns[:health_object].to_s
 - inflight = consultation&.in_flight?
 - draft_text = body.presence || message.preview_plain
 - nudge_open = local_assigns.fetch(:nudge_open, false)
@@ -32,12 +33,13 @@
                           data: { protect_flow_nudge_draft_target: "textarea", action: "input->protect-flow-nudge-draft#syncHidden" }
           %p.small.text-muted.mb-2
             Plain text for the main Slack message. We'll automatically add a link/button to this
-            Overall Health page (with this manager selected). Person details stay in the thread.
+            #{label} page (with this manager selected). Person details stay in the thread.
           .d-flex.flex-wrap.align-items-center.gap-2.mb-2
             - if consult_path.present?
               %span.small.text-muted Want help with the content to send:
               = form_with url: consult_path, method: :post, local: true, data: { turbo: false }, html: { class: "d-inline" } do
                 = hidden_field_tag :manager_id, manager_id
+                = hidden_field_tag :health_object, health_object if health_object.present?
                 - if params[:week_start].present?
                   = hidden_field_tag :week_start, params[:week_start]
                 = hidden_field_tag :intent, "restore_suggested"
@@ -46,6 +48,7 @@
               - if og_consulted_body.present?
                 = form_with url: consult_path, method: :post, local: true, data: { turbo: false }, html: { class: "d-inline" } do
                   = hidden_field_tag :manager_id, manager_id
+                  = hidden_field_tag :health_object, health_object if health_object.present?
                   - if params[:week_start].present?
                     = hidden_field_tag :week_start, params[:week_start]
                   = hidden_field_tag :intent, "restore_consultation"
@@ -53,6 +56,7 @@
                     Made changes you want to undo? Restore consultation
                 = form_with url: consult_path, method: :post, local: true, data: { turbo: false }, html: { class: "d-inline" } do
                   = hidden_field_tag :manager_id, manager_id
+                  = hidden_field_tag :health_object, health_object if health_object.present?
                   - if params[:week_start].present?
                     = hidden_field_tag :week_start, params[:week_start]
                   %button.btn.btn-link.btn-sm.text-muted.text-decoration-underline.p-0{type: "submit", disabled: inflight}
@@ -61,6 +65,7 @@
               - else
                 = form_with url: consult_path, method: :post, local: true, data: { turbo: false }, html: { class: "d-inline" } do
                   = hidden_field_tag :manager_id, manager_id
+                  = hidden_field_tag :health_object, health_object if health_object.present?
                   - if params[:week_start].present?
                     = hidden_field_tag :week_start, params[:week_start]
                   %button.btn.btn-sm.btn-outline-primary{type: "submit", disabled: inflight}
@@ -68,8 +73,8 @@
                     = inflight ? "Consult OG running…" : "Consult OG"
           - if inflight && consult_status_path.present?
             = render "shared/og_consultations/status_banner",
-                     status_url: "#{consult_status_path}?manager_id=#{ERB::Util.url_encode(manager_id)}",
-                     label: "Overall Health Consult OG",
+                     status_url: consult_status_path,
+                     label: "#{label} Consult OG",
                      initial_status: consultation.status
           - elsif consultation&.status == "failed"
             %p.small.text-danger.mb-0
@@ -130,6 +135,6 @@
           - source = last_nudge.metadata&.dig("body_source")
           - if source.present?
             %span.text-muted
-              · source: #{source.tr('_', ' ')}
+              · source: #{health_nudge_body_source_label(source)}
       - else
         %p.small.text-muted.mb-0 No #{label} nudge has been sent for this manager yet.

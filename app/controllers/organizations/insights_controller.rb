@@ -322,6 +322,11 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
     @og_consultations_status_counts = og_consultations_status_counts(scoped)
     @top_og_consultation_runners = top_og_consultation_runners_for_insights(scoped)
     @og_consultations_total_count = scoped.count
+    @health_nudge_insights = HealthNudges::InsightsAnalytics.call(
+      organization: company,
+      range: range,
+      chart_range: chart_range
+    )
   end
 
   def observations_values_counts_download

@@ -73,7 +73,8 @@ RSpec.describe "Goals Health", type: :request do
       expect(response.body).to include("health-dashboard-toolbar__leading")
       expect(response.body).to include("col-md-7")
       expect(response.body).to include("col-md-5")
-      expect(response.body).to include("Message preview")
+      expect(response.body).to include("Consult OG")
+      expect(response.body).to include("We'll automatically add a link/button to this")
       expect(response.body).to include("Send to me and")
       expect(response.body).to include("Send to me,")
       expect(response.body).to include('name="recipient_scope"')
@@ -82,6 +83,34 @@ RSpec.describe "Goals Health", type: :request do
       expect(response.body).to include("collapse")
       expect(response.body).to include("health-dashboard-nudge-panel")
       expect(response.body.index("Send to me and")).to be < response.body.index(">History<")
+    end
+
+    it "renders the Consult OG status banner with a single-query status URL while in flight" do
+      report_person = create(:person, first_name: "Report", last_name: "Employee")
+      report_teammate = create(:teammate, person: report_person, organization: company, first_employed_at: 1.month.ago, last_terminated_at: nil)
+      create(:employment_tenure, teammate: teammate, company: company, started_at: 2.months.ago)
+      create(:employment_tenure, teammate: report_teammate, company: company, manager_teammate: teammate, started_at: 1.month.ago)
+      OgConsultation.create!(
+        kind: OgConsultation::KIND_GOALS_HEALTH_NUDGE,
+        subject: teammate,
+        organization: company,
+        triggered_by_teammate: teammate,
+        status: "processing",
+        billable: true,
+        prompt_version: HealthNudges::NudgePrompts::PROMPT_VERSION,
+        units_total: 1,
+        units_completed: 0,
+        started_at: Time.current
+      )
+
+      get organization_goals_health_path(company), params: { manager_id: "CompanyTeammate_#{teammate.id}", nudge: 1 }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Goals Health Consult OG is processing")
+      expect(response.body).to include("og-consultation-status-poll")
+      expect(response.body).to include("manager_id=CompanyTeammate_#{teammate.id}")
+      expect(response.body).to include("health_object=goals_health")
+      expect(response.body).not_to match(/health_nudge_consult\/status\?[^"']*\?/)
     end
 
     it "uses aggregate counts that ignore privacy for table/spotlight data" do

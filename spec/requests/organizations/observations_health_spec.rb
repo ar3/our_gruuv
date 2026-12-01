@@ -51,6 +51,34 @@ RSpec.describe "Observations Health", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Observations Health, nudge for")
       expect(response.body).to include("healthNudge-observations_health")
+      expect(response.body).to include("Consult OG")
+      expect(response.body).to include("We'll automatically add a link/button to this")
+    end
+
+    it "renders the Consult OG status banner with a single-query status URL while in flight" do
+      report_teammate = create(:teammate, organization: company, first_employed_at: 1.month.ago, last_terminated_at: nil)
+      create(:employment_tenure, teammate: report_teammate, company: company, manager_teammate: teammate, started_at: 1.month.ago)
+      OgConsultation.create!(
+        kind: OgConsultation::KIND_OBSERVATIONS_HEALTH_NUDGE,
+        subject: teammate,
+        organization: company,
+        triggered_by_teammate: teammate,
+        status: "processing",
+        billable: true,
+        prompt_version: HealthNudges::NudgePrompts::PROMPT_VERSION,
+        units_total: 1,
+        units_completed: 0,
+        started_at: Time.current
+      )
+
+      get organization_observations_health_path(company), params: { manager_id: "CompanyTeammate_#{teammate.id}", nudge: 1 }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Observations Health Consult OG is processing")
+      expect(response.body).to include("og-consultation-status-poll")
+      expect(response.body).to include("manager_id=CompanyTeammate_#{teammate.id}")
+      expect(response.body).to include("health_object=observations_health")
+      expect(response.body).not_to match(/health_nudge_consult\/status\?[^"']*\?/)
     end
 
     it "with manager_id=just_me returns success" do

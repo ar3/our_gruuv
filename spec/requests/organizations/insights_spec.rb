@@ -730,6 +730,11 @@ RSpec.describe 'Organizations::Insights', type: :request do
       expect(response.body).to include('og-consultations-by-kind-week-chart')
       expect(response.body).to include('og-consultations-kinds-pie-chart')
       expect(response.body).to include('Top 10 Consultation Runners')
+      expect(response.body).to include('Health nudges')
+      expect(response.body).to include('health-nudges-weekly-chart')
+      expect(response.body).to include('Top 10 nudgers')
+      expect(response.body).to include('Top 10 managers nudged')
+      expect(response.body).to include('Sent body source')
     end
 
     it 'shows kind labels and runner names for consultations in range' do

@@ -33,7 +33,10 @@ module HealthNudges
                     "you can't help but learn along the way. This will help you adjust, better communicate, " \
                     "and ultimately it will help the entire team grow.",
         healthy_closing: "Nice work keeping Goal Confidence current ... that habit makes the harder conversations easier.",
-        empty_closing: "When folks join your team, this view will help you keep Goal Confidence on track."
+        empty_closing: "When folks join your team, this view will help you keep Goal Confidence on track.",
+        signals: [EngagementHealth::CATEGORY_GOAL_CONFIDENCE],
+        consult_kind: "goals_health_nudge",
+        short_title: "Goal Confidence"
       },
       "check_ins_health" => {
         label: "Check-ins Health",
@@ -46,7 +49,10 @@ module HealthNudges
         metric_label: "Required Clarity",
         importance: CLARITY_CHECK_INS_WHY,
         healthy_closing: "Nice work keeping clarity check-ins current ... that rhythm protects flow for your team.",
-        empty_closing: "When folks join your team, this view will help you keep clarity check-ins on track."
+        empty_closing: "When folks join your team, this view will help you keep clarity check-ins on track.",
+        signals: [EngagementHealth::CATEGORY_REQUIRED_CLARITY],
+        consult_kind: "check_ins_health_nudge",
+        short_title: "Clarity Check-ins"
       },
       "milestones_health" => {
         label: "Milestones Health",
@@ -63,7 +69,10 @@ module HealthNudges
                     "their careers. Growth is not the big moments like position changes/promotions... " \
                     "true growth happens continuously, and Milestones bring that continuous growth to light!",
         healthy_closing: "Nice work keeping milestone coverage current ... that balance keeps challenge healthy.",
-        empty_closing: "When folks join your team, this view will help you keep milestone coverage on track."
+        empty_closing: "When folks join your team, this view will help you keep milestone coverage on track.",
+        signals: [EngagementHealth::CATEGORY_MILESTONES],
+        consult_kind: "milestones_health_nudge",
+        short_title: "Milestones"
       },
       "observations_health" => {
         label: "Observations Health",
@@ -77,7 +86,10 @@ module HealthNudges
         importance: "Steady observation rhythm keeps feedback continuous ... when OGOs slip, people miss " \
                     "the clarity and recognition that fuel growth.",
         healthy_closing: "Nice work keeping OGO cadence healthy ... that habit keeps feedback flowing.",
-        empty_closing: "When folks join your team, this view will help you keep OGO cadence on track."
+        empty_closing: "When folks join your team, this view will help you keep OGO cadence on track.",
+        signals: [EngagementHealth::CATEGORY_OGO_GIVEN, EngagementHealth::CATEGORY_OGO_RECEIVED],
+        consult_kind: "observations_health_nudge",
+        short_title: "OGOs"
       },
       "protect_flow" => {
         label: "Overall Health",
@@ -96,9 +108,20 @@ module HealthNudges
         ].join("\n"),
         healthy_closing: "Nice work keeping Overall Health on track this week ... that focus protects flow.",
         empty_closing: "When folks join your team, Overall Health will help you stay ahead of stale clarity.",
-        summary_style: :protect_flow
+        summary_style: :protect_flow,
+        signals: [
+          EngagementHealth::CATEGORY_REQUIRED_CLARITY,
+          EngagementHealth::CATEGORY_GOAL_CONFIDENCE,
+          EngagementHealth::CATEGORY_OGO_GIVEN,
+          EngagementHealth::CATEGORY_OGO_RECEIVED,
+          EngagementHealth::CATEGORY_MILESTONES
+        ],
+        consult_kind: "protect_flow_nudge",
+        short_title: "Overall Health"
       }
     }.freeze
+
+    CONSULT_KINDS = HEALTH_OBJECTS.values.map { |c| c[:consult_kind] }.freeze
 
     module_function
 
@@ -108,6 +131,14 @@ module HealthNudges
 
     def valid?(health_object)
       HEALTH_OBJECTS.key?(health_object.to_s)
+    end
+
+    def health_object_for_consult_kind(kind)
+      HEALTH_OBJECTS.find { |_k, config| config[:consult_kind].to_s == kind.to_s }&.first
+    end
+
+    def consult_kinds
+      CONSULT_KINDS
     end
   end
 end
