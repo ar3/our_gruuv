@@ -1,0 +1,67 @@
+- content_for :title, "Blocks · #{@document.title}"
+- page_help_id = "clarityLibraryBlocksPageHelp"
+
+- content_for :header do
+  .d-flex.flex-wrap.align-items-center.gap-2
+    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+      Blocks
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "How this document is stored as ordered blocks. Click for details."
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Blocks", url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-0
+      Clarity Library content is stored as an ordered list of
+      %strong blocks
+      (paragraphs, headings, lists, and more from the BlockNote editor). This page shows that structure — useful when debugging, citing, or understanding what Search/MCP will see.
+
+%p.text-muted.mb-4
+  Document:
+  = link_to @document.title, organization_clarity_document_path(@organization, @document), class: "text-decoration-none"
+  · #{@blocks.size}
+  = @blocks.size == 1 ? "block" : "blocks"
+
+- if @blocks.any?
+  - @blocks.each do |block|
+    - bn = block.settings.is_a?(Hash) ? block.settings["bn"] : nil
+    - child_count = bn.is_a?(Hash) ? Array(bn["children"]).size : 0
+    .card.mb-3{id: "block-#{block.uuid}"}
+      .card-header.d-flex.flex-wrap.align-items-center.justify-content-between.gap-2
+        %div
+          %span.badge.text-bg-light.border.me-2= block.block_type
+          %span.small.text-muted
+            = "##{block.position}"
+            ·
+            %code.small= block.uuid
+          - if child_count.positive?
+            %span.badge.text-bg-secondary.ms-2 #{child_count} nested
+        - if policy(@document).update?
+          = link_to edit_organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary btn-sm" do
+            %i.bi.bi-pencil.me-1
+            Edit
+      .card-body
+        - markdown = block.to_markdown.to_s.strip
+        - if markdown.present?
+          .markdown-content.markdown-content--bordered.mb-3
+            = render_markdown(markdown)
+        - else
+          %p.small.text-muted.mb-3 No renderable content.
+        - if bn.present?
+          %details
+            %summary.small.text-muted Stored BlockNote JSON
+            %pre.small.bg-light.border.rounded.p-2.mb-0.mt-2{style: "max-height: 20rem; overflow: auto;"}
+              %code= JSON.pretty_generate(bn)
+- else
+  .alert.alert-light.border
+    This document has no blocks yet.
+    - if policy(@document).update?
+      = link_to "Edit document", edit_organization_clarity_document_path(@organization, @document), class: "alert-link"
+      to add content.
+
+.mt-3
+  = link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"

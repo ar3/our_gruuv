@@ -69,6 +69,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Manage links")
       expect(response.body).to include("Troubleshooting")
       expect(response.body).to include("View full change history")
+      expect(response.body).to include("View as blocks")
+      expect(response.body).to include(blocks_organization_clarity_document_path(organization, document))
       expect(response.body).to include("React to the document: Escalation Guide")
       expect(response.body).to include("May be helpful to others")
       expect(response.body).to include("Some concerns")
@@ -76,6 +78,24 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       # Content should appear before the Actions overview row.
       expect(response.body.index("Page the on-call.")).to be < response.body.index("Actions")
       expect(response.body.index("React to the document:")).to be < response.body.index("Page the on-call.")
+    end
+
+    it "renders a blocks breakdown page" do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Blocky Guide",
+                        body: "First paragraph.")
+
+      get blocks_organization_clarity_document_path(organization, document)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("clarityLibraryBlocksPageHelp")
+      expect(response.body).to include("Blocks")
+      expect(response.body).to include("Blocky Guide")
+      expect(response.body).to include("First paragraph.")
+      expect(response.body).to include(document.blocks.first.uuid)
+      expect(response.body).to include("Back to document")
     end
 
     it "lets the owner re-verify and records a viewer reaction" do
@@ -259,6 +279,72 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
     end
   end
 
+  describe "GET edit / PATCH update with BlockNote" do
+    before { sign_in_as_teammate_for_request(person, organization) }
+
+    it "renders the BlockNote island on edit and saves multi-block JSON" do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Editable Guide",
+                        body: "Old content")
+
+      get edit_organization_clarity_document_path(organization, document)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("data-clarity-editor")
+      expect(response.body).to include("clarity_editor")
+      expect(response.body).to include("document[blocks_json]")
+      expect(response.body).to include("Old content")
+
+      blocks_json = [
+        {
+          "id" => "11111111-1111-1111-1111-111111111111",
+          "type" => "heading",
+          "props" => { "level" => 2 },
+          "content" => [{ "type" => "text", "text" => "Updated heading", "styles" => {} }],
+          "children" => []
+        },
+        {
+          "id" => "22222222-2222-2222-2222-222222222222",
+          "type" => "paragraph",
+          "props" => {},
+          "content" => [{ "type" => "text", "text" => "Updated body", "styles" => {} }],
+          "children" => []
+        }
+      ].to_json
+      rendered_html = <<~HTML
+        <div class="bn-block-group" data-node-type="blockGroup">
+          <div class="bn-block-content" data-content-type="heading"><h2>Updated heading</h2></div>
+          <div class="bn-block-content" data-content-type="paragraph"><p>Updated body</p></div>
+        </div>
+      HTML
+
+      patch organization_clarity_document_path(organization, document), params: {
+        document: {
+          title: "Editable Guide",
+          kind: document.kind,
+          owner_key: "CompanyTeammate_#{person_teammate.id}",
+          blocks_json: blocks_json,
+          rendered_html: rendered_html
+        }
+      }
+
+      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
+      document.reload
+      expect(document.blocks.count).to eq(2)
+      expect(document.blocks.map(&:block_type)).to eq(%w[heading paragraph])
+      expect(document.blocks.map(&:content).join).to include("Updated heading").and include("Updated body")
+      expect(document.rendered_html).to include("Updated heading")
+
+      get organization_clarity_document_path(organization, document)
+      expect(response.body).to include("clarity-document-body")
+      expect(response.body).to include("bn-editor")
+      expect(response.body).to include("Updated heading")
+      expect(response.body).to include("Updated body")
+      expect(response.body).to include("clarity_editor")
+    end
+  end
+
   describe "DELETE unlink_assignment" do
     it "allows a MAAP manager to unlink without owning the document" do
       document = create(:document, :with_text_block, :linked_to_assignment,
@@ -290,6 +376,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("manage additional links later")
       expect(response.body).to include(%(name="assignment_id"))
       expect(response.body).not_to include("Linked Assignments")
+      expect(response.body).to include("data-clarity-editor")
+      expect(response.body).to include("clarity_editor")
     end
 
     it "defaults kind to Playbook / Handbook when started from an Assignment" do

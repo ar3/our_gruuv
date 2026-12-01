@@ -4,7 +4,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   CREATE_LIBRARY_CO_OWNERS_KEY = "__create_library_co_owners_team__".freeze
 
   before_action :authenticate_person!
-  before_action :set_document, only: %i[show edit update archive unarchive reverify unlink_assignment manage_links]
+  before_action :set_document, only: %i[show edit update archive unarchive reverify unlink_assignment manage_links blocks]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -30,6 +30,11 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
                                       .newest_first
                                       .first
     preload_document_owner_for_show!
+  end
+
+  def blocks
+    authorize @document, :show?
+    @blocks = @document.blocks.to_a
   end
 
   def new
@@ -168,6 +173,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       :title,
       :kind,
       :body,
+      :blocks_json,
+      :rendered_html,
       :owner_key
     )
   end
@@ -176,7 +183,9 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     permitted = document_params
     document.title = permitted[:title]
     document.kind = permitted[:kind]
-    document.body = permitted[:body] if permitted.key?(:body)
+    document.blocks_json = permitted[:blocks_json] if permitted.key?(:blocks_json)
+    document.rendered_html = permitted[:rendered_html] if permitted.key?(:rendered_html)
+    document.body = permitted[:body] if permitted.key?(:body) && !permitted.key?(:blocks_json)
 
     if create_library_co_owners_requested?(permitted[:owner_key])
       team_name = params.dig(:library_co_owners_team, :name).to_s.strip

@@ -1,0 +1,14 @@
+-# Locals: document:
+- if clarity_document_has_static_html?(document)
+  = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
+  .clarity-document-body.bn-root.bn-container.bn-mantine.border.rounded{"data-color-scheme" => "light", "data-mantine-color-scheme" => "light"}
+    .ProseMirror.bn-editor.bn-default-styles
+      = sanitize_clarity_block_note_html(document.rendered_html)
+- elsif document.blocks.any?
+  - document.blocks.each do |block|
+    .mb-3{id: "block-#{block.uuid}"}
+      .markdown-content.markdown-content--bordered
+        = render_markdown(block.to_markdown.to_s)
+- else
+  .alert.alert-light.border.mb-0
+    This document has no content blocks yet.

@@ -914,6 +914,7 @@ Rails.application.routes.draw do
         delete :unlink_assignment
         get :manage_links
         patch :manage_links
+        get :blocks
         patch :archive
         patch :unarchive
         patch :reverify

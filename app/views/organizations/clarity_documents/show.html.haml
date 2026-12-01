@@ -34,14 +34,8 @@
 
 = render "organizations/clarity_documents/reaction_bar"
 
-- if @blocks.any?
-  - @blocks.each do |block|
-    .mb-3{id: "block-#{block.uuid}"}
-      .markdown-content.markdown-content--bordered
-        = render_markdown(block.content.to_s)
-- else
-  .alert.alert-light.border.mb-4
-    This document has no content blocks yet.
+.mb-4
+  = render "organizations/clarity_documents/body", document: @document
 
 .row.justify-content-center.mt-4
   .col-12

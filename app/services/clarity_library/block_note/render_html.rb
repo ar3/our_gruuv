@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+module ClarityLibrary
+  module BlockNote
+    # Server-side HTML from stored BlockNote JSON, shaped for BlockNote reader CSS.
+    # Used when the editor did not submit blocksToFullHTML (or to backfill).
+    class RenderHtml
+      def self.from_document(document)
+        bn_blocks = document.blocks.filter_map do |block|
+          bn = block.settings.is_a?(Hash) ? block.settings["bn"] : nil
+          next bn if bn.is_a?(Hash)
+
+          {
+            "id" => block.uuid,
+            "type" => block.block_type == "text" ? "paragraph" : block.block_type,
+            "props" => {},
+            "content" => plain_to_inline(block.content),
+            "children" => []
+          }
+        end
+        from_blocks(bn_blocks)
+      end
+
+      def self.from_blocks(blocks)
+        inner = Array(blocks).map { |block| block_html(block) }.join
+        %(<div class="bn-block-group" data-node-type="blockGroup">#{inner}</div>)
+      end
+
+      def self.block_html(block)
+        block = block.deep_stringify_keys if block.respond_to?(:deep_stringify_keys)
+        id = ERB::Util.html_escape(block["id"].presence || SecureRandom.uuid)
+        type = block["type"].to_s.presence || "paragraph"
+        props = block["props"].is_a?(Hash) ? block["props"] : {}
+        children = Array(block["children"])
+        content = inline_html(block["content"])
+
+        content_node =
+          case type
+          when "heading"
+            level = props["level"].to_i
+            level = 2 unless (1..6).cover?(level)
+            %(<h#{level} class="bn-inline-content">#{content}</h#{level}>)
+          when "bulletListItem", "numberedListItem"
+            %(<p class="bn-inline-content">#{content}</p>)
+          when "checkListItem"
+            checked = props["checked"] ? ' checked="checked"' : ""
+            %(<label><input type="checkbox" disabled="disabled"#{checked} /><span class="bn-inline-content">#{content}</span></label>)
+          when "codeBlock"
+            %(<pre><code class="bn-inline-content">#{content}</code></pre>)
+          when "image"
+            url = ERB::Util.html_escape(props["url"].to_s)
+            url.present? ? %(<img src="#{url}" alt="" />) : content
+          else
+            %(<p class="bn-inline-content">#{content}</p>)
+          end
+
+        children_html =
+          if children.any?
+            %(<div class="bn-block-group" data-node-type="blockGroup">#{children.map { |c| block_html(c) }.join}</div>)
+          else
+            ""
+          end
+
+        <<~HTML.gsub(/\n\s*/, "")
+          <div class="bn-block-outer" data-node-type="blockOuter" data-id="#{id}">
+            <div class="bn-block" data-node-type="blockContainer" data-id="#{id}">
+              <div class="bn-block-content" data-content-type="#{ERB::Util.html_escape(type)}">
+                #{content_node}
+              </div>
+              #{children_html}
+            </div>
+          </div>
+        HTML
+      end
+
+      def self.inline_html(content)
+        case content
+        when String
+          ERB::Util.html_escape(content)
+        when Array
+          content.map { |node| inline_node_html(node) }.join
+        else
+          ""
+        end
+      end
+
+      def self.inline_node_html(node)
+        return ERB::Util.html_escape(node.to_s) unless node.is_a?(Hash)
+
+        node = node.deep_stringify_keys if node.respond_to?(:deep_stringify_keys)
+        case node["type"].to_s
+        when "text"
+          text = ERB::Util.html_escape(node["text"].to_s)
+          styles = node["styles"].is_a?(Hash) ? node["styles"] : {}
+          text = "<strong>#{text}</strong>" if styles["bold"]
+          text = "<em>#{text}</em>" if styles["italic"]
+          text = "<code>#{text}</code>" if styles["code"]
+          text = "<s>#{text}</s>" if styles["strike"]
+          text = "<u>#{text}</u>" if styles["underline"]
+          text
+        when "link"
+          href = ERB::Util.html_escape(node["href"].to_s)
+          label = inline_html(node["content"])
+          href.present? ? %(<a href="#{href}">#{label}</a>) : label
+        else
+          inline_html(node["content"])
+        end
+      end
+
+      def self.plain_to_inline(text)
+        return [] if text.blank?
+
+        [{ "type" => "text", "text" => text.to_s, "styles" => {} }]
+      end
+      private_class_method :block_html, :inline_html, :inline_node_html, :plain_to_inline
+    end
+  end
+end

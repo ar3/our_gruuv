@@ -1,12 +1,18 @@
 -# Locals: document:, organization:
-- body = document.blocks.map { |block| block.content.to_s.strip }.reject(&:blank?).join("\n\n")
 .mb-3
   %h6.mb-2
     = link_to document.title, organization_clarity_document_path(organization, document), class: "text-decoration-none"
     %span.small.text-muted.fw-normal
       · #{document.kind_label}
-  - if body.present?
-    .markdown-content.markdown-content--bordered
-      = render_markdown(body)
+  - if clarity_document_has_static_html?(document)
+    = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
+    .clarity-document-body.clarity-document-body--compact.bn-root.bn-container.bn-mantine.border.rounded{"data-color-scheme" => "light", "data-mantine-color-scheme" => "light"}
+      .ProseMirror.bn-editor.bn-default-styles
+        = sanitize_clarity_block_note_html(document.rendered_html)
   - else
-    %p.small.text-muted.mb-0 No content yet.
+    - body = document.blocks.map { |block| block.to_markdown.to_s.strip }.reject(&:blank?).join("\n\n")
+    - if body.present?
+      .markdown-content.markdown-content--bordered
+        = render_markdown(body)
+    - else
+      %p.small.text-muted.mb-0 No content yet.

@@ -2,9 +2,23 @@
 
 module Blocks
   module Registry
+    BLOCK_NOTE_TYPES = %w[
+      paragraph
+      heading
+      bulletListItem
+      numberedListItem
+      checkListItem
+      codeBlock
+      table
+      image
+      video
+      audio
+      file
+    ].freeze
+
     MAP = {
       "text" => Blocks::Text
-    }.freeze
+    }.merge(BLOCK_NOTE_TYPES.index_with { Blocks::BlockNote }).freeze
 
     module_function
 
@@ -14,7 +28,7 @@ module Blocks
       end
     end
 
-    def types
+    def known_types
       MAP.keys
     end
   end

@@ -92,3 +92,8 @@
       = link_to organization_paper_trail_path(@organization, item_type: "Document", item_id: @document.id), class: "text-decoration-none" do
         %i.bi.bi-clock-history.me-1
         View full change history
+      %br
+      = link_to blocks_organization_clarity_document_path(@organization, @document), class: "text-decoration-none" do
+        %i.bi.bi-bricks.me-1
+        View as blocks
+

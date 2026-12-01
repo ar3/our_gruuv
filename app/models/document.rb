@@ -119,12 +119,19 @@ class Document < ApplicationRecord
   scope :archived, -> { where.not(deleted_at: nil) }
 
   attr_accessor :body
+  attr_accessor :blocks_json
   attr_accessor :owner_key
   attr_accessor :assignment_ids_to_link
 
   after_initialize :hydrate_body_from_blocks, if: :persisted?
+  after_save :sync_blocks_from_block_note
   after_save :sync_body_to_text_block
+  after_save :ensure_rendered_html!
   after_save :sync_assignment_links
+
+  def block_note_initial_content
+    ClarityLibrary::BlockNote::Serialize.call(self)
+  end
 
   def to_param
     "#{id}-#{title.to_s.parameterize}"
@@ -229,6 +236,12 @@ class Document < ApplicationRecord
     blocks.detect { |block| block.block_type == "text" } || blocks.first
   end
 
+  def refresh_rendered_html!
+    blocks.reload
+    html = ClarityLibrary::BlockNote::RenderHtml.from_document(self)
+    update_column(:rendered_html, html)
+  end
+
   private
 
   def normalize_owner_type
@@ -266,8 +279,25 @@ class Document < ApplicationRecord
     self.body = primary_text_block&.content
   end
 
+  def sync_blocks_from_block_note
+    return if blocks_json.nil?
+
+    ClarityLibrary::BlockNote::SyncBlocks.call(document: self, blocks_json: blocks_json)
+  end
+
+  # Prefer editor-exported HTML when present; otherwise build from stored blocks.
+  def ensure_rendered_html!
+    blocks.reload
+    return if blocks.empty?
+    return if rendered_html.to_s.strip.present?
+
+    html = ClarityLibrary::BlockNote::RenderHtml.from_document(self)
+    update_column(:rendered_html, html) if html.present?
+  end
+
   def sync_body_to_text_block
     return if body.nil?
+    return unless blocks_json.nil?
 
     block = primary_text_block
     if block

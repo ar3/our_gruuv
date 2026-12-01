@@ -13,6 +13,22 @@ module ClarityDocumentsHelper
     "needs_attention" => "Needs Attention"
   }.freeze
 
+  # BlockNote full HTML uses many structural tags/attrs; keep XSS-safe while
+  # preserving editor look for static readers.
+  CLARITY_BLOCK_NOTE_TAGS = %w[
+    div span p h1 h2 h3 h4 h5 h6 a strong b em i u s del ins code pre br hr
+    img ul ol li table thead tbody tr th td blockquote label input
+  ].freeze
+
+  CLARITY_BLOCK_NOTE_ATTRIBUTES = %w[
+    id class href src alt title colspan rowspan type checked disabled
+    contenteditable role aria-label aria-checked
+    data-id data-node-type data-content-type data-level data-checked
+    data-background-color data-text-color data-text-alignment
+    data-url data-name data-caption data-language data-color-scheme
+    data-file-name data-show-preview-button data-preview-width
+  ].freeze
+
   def document_freshness_label(status)
     FRESHNESS_LABELS.fetch(status.to_s, status.to_s.humanize)
   end
@@ -37,5 +53,17 @@ module ClarityDocumentsHelper
       first_version = document.versions.reorder(created_at: :asc, id: :asc).first
       [paper_trail_whodunnit_casual_name(first_version), document.updated_at]
     end
+  end
+
+  def sanitize_clarity_block_note_html(html)
+    sanitize(
+      html.to_s,
+      tags: CLARITY_BLOCK_NOTE_TAGS,
+      attributes: CLARITY_BLOCK_NOTE_ATTRIBUTES
+    )
+  end
+
+  def clarity_document_has_static_html?(document)
+    document.rendered_html.to_s.strip.present?
   end
 end

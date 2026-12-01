@@ -61,10 +61,29 @@
                    show_toolbar_save: false,
                    name_field_data: { prefixed_name_from_title_target: "name", action: "input->prefixed-name-from-title#markManual" }
 
+  - initial_blocks = document.persisted? ? document.block_note_initial_content : [{ "type" => "paragraph", "content" => [] }]
   .mb-3
-    = f.label :body, "Content (markdown)", class: "form-label"
-    = f.text_area :body, class: "form-control", rows: 12, placeholder: "Write the how-to / process content…"
-    .form-text Stored as a Text block so later phases can add more block types.
+    = label_tag "clarity-blocknote-editor", "Content", class: "form-label"
+    = hidden_field_tag "document[blocks_json]",
+                       initial_blocks.to_json,
+                       id: "document_blocks_json"
+    = hidden_field_tag "document[rendered_html]",
+                       document.rendered_html.to_s,
+                       id: "document_rendered_html"
+    #clarity-blocknote-root.clarity-blocknote-root{
+      data: {
+        clarity_editor: true,
+        input_name: "document[blocks_json]",
+        html_input_name: "document[rendered_html]",
+        initial_content: initial_blocks.to_json
+      }
+    }
+    .form-text
+      Block canvas editor — Enter starts a new block, Shift+Enter makes a line break. Type
+      %kbd /
+      for headings, lists, and more.
+    = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
+    = javascript_include_tag "clarity_editor", "data-turbo-track": "reload", type: "module"
 
   .d-flex.gap-2
     = f.submit submit_label, class: "btn btn-primary"

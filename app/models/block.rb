@@ -3,7 +3,7 @@
 class Block < ApplicationRecord
   has_paper_trail
 
-  BLOCK_TYPES = %w[text].freeze
+  BLOCK_TYPES = (["text"] + Blocks::Registry::BLOCK_NOTE_TYPES).uniq.freeze
 
   belongs_to :document, inverse_of: :blocks
 
