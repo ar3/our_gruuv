@@ -79,8 +79,8 @@ function initializePopovers() {
     console.log('Popover not found in bootstrap object')
   }
   
-  // Initialize status popovers on about me page collapse summaries
-  const statusPopoverList = document.querySelectorAll('[data-status-popover="true"]')
+  // Hover/focus popovers that coexist with collapse toggles (about-me status + compact clarity react)
+  const statusPopoverList = document.querySelectorAll('[data-status-popover="true"], [data-hover-popover="true"]')
   console.log('Found status popover elements:', statusPopoverList.length)
   
   // Helper function to decode HTML entities

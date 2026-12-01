@@ -307,6 +307,14 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
       pundit_user,
       Document.new(organization: @organization)
     ).create?
+    @can_react_to_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: @organization, organization_id: @organization.id)
+    ).react?
+    @latest_clarity_reactions_by_document_id = DocumentReaction.latest_by_document_for(
+      company_teammate: current_company_teammate,
+      document_ids: (@linked_clarity_documents + @owned_clarity_documents).map(&:id)
+    )
     @can_manage_team_maintained_objects = can_manage_team_maintained_objects?
   end
 

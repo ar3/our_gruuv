@@ -66,4 +66,41 @@ module ClarityDocumentsHelper
   def clarity_document_has_static_html?(document)
     document.rendered_html.to_s.strip.present?
   end
+
+  # Hover popover copy for the compact (unfurled) react affordance.
+  def clarity_document_compact_react_popover_html(document, latest_reaction_by_me:)
+    parts = [
+      content_tag(
+        :p,
+        "React to this document. We use this to help ensure all of our content is relevant, up-to-date, and trustworthy.",
+        class: "mb-0"
+      )
+    ]
+
+    if latest_reaction_by_me
+      _editor, edited_at = document_audit_last_updated_meta(document)
+      reaction_summary = [
+        latest_reaction_by_me.helpfulness_label,
+        latest_reaction_by_me.trustworthiness_label
+      ].join(" · ")
+      parts << tag.hr(class: "my-2")
+      parts << content_tag(
+        :p,
+        "Your last reaction: #{reaction_summary} on #{format_time_in_user_timezone(latest_reaction_by_me.created_at)}",
+        class: "mb-1 small"
+      )
+      parts << content_tag(
+        :p,
+        "Last edited: #{edited_at.present? ? format_time_in_user_timezone(edited_at) : "never"}",
+        class: "mb-1 small"
+      )
+      parts << content_tag(
+        :p,
+        "Last verified: #{document.verified_at.present? ? format_time_in_user_timezone(document.verified_at) : "never"}",
+        class: "mb-0 small"
+      )
+    end
+
+    safe_join(parts)
+  end
 end

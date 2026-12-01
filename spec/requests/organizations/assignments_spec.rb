@@ -208,6 +208,14 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include('bi-box-arrow-up-right')
         expect(response.body).to include('target="_blank"')
         expect(response.body).not_to include('Browse OG Clarity Library')
+        # Compact react: thumbs affordance after body; form collapsed until click
+        expect(response.body).to include('bi-hand-thumbs-up')
+        expect(response.body).to include('bi-hand-thumbs-down')
+        expect(response.body).to include('data-hover-popover')
+        expect(response.body).to include('relevant, up-to-date, and trustworthy')
+        expect(response.body).to include("clarity-document-reaction-form-#{document.id}")
+        expect(response.body.index('Keep the lobby calm.')).to be < response.body.index("clarity-document-reaction-#{document.id}")
+        expect(response.body).to include(organization_clarity_document_reactions_path(organization, document))
       end
 
       it 'renders view switcher' do

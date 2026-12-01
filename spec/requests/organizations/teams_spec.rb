@@ -283,6 +283,53 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Team Playbook')
       expect(response.body).to include('MAAP objects this team maintains')
       expect(response.body).to include('Maintained Assignment')
+      expect(response.body).to include('bi-hand-thumbs-up')
+      expect(response.body).to include('data-hover-popover')
+    end
+
+    it 'renders a compact react strip below linked unfurled clarity docs' do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: teammate,
+                        title: 'Team Escalation',
+                        body: 'Call the team lead first.')
+      create(:document_link, document: document, linkable: team)
+
+      get organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Team Escalation')
+      expect(response.body).to include('Call the team lead first.')
+      expect(response.body).to include('bi-hand-thumbs-up')
+      expect(response.body).to include('bi-hand-thumbs-down')
+      expect(response.body).to include('data-hover-popover')
+      expect(response.body).to include('relevant, up-to-date, and trustworthy')
+      expect(response.body).to include("clarity-document-reaction-form-#{document.id}")
+      expect(response.body.index('Call the team lead first.')).to be < response.body.index("clarity-document-reaction-#{document.id}")
+      expect(response.body).to include(organization_clarity_document_reactions_path(organization, document))
+    end
+
+    it 'includes prior reaction and freshness context in the compact react popover' do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: teammate,
+                        title: 'Already Reacted',
+                        body: 'Seen this before.',
+                        verified_at: 3.days.ago)
+      create(:document_link, document: document, linkable: team)
+      create(:document_reaction, document: document, company_teammate: teammate,
+             helpfulness: 'helpful', trustworthiness: 'fully_trustworthy',
+             created_at: 1.day.ago)
+
+      get organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Your last reaction:')
+      expect(response.body).to include('Helpful')
+      expect(response.body).to include('Trustworthy')
+      expect(response.body).to include('Last edited:')
+      expect(response.body).to include('Last verified:')
+      expect(response.body).to include('text-success')
     end
 
     it 'collapses member names/emails by default and orders sections as designed' do

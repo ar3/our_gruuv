@@ -1,46 +1,61 @@
-- return unless @can_react && !@document.archived?
-- selected_trust = @latest_reaction_by_me&.trustworthiness
+-# Locals (optional; falls back to controller ivars on document show):
+-#   document:, organization:, can_react:, latest_reaction_by_me:, compact: false
+- document = local_assigns.fetch(:document) { @document }
+- organization = local_assigns.fetch(:organization) { @organization }
+- can_react = local_assigns.fetch(:can_react) { @can_react }
+- latest_reaction_by_me = local_assigns.fetch(:latest_reaction_by_me) { @latest_reaction_by_me }
+- compact = local_assigns.fetch(:compact, false)
+- return unless can_react && document && !document.archived?
+
+- selected_trust = latest_reaction_by_me&.trustworthiness
 - selected_trust = nil unless DocumentReaction::TRUSTWORTHINESS_VALUES.include?(selected_trust)
+- region_id = "clarity-document-reaction-#{document.id}"
+- form_collapse_id = "clarity-document-reaction-form-#{document.id}"
+- form_locals = { document: document, organization: organization, latest_reaction_by_me: latest_reaction_by_me, selected_trust: selected_trust }
 
-.clarity-document-reaction-bar.sticky-top.bg-body.border.rounded.px-3.py-2.mb-3{role: "region", "aria-labelledby": "clarity-document-reaction", style: "z-index: 1020; top: 0.5rem;"}
-  .mb-2#clarity-document-reaction.small
-    %strong
-      %i.bi.bi-hand-thumbs-up.me-1
-      React to the document: #{@document.title}
-    - if @latest_reaction_by_me
-      %span.text-muted
-        · You reacted
-        = @latest_reaction_by_me.helpfulness_label
-        ·
-        = @latest_reaction_by_me.trustworthiness_label
-        on #{format_time_in_user_timezone(@latest_reaction_by_me.created_at)}
+- if compact
+  - thumb_tone = latest_reaction_by_me ? "text-success" : "text-muted"
+  .clarity-document-reaction-bar.clarity-document-reaction-bar--compact.mt-2{role: "region", "aria-labelledby": region_id}
+    %button.btn.btn-link.btn-sm.p-0.d-inline-flex.align-items-center.gap-1{type: "button",
+      class: thumb_tone,
+      id: region_id,
+      "data-bs-toggle" => "collapse",
+      "data-bs-target" => "##{form_collapse_id}",
+      "aria-expanded" => "false",
+      "aria-controls" => form_collapse_id,
+      "aria-label" => "React to this document",
+      "data-hover-popover" => "true",
+      "data-bs-trigger" => "hover focus",
+      "data-bs-placement" => "top",
+      "data-bs-html" => "true",
+      "data-bs-content" => clarity_document_compact_react_popover_html(document, latest_reaction_by_me: latest_reaction_by_me)}
+      %i.bi.bi-hand-thumbs-up{"aria-hidden" => "true"}
+      %i.bi.bi-hand-thumbs-down{"aria-hidden" => "true"}
 
-  = form_with url: organization_clarity_document_reactions_path(@organization, @document),
-              scope: :document_reaction,
-              method: :post,
-              local: true,
-              html: { class: "row g-2 align-items-center" } do |f|
-    .col-lg-5
-      .btn-group.btn-group-sm.w-100.flex-wrap{role: "group", "aria-label": "Helpfulness"}
-        - DocumentReaction::HELPFULNESS_VALUES.each do |value|
-          - input_id = "reaction_helpfulness_#{value}"
-          = f.radio_button :helpfulness, value,
-                           class: "btn-check",
-                           id: input_id,
-                           checked: (@latest_reaction_by_me&.helpfulness == value),
-                           required: true,
-                           autocomplete: "off"
-          %label.btn.btn-outline-secondary{for: input_id}= DocumentReaction::HELPFULNESS_LABELS[value]
-    .col-lg-5
-      .btn-group.btn-group-sm.w-100.flex-wrap{role: "group", "aria-label": "Trust"}
-        - DocumentReaction::TRUSTWORTHINESS_VALUES.each do |value|
-          - input_id = "reaction_trustworthiness_#{value}"
-          = f.radio_button :trustworthiness, value,
-                           class: "btn-check",
-                           id: input_id,
-                           checked: (selected_trust == value),
-                           required: true,
-                           autocomplete: "off"
-          %label.btn.btn-outline-secondary{for: input_id}= DocumentReaction::TRUSTWORTHINESS_LABELS[value]
-    .col-lg-2
-      = f.submit(@latest_reaction_by_me ? "Update" : "Submit", class: "btn btn-outline-primary btn-sm w-100")
+    .collapse{id: form_collapse_id}
+      .border.rounded.px-3.py-2.mt-2.bg-body
+        .mb-2.small
+          %strong React to this document
+          - if latest_reaction_by_me
+            %span.text-muted
+              · You reacted
+              = latest_reaction_by_me.helpfulness_label
+              ·
+              = latest_reaction_by_me.trustworthiness_label
+              on #{format_time_in_user_timezone(latest_reaction_by_me.created_at)}
+        = render "organizations/clarity_documents/reaction_form", **form_locals
+- else
+  .clarity-document-reaction-bar.bg-body.border.rounded.px-3.py-2.mt-3.mb-3{role: "region", "aria-labelledby": region_id}
+    .mb-2.small{id: region_id}
+      %strong
+        %i.bi.bi-hand-thumbs-up.me-1
+        React to the document: #{document.title}
+      - if latest_reaction_by_me
+        %span.text-muted
+          · You reacted
+          = latest_reaction_by_me.helpfulness_label
+          ·
+          = latest_reaction_by_me.trustworthiness_label
+          on #{format_time_in_user_timezone(latest_reaction_by_me.created_at)}
+
+    = render "organizations/clarity_documents/reaction_form", **form_locals

@@ -1,4 +1,7 @@
 -# Locals: document:, organization:
+-# Optional: can_react:, latest_reaction_by_me: (when omitted, reaction strip is hidden)
+- can_react = local_assigns.fetch(:can_react, false)
+- latest_reaction_by_me = local_assigns[:latest_reaction_by_me]
 .mb-3
   %h6.mb-2
     = link_to document.title, organization_clarity_document_path(organization, document), class: "text-decoration-none"
@@ -16,3 +19,9 @@
         = render_markdown(body)
     - else
       %p.small.text-muted.mb-0 No content yet.
+  = render "organizations/clarity_documents/reaction_bar",
+           document: document,
+           organization: organization,
+           can_react: can_react,
+           latest_reaction_by_me: latest_reaction_by_me,
+           compact: true

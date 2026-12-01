@@ -13,7 +13,7 @@ class DocumentReaction < ApplicationRecord
     major_issues
   ].freeze
 
-  # Short labels for the sticky react bar / forms (meaning preserved, wording trimmed).
+  # Short labels for the react bar / forms (meaning preserved, wording trimmed).
   HELPFULNESS_LABELS = {
     "helpful" => "Helpful",
     "not_what_i_needed" => "May be helpful to others",
@@ -39,6 +39,19 @@ class DocumentReaction < ApplicationRecord
   validates :trustworthiness, presence: true, inclusion: { in: TRUSTWORTHINESS_VALUES }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  # Newest reaction per document for one teammate (for unfurled react strips).
+  def self.latest_by_document_for(company_teammate:, document_ids:)
+    return {} if company_teammate.blank?
+
+    ids = Array(document_ids).compact.uniq
+    return {} if ids.empty?
+
+    where(company_teammate_id: company_teammate.id, document_id: ids)
+      .newest_first
+      .group_by(&:document_id)
+      .transform_values(&:first)
+  end
 
   def negative?
     helpfulness != POSITIVE_HELPFULNESS || trustworthiness != POSITIVE_TRUSTWORTHINESS

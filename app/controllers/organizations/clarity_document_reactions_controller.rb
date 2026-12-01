@@ -15,10 +15,10 @@ class Organizations::ClarityDocumentReactionsController < Organizations::Organiz
     )
 
     if reaction.save
-      redirect_to organization_clarity_document_path(@organization, @document),
+      redirect_to reaction_redirect_path,
                   notice: "Thanks — your reaction was recorded."
     else
-      redirect_to organization_clarity_document_path(@organization, @document),
+      redirect_to reaction_redirect_path,
                   alert: reaction.errors.full_messages.to_sentence.presence || "Could not save reaction."
     end
   end
@@ -31,5 +31,14 @@ class Organizations::ClarityDocumentReactionsController < Organizations::Organiz
 
   def reaction_params
     params.require(:document_reaction).permit(:helpfulness, :trustworthiness)
+  end
+
+  def reaction_redirect_path
+    return_to = params[:return_to].to_s
+    if return_to.present? && return_to.start_with?("/") && !return_to.start_with?("//")
+      return_to
+    else
+      organization_clarity_document_path(@organization, @document)
+    end
   end
 end

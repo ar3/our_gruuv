@@ -77,7 +77,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Healthy")
       # Content should appear before the Actions overview row.
       expect(response.body.index("Page the on-call.")).to be < response.body.index("Actions")
-      expect(response.body.index("React to the document:")).to be < response.body.index("Page the on-call.")
+      # React lives below the body — you react after reading.
+      expect(response.body.index("Page the on-call.")).to be < response.body.index("React to the document:")
     end
 
     it "renders a blocks breakdown page" do
@@ -127,6 +128,28 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Helpful")
       expect(response.body).to include("Trustworthy")
       expect(response.body).to include("Update")
+    end
+
+    it "returns to return_to after recording a reaction from an unfurled context" do
+      document = create(:document, :with_text_block, :linked_to_assignment,
+                        organization: organization,
+                        owner: person_teammate,
+                        assignment: assignment,
+                        title: "Embedded Guide")
+      return_to = organization_assignment_path(organization, assignment)
+
+      expect {
+        post organization_clarity_document_reactions_path(organization, document),
+             params: {
+               return_to: return_to,
+               document_reaction: {
+                 helpfulness: "helpful",
+                 trustworthiness: "fully_trustworthy"
+               }
+             }
+      }.to change { document.document_reactions.count }.by(1)
+
+      expect(response).to redirect_to(return_to)
     end
 
     it "does not let a non-owner re-verify" do

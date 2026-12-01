@@ -1,0 +1,31 @@
+-# Locals: document:, organization:, latest_reaction_by_me:, selected_trust:
+= form_with url: organization_clarity_document_reactions_path(organization, document),
+            scope: :document_reaction,
+            method: :post,
+            local: true,
+            html: { class: "row g-2 align-items-center" } do |f|
+  = hidden_field_tag :return_to, request.fullpath
+  .col-lg-5
+    .btn-group.btn-group-sm.w-100.flex-wrap{role: "group", "aria-label": "Helpfulness"}
+      - DocumentReaction::HELPFULNESS_VALUES.each do |value|
+        - input_id = "reaction_#{document.id}_helpfulness_#{value}"
+        = f.radio_button :helpfulness, value,
+                         class: "btn-check",
+                         id: input_id,
+                         checked: (latest_reaction_by_me&.helpfulness == value),
+                         required: true,
+                         autocomplete: "off"
+        %label.btn.btn-outline-secondary{for: input_id}= DocumentReaction::HELPFULNESS_LABELS[value]
+  .col-lg-5
+    .btn-group.btn-group-sm.w-100.flex-wrap{role: "group", "aria-label": "Trust"}
+      - DocumentReaction::TRUSTWORTHINESS_VALUES.each do |value|
+        - input_id = "reaction_#{document.id}_trustworthiness_#{value}"
+        = f.radio_button :trustworthiness, value,
+                         class: "btn-check",
+                         id: input_id,
+                         checked: (selected_trust == value),
+                         required: true,
+                         autocomplete: "off"
+        %label.btn.btn-outline-secondary{for: input_id}= DocumentReaction::TRUSTWORTHINESS_LABELS[value]
+  .col-lg-2
+    = f.submit(latest_reaction_by_me ? "Update" : "Submit", class: "btn btn-outline-primary btn-sm w-100")

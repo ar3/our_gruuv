@@ -32,10 +32,14 @@
         as of #{l(@document.deleted_at, format: :long)}
     %p.mb-0 It no longer appears in the active OG Clarity Library list, but remains viewable and its history is preserved.
 
-= render "organizations/clarity_documents/reaction_bar"
-
 .mb-4
   = render "organizations/clarity_documents/body", document: @document
+  = render "organizations/clarity_documents/reaction_bar",
+           document: @document,
+           organization: @organization,
+           can_react: @can_react,
+           latest_reaction_by_me: @latest_reaction_by_me,
+           compact: false
 
 .row.justify-content-center.mt-4
   .col-12

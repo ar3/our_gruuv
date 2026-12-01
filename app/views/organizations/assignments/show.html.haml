@@ -172,7 +172,11 @@
                 %i.bi.bi-plus
           - if @clarity_documents.present?
             - @clarity_documents.each do |document|
-              = render "organizations/shared/linked_clarity_document", document: document, organization: @organization
+              = render "organizations/shared/linked_clarity_document",
+                       document: document,
+                       organization: @organization,
+                       can_react: @can_react_to_clarity_documents,
+                       latest_reaction_by_me: @latest_clarity_reactions_by_document_id[document.id]
           - else
             %p.small.text-muted.mb-2 No Clarity docs linked yet.
 

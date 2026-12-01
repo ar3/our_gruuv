@@ -229,6 +229,14 @@ class Organizations::AssignmentsController < ApplicationController
       Document.new(organization: @organization)
     ).create?
     @can_link_clarity_documents = policy(@assignment).show?
+    @can_react_to_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: @organization, organization_id: @organization.id)
+    ).react?
+    @latest_clarity_reactions_by_document_id = DocumentReaction.latest_by_document_for(
+      company_teammate: current_company_teammate,
+      document_ids: @clarity_documents.map(&:id)
+    )
 
     render layout: determine_layout
   end
