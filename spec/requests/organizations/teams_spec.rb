@@ -285,7 +285,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Maintained Assignment')
     end
 
-    it 'collapses member names/emails by default and orders ownership before goals' do
+    it 'collapses member names/emails by default and orders sections as designed' do
       member_person = create(:person, first_name: 'Casey', last_name: 'Member', email: 'casey@example.com')
       member = create(:teammate, person: member_person, organization: organization,
                       first_employed_at: 1.year.ago, last_terminated_at: nil)
@@ -315,18 +315,24 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include(new_organization_goal_path(organization, owner_id: "Team_#{team.id}"))
       members_idx = response.body.index('Team Members')
       names_emails_idx = response.body.index('Names and emails')
-      linked_clarity_idx = response.body.index('Clarity docs linked to this team')
+      primary_outcomes_idx = response.body.index('Primary Outcomes', names_emails_idx)
+      linked_clarity_idx = response.body.index('Above are the Clarity docs linked to this team')
+      goals_idx = response.body.index('Team Goals')
+      assignments_idx = response.body.index('Team Assignments')
       owned_clarity_idx = response.body.index('Clarity docs this team owns')
       maap_idx = response.body.index('MAAP objects this team maintains')
-      goals_idx = response.body.index('Team Goals')
+      asana_idx = response.body.index('Team Asana Link')
       huddle_channel_idx = response.body.index('Huddle Channel')
       kudos_idx = response.body.index('Team Kudos (Last 14 Days)')
       expect(members_idx).to be < names_emails_idx
-      expect(names_emails_idx).to be < linked_clarity_idx
-      expect(linked_clarity_idx).to be < owned_clarity_idx
+      expect(names_emails_idx).to be < primary_outcomes_idx
+      expect(primary_outcomes_idx).to be < linked_clarity_idx
+      expect(linked_clarity_idx).to be < goals_idx
+      expect(goals_idx).to be < assignments_idx
+      expect(assignments_idx).to be < owned_clarity_idx
       expect(owned_clarity_idx).to be < maap_idx
-      expect(maap_idx).to be < goals_idx
-      expect(goals_idx).to be < huddle_channel_idx
+      expect(maap_idx).to be < asana_idx
+      expect(asana_idx).to be < huddle_channel_idx
       expect(huddle_channel_idx).to be < kudos_idx
     end
   end

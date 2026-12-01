@@ -86,30 +86,10 @@
                     to get started.
 
         .mt-4
-          .d-flex.align-items-center.justify-content-between.gap-2.mb-2
-            %h6.text-muted.mb-0.d-flex.align-items-center.flex-wrap.gap-2
-              %span
-                Clarity docs linked to this team
-              = link_to organization_clarity_documents_path(@organization),
-                        class: "text-muted",
-                        target: "_blank",
-                        rel: "noopener noreferrer",
-                        title: "Open OG Clarity Library in a new tab",
-                        "aria-label" => "Open OG Clarity Library in a new tab",
-                        data: { "bs-toggle" => "tooltip" } do
-                %i.bi.bi-box-arrow-up-right
-            - if @can_link_clarity_documents
-              = link_to choose_clarity_document_organization_team_path(@organization, @team),
-                        class: "btn btn-outline-primary btn-sm",
-                        title: "Add Document",
-                        "aria-label" => "Add Document",
-                        data: { "bs-toggle" => "tooltip" } do
-                %i.bi.bi-plus
-          - if @linked_clarity_documents.present?
-            - @linked_clarity_documents.each do |document|
-              = render "organizations/shared/linked_clarity_document", document: document, organization: @organization
-          - else
-            %p.small.text-muted.mb-0 No Clarity docs linked yet.
+          = render "organizations/teams/primary_outcomes",
+            primary_outcomes: @primary_outcomes,
+            team: @team,
+            organization: @organization
 
       .col-lg-4
         .card{ role: "region", "aria-labelledby": "team-actions" }
@@ -220,6 +200,58 @@
                       Archive
                   %i.bi.bi-exclamation-triangle.text-warning{data: {bs_toggle: "tooltip", bs_title: "You need manage teams permission to archive this team"}}
 
+    .mb-4{ role: "region", "aria-label": "Clarity docs linked to this team" }
+      - if @linked_clarity_documents.present?
+        - @linked_clarity_documents.each do |document|
+          = render "organizations/shared/linked_clarity_document", document: document, organization: @organization
+      - else
+        %p.small.text-muted.mb-0 No Clarity docs linked yet.
+
+      .d-flex.align-items-center.justify-content-between.gap-2.flex-wrap.border-top.pt-2.mt-3
+        %p.small.text-muted.mb-0
+          Above are the Clarity docs linked to this team
+          %span.badge.bg-secondary.ms-1= @linked_clarity_documents.size
+        - if @can_link_clarity_documents
+          = link_to choose_clarity_document_organization_team_path(@organization, @team),
+                    class: "btn btn-sm btn-outline-primary" do
+            %i.bi.bi-plus.me-1
+            Add Document
+
+    - if policy(company).view_goals?
+      .card.mb-4
+        .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
+          %h5.mb-0
+            %i.bi.bi-bullseye.me-2
+            Team Goals
+            %span.badge.bg-secondary.ms-2= @team_goals.size
+          .d-flex.align-items-center.gap-2
+            = link_to organization_goals_path(@organization, owner_id: "Team_#{@team.id}"), class: "btn btn-sm btn-outline-secondary" do
+              %i.bi.bi-list.me-1
+              View all
+            - if policy(Goal).create?
+              = link_to new_organization_goal_path(@organization, owner_id: "Team_#{@team.id}"), class: "btn btn-sm btn-outline-primary" do
+                %i.bi.bi-plus.me-1
+                Create goal
+        .card-body
+          - if @team_goals.any?
+            .list-group.list-group-flush
+              - @team_goals.each do |goal|
+                = link_to organization_goal_path(@organization, goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" do
+                  %span
+                    = goal.title
+                    - if goal.started_at.blank?
+                      %span.badge.text-bg-light.border.ms-2 Draft
+                  %i.bi.bi-chevron-right.text-muted
+          - else
+            .alert.alert-light.mb-0
+              %p.mb-2
+                %i.bi.bi-info-circle.me-2
+                #{@team.name} has no goals attached yet.
+              - if policy(Goal).create?
+                = link_to "Create a team goal", new_organization_goal_path(@organization, owner_id: "Team_#{@team.id}"), class: "btn btn-sm btn-primary"
+
+    = render "organizations/teams/assignment_roster", roster: @assignment_roster, team: @team, organization: @organization
+
     .card.mb-4
       .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
         %h5.mb-0
@@ -275,46 +307,6 @@
             This team is not the maintainer of any Assignment, Position, or Ability yet.
             - if @can_manage_team_maintained_objects
               = link_to "Add objects", manage_maintained_objects_organization_team_path(@organization, @team), class: "text-decoration-none ms-1"
-
-    - if policy(company).view_goals?
-      .card.mb-4
-        .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
-          %h5.mb-0
-            %i.bi.bi-bullseye.me-2
-            Team Goals
-            %span.badge.bg-secondary.ms-2= @team_goals.size
-          .d-flex.align-items-center.gap-2
-            = link_to organization_goals_path(@organization, owner_id: "Team_#{@team.id}"), class: "btn btn-sm btn-outline-secondary" do
-              %i.bi.bi-list.me-1
-              View all
-            - if policy(Goal).create?
-              = link_to new_organization_goal_path(@organization, owner_id: "Team_#{@team.id}"), class: "btn btn-sm btn-primary" do
-                %i.bi.bi-plus.me-1
-                Create goal
-        .card-body
-          - if @team_goals.any?
-            .list-group.list-group-flush
-              - @team_goals.each do |goal|
-                = link_to organization_goal_path(@organization, goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" do
-                  %span
-                    = goal.title
-                    - if goal.started_at.blank?
-                      %span.badge.text-bg-light.border.ms-2 Draft
-                  %i.bi.bi-chevron-right.text-muted
-          - else
-            .alert.alert-light.mb-0
-              %p.mb-2
-                %i.bi.bi-info-circle.me-2
-                #{@team.name} has no goals attached yet.
-              - if policy(Goal).create?
-                = link_to "Create a team goal", new_organization_goal_path(@organization, owner_id: "Team_#{@team.id}"), class: "btn btn-sm btn-primary"
-
-    = render "organizations/teams/primary_outcomes",
-      primary_outcomes: @primary_outcomes,
-      team: @team,
-      organization: @organization
-
-    = render "organizations/teams/assignment_roster", roster: @assignment_roster, team: @team, organization: @organization
 
     - if policy(team_asana_link_policy_record).show?
       .card.mb-4
