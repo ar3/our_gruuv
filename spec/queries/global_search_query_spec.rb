@@ -25,6 +25,9 @@ RSpec.describe GlobalSearchQuery, type: :query do
         expect(results[:abilities]).to be_empty
         expect(results[:titles]).to be_empty
         expect(results[:aspirations]).to be_empty
+        expect(results[:teams]).to be_empty
+        expect(results[:departments]).to be_empty
+        expect(results[:positions]).to be_empty
         expect(results[:go_to]).to be_empty
         expect(results[:total_count]).to eq(0)
       end
@@ -33,6 +36,9 @@ RSpec.describe GlobalSearchQuery, type: :query do
         results = query.call
         expect(results).to have_key(:titles)
         expect(results).to have_key(:aspirations)
+        expect(results).to have_key(:teams)
+        expect(results).to have_key(:departments)
+        expect(results).to have_key(:positions)
         expect(results).to have_key(:go_to)
       end
     end
@@ -58,8 +64,72 @@ RSpec.describe GlobalSearchQuery, type: :query do
         expect(results).to have_key(:abilities)
         expect(results).to have_key(:titles)
         expect(results).to have_key(:aspirations)
+        expect(results).to have_key(:teams)
+        expect(results).to have_key(:departments)
+        expect(results).to have_key(:positions)
         expect(results).to have_key(:go_to)
         expect(results).to have_key(:total_count)
+      end
+    end
+
+    context 'searching for teams by name' do
+      let!(:searchable_team) { create(:team, name: 'UniqueEngineeringTeam', company: organization) }
+      let!(:archived_team) { create(:team, :archived, name: 'UniqueEngineeringTeamArchived', company: organization) }
+      let!(:other_company) { create(:organization, :company) }
+      let!(:other_team) { create(:team, name: 'OtherTeam', company: other_company) }
+      let(:query) { GlobalSearchQuery.new(query: 'UniqueEngineeringTeam', current_organization: organization, current_teammate: teammate) }
+
+      before do
+        PgSearch::Multisearch.rebuild(Team)
+      end
+
+      it 'finds active teams by name scoped to company and hides archived' do
+        results = query.call
+        expect(results[:teams]).to include(searchable_team)
+        expect(results[:teams]).not_to include(other_team)
+        expect(results[:teams]).not_to include(archived_team)
+      end
+    end
+
+    context 'searching for departments by name' do
+      let!(:searchable_department) { create(:department, name: 'UniqueProductDepartment', company: organization) }
+      let!(:archived_department) { create(:department, :archived, name: 'UniqueProductDepartmentArchived', company: organization) }
+      let!(:other_company) { create(:organization, :company) }
+      let!(:other_department) { create(:department, name: 'OtherDepartment', company: other_company) }
+      let(:query) { GlobalSearchQuery.new(query: 'UniqueProductDepartment', current_organization: organization, current_teammate: teammate) }
+
+      before do
+        PgSearch::Multisearch.rebuild(Department)
+      end
+
+      it 'finds active departments by name scoped to company and hides archived' do
+        results = query.call
+        expect(results[:departments]).to include(searchable_department)
+        expect(results[:departments]).not_to include(other_department)
+        expect(results[:departments]).not_to include(archived_department)
+      end
+    end
+
+    context 'searching for positions by title' do
+      let(:major_level) { create(:position_major_level) }
+      let(:title) { create(:title, company: organization, external_title: 'UniqueSearchablePositionTitle', position_major_level: major_level) }
+      let(:position_level) { create(:position_level, position_major_level: major_level, level: '1.1') }
+      let!(:searchable_position) { create(:position, title: title, position_level: position_level) }
+      let!(:archived_position) do
+        archived_title = create(:title, company: organization, external_title: 'UniqueSearchablePositionTitleArchived', position_major_level: major_level)
+        archived_level = create(:position_level, position_major_level: major_level, level: '1.2')
+        create(:position, title: archived_title, position_level: archived_level, deleted_at: Time.current)
+      end
+      let(:query) { GlobalSearchQuery.new(query: 'UniqueSearchablePositionTitle', current_organization: organization, current_teammate: teammate) }
+
+      before do
+        PgSearch::Multisearch.rebuild(Position)
+      end
+
+      it 'finds unarchived positions by title and hides archived' do
+        results = query.call
+        expect(results[:positions]).to include(searchable_position)
+        expect(results[:positions]).not_to include(archived_position)
       end
     end
 

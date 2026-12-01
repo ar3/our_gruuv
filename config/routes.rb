@@ -1290,6 +1290,9 @@ Rails.application.routes.draw do
   # OG-admin LLM cost visibility
   get 'admin/llm_invocations', to: 'llm_invocations#show', as: :admin_llm_invocations
 
+  # OG-admin PgSearch rebuild
+  post 'admin/pg_search_rebuild', to: 'pg_search_rebuilds#create', as: :admin_pg_search_rebuild
+
   # Interest submissions for coming soon features
   resources :interest_submissions, path: 'interest', only: [:index, :new, :create, :show]
 

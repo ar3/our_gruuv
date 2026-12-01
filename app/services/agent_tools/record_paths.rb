@@ -42,6 +42,10 @@ module AgentTools
       helpers.organization_department_path(context.organization, department)
     end
 
+    def team_path(context, team)
+      helpers.organization_team_path(context.organization, team)
+    end
+
     def aspiration_path(context, aspiration)
       helpers.organization_aspiration_path(context.organization, aspiration)
     end

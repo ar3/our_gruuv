@@ -1,4 +1,9 @@
 production:
+  weekly_rebuild_pg_search_indexes:
+    class: WeeklyRebuildPgSearchIndexesJob
+    queue: default
+    schedule: at 3am every sunday
+
   daily_refresh_slack_identities:
     class: DailyRefreshSlackIdentitiesJob
     queue: default

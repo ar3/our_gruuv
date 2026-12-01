@@ -33,6 +33,20 @@ module AgentTools
         total_count: results[:total_count],
         people: summarize_people(context, results[:people]),
         go_to: Array(results[:go_to]).first(10).map { |e| { label: e.label, path: e.path, section: e.section_label } },
+        teams: Array(results[:teams]).first(10).map { |team|
+          {
+            name: team.name,
+            team_type: team.team_type,
+            path: RecordPaths.team_path(context, team),
+            department: MaapSerializers.department_ref(context, team.department)
+          }
+        },
+        departments: Array(results[:departments]).first(10).map { |department|
+          {
+            name: department.display_name,
+            path: RecordPaths.department_path(context, department)
+          }
+        },
         assignments: assignments.map { |a|
           MaapSerializers.assignment(context, a, detail: detail_level)
         },
@@ -46,6 +60,9 @@ module AgentTools
             path_clarity: clarity,
             path_clarity_reason: reason
           )
+        },
+        positions: Array(results[:positions]).reject(&:archived?).first(10).map { |position|
+          MaapSerializers.position(context, position, detail: "minimal")
         },
         values: Array(results[:aspirations]).first(10).map { |aspiration|
           {

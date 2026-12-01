@@ -1,6 +1,7 @@
 class Department < ApplicationRecord
   has_paper_trail
   include HasProfileImage
+  include PgSearch::Model
 
   # Associations
   belongs_to :company, class_name: 'Organization'
@@ -34,6 +35,9 @@ class Department < ApplicationRecord
   scope :ordered, -> { order(:name) }
   scope :for_company, ->(company) { where(company: company) }
   scope :root_departments, -> { where(parent_department_id: nil) }
+
+  # pg_search configuration (archived departments are filtered out in GlobalSearchQuery)
+  multisearchable against: [:name]
 
   # Instance methods
   def soft_delete!

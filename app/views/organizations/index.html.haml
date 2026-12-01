@@ -48,6 +48,19 @@
               .card-body
                 %p.mb-0.text-muted
                   Last 10 Bedrock calls per purpose with recalculated token costs (OG admin only).
+        .row.mb-4
+          .col-12
+            .card.border-warning
+              .card-header.bg-warning.bg-opacity-10.d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
+                %h5.mb-0
+                  %i.bi.bi-search.me-2
+                  Admin: Search Index
+                = button_to admin_pg_search_rebuild_path, method: :post, class: "btn btn-warning btn-sm", data: { confirm: "Queue a full search index rebuild? This can take a few minutes." } do
+                  %i.bi.bi-arrow-repeat.me-1
+                  Rebuild search index
+              .card-body
+                %p.mb-0.text-muted
+                  Rebuilds PgSearch documents for people, orgs, observations, MAAP objects, teams, departments, and positions. Also runs automatically Sundays at 3am.
       
       .row
         .col-12

@@ -1,5 +1,6 @@
 class Team < ApplicationRecord
   include HasProfileImage
+  include PgSearch::Model
 
   TEAM_TYPES = %w[general library_co_owners maap_maintainers].freeze
   TEAM_TYPE_LABELS = {
@@ -40,6 +41,9 @@ class Team < ApplicationRecord
   scope :general, -> { where(team_type: "general") }
   scope :library_co_owners, -> { where(team_type: "library_co_owners") }
   scope :maap_maintainers, -> { where(team_type: "maap_maintainers") }
+
+  # pg_search configuration (archived teams are filtered out in GlobalSearchQuery)
+  multisearchable against: [:name]
 
   # Instance methods
   def soft_delete!

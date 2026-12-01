@@ -25,6 +25,9 @@ class GlobalSearchQuery
       abilities: [],
       titles: [],
       aspirations: [],
+      teams: [],
+      departments: [],
+      positions: [],
       go_to: [],
       total_count: 0
     }
@@ -39,6 +42,9 @@ class GlobalSearchQuery
       abilities: [],
       titles: [],
       aspirations: [],
+      teams: [],
+      departments: [],
+      positions: [],
       go_to: search_go_to_pages,
       total_count: 0
     }
@@ -80,6 +86,21 @@ class GlobalSearchQuery
         if can_view_aspiration?(aspiration)
           results[:aspirations] << aspiration
         end
+      when 'Team'
+        team = search_result.searchable
+        if can_view_team?(team)
+          results[:teams] << team
+        end
+      when 'Department'
+        department = search_result.searchable
+        if can_view_department?(department)
+          results[:departments] << department
+        end
+      when 'Position'
+        position = search_result.searchable
+        if can_view_position?(position)
+          results[:positions] << position
+        end
       end
     end
 
@@ -91,6 +112,9 @@ class GlobalSearchQuery
     results[:abilities] = scope_abilities_to_organization(results[:abilities])
     results[:titles] = scope_titles_to_organization(results[:titles])
     results[:aspirations] = scope_aspirations_to_organization(results[:aspirations])
+    results[:teams] = scope_teams_to_organization(results[:teams])
+    results[:departments] = scope_departments_to_organization(results[:departments])
+    results[:positions] = scope_positions_to_organization(results[:positions])
 
     preload_display_associations!(results)
 
@@ -111,12 +135,26 @@ class GlobalSearchQuery
   end
 
   def preload_display_associations!(results)
-    %i[assignments abilities titles aspirations].each do |key|
+    %i[assignments abilities titles aspirations teams].each do |key|
       next if results[key].empty?
 
       ActiveRecord::Associations::Preloader.new(
         records: results[key],
         associations: :department
+      ).call
+    end
+
+    if results[:positions].any?
+      ActiveRecord::Associations::Preloader.new(
+        records: results[:positions],
+        associations: [:position_level, { title: :department }]
+      ).call
+    end
+
+    if results[:departments].any?
+      ActiveRecord::Associations::Preloader.new(
+        records: results[:departments],
+        associations: :parent_department
       ).call
     end
   end
@@ -183,6 +221,30 @@ class GlobalSearchQuery
     AspirationPolicy.new(pundit_user, aspiration).show?
   end
 
+  def can_view_team?(team)
+    return false unless @current_teammate
+    return false if team.nil? || team.archived?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    TeamPolicy.new(pundit_user, team).show?
+  end
+
+  def can_view_department?(department)
+    return false unless @current_teammate
+    return false if department.nil? || department.archived?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    DepartmentPolicy.new(pundit_user, department).show?
+  end
+
+  def can_view_position?(position)
+    return false unless @current_teammate
+    return false if position.nil? || position.archived?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    PositionPolicy.new(pundit_user, position).show?
+  end
+
   def scope_people_to_organization(people)
     return [] unless @current_organization
 
@@ -246,6 +308,36 @@ class GlobalSearchQuery
 
     aspirations.select do |aspiration|
       aspiration.company_id == company&.id
+    end
+  end
+
+  def scope_teams_to_organization(teams)
+    return [] unless @current_organization
+
+    company = @current_organization.company? ? @current_organization : @current_organization.root_company
+
+    teams.select do |team|
+      team.company_id == company&.id
+    end
+  end
+
+  def scope_departments_to_organization(departments)
+    return [] unless @current_organization
+
+    company = @current_organization.company? ? @current_organization : @current_organization.root_company
+
+    departments.select do |department|
+      department.company_id == company&.id
+    end
+  end
+
+  def scope_positions_to_organization(positions)
+    return [] unless @current_organization
+
+    company = @current_organization.company? ? @current_organization : @current_organization.root_company
+
+    positions.select do |position|
+      position.company_id == company&.id
     end
   end
 end

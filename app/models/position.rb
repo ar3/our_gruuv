@@ -190,10 +190,19 @@ class Position < ApplicationRecord
       tsearch: { prefix: true, any_word: true }
     }
   
-  multisearchable against: [],
-    associated_against: {
-      title: [:external_title],
-      position_level: [:level]
-    }
-  
+  # Multisearch content comes from {#searchable_text} (title + level).
+  # Override rebuild so SQL rebuild (empty :against) is not used.
+  multisearchable against: [:position_summary]
+
+  def self.rebuild_pg_search_documents
+    includes(:title, :position_level).find_each(&:update_pg_search_document)
+  end
+
+  def searchable_text
+    [
+      title&.external_title,
+      position_level&.level,
+      position_summary
+    ].compact.join(" ")
+  end
 end

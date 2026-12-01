@@ -20,7 +20,7 @@
             .col-md-10
               = f.text_field :q,
                   value: @query,
-                  placeholder: "Search people, organizations, pages, observations, assignments, abilities, titles, and values...",
+                  placeholder: "Search people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, and values...",
                   class: "form-control form-control-lg",
                   autofocus: true,
                   style: "font-size: 1.25rem; padding: 1rem;"
@@ -147,6 +147,66 @@
                           = link_to title.external_title, organization_title_path(@organization, title), class: "text-decoration-none fw-bold"
                         %td= search_department_cell(title)
 
+        - if @results.fetch(:positions, []).any?
+          .card.mb-4
+            .card-header
+              %h5.mb-0
+                %i.bi.bi-person-badge.me-2
+                Positions (#{@results[:positions].count})
+            .card-body
+              .table-responsive
+                %table.table.table-hover
+                  %thead
+                    %tr
+                      %th Position
+                      %th Department
+                  %tbody
+                    - @results[:positions].each do |position|
+                      %tr
+                        %td
+                          = link_to position.display_name, organization_position_path(@organization, position), class: "text-decoration-none fw-bold"
+                        %td= search_department_cell(position.title)
+
+        - if @results.fetch(:teams, []).any?
+          .card.mb-4
+            .card-header
+              %h5.mb-0
+                %i.bi.bi-people-fill.me-2
+                Teams (#{@results[:teams].count})
+            .card-body
+              .table-responsive
+                %table.table.table-hover
+                  %thead
+                    %tr
+                      %th Name
+                      %th Type
+                      %th Department
+                  %tbody
+                    - @results[:teams].each do |team|
+                      %tr
+                        %td
+                          = link_to team.name, organization_team_path(@organization, team), class: "text-decoration-none fw-bold"
+                        %td= team.team_type_label
+                        %td= search_department_cell(team)
+
+        - if @results.fetch(:departments, []).any?
+          .card.mb-4
+            .card-header
+              %h5.mb-0
+                %i.bi.bi-diagram-3.me-2
+                Departments (#{@results[:departments].count})
+            .card-body
+              .table-responsive
+                %table.table.table-hover
+                  %thead
+                    %tr
+                      %th Name
+                  %tbody
+                    - @results[:departments].each do |department|
+                      %tr
+                        %td
+                          = link_to department.display_name, organization_department_path(@organization, department), class: "text-decoration-none fw-bold"
+
         - if @results.fetch(:aspirations, []).any?
           .card.mb-4
             .card-header
@@ -246,7 +306,7 @@
           %p.mb-2
             No results found for "#{@query}". Try different keywords or check your spelling.
           %p.mb-0
-            %small.text-muted Search across people, organizations, pages, observations, assignments, abilities, titles, and values in #{@organization.display_name}.
+            %small.text-muted Search across people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, and values in #{@organization.display_name}.
 
         %div{ data: { controller: "ask-og-loader", ask_og_loader_url_value: panel_organization_ask_ogs_path(@organization, q: @query) } }
           .text-muted.small
@@ -260,7 +320,7 @@
           %i.bi.bi-search.me-2
           Start Searching
         %p.mb-2
-          Enter a search term above to find people, organizations, pages, observations, assignments, abilities, titles, and values.
+          Enter a search term above to find people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, and values.
         %p.mb-0
           %small.text-muted Search is scoped to #{@organization.display_name} and respects your permissions.
 

@@ -32,6 +32,9 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
         abilities: [],
         titles: [],
         aspirations: [],
+        teams: [],
+        departments: [],
+        positions: [],
         go_to: [],
         total_count: 0
       }

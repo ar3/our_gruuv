@@ -31,10 +31,13 @@ RSpec.describe 'Organizations::Search', type: :request do
           # Placeholder and/or "Start Searching" copy list all searchable resources
           expect(body).to include('people')
           expect(body).to include('organizations')
+          expect(body).to include('teams')
+          expect(body).to include('departments')
           expect(body).to include('observations')
           expect(body).to include('assignments')
           expect(body).to include('abilities')
           expect(body).to include('titles')
+          expect(body).to include('positions')
           expect(body).to include('values')
         end
 
@@ -54,6 +57,9 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(assigns(:results)[:abilities]).to be_empty
           expect(assigns(:results)[:titles]).to be_empty
           expect(assigns(:results)[:aspirations]).to be_empty
+          expect(assigns(:results)[:teams]).to be_empty
+          expect(assigns(:results)[:departments]).to be_empty
+          expect(assigns(:results)[:positions]).to be_empty
         end
 
         it 'renders the show template' do
@@ -93,6 +99,9 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(assigns(:results)).to have_key(:abilities)
           expect(assigns(:results)).to have_key(:titles)
           expect(assigns(:results)).to have_key(:aspirations)
+          expect(assigns(:results)).to have_key(:teams)
+          expect(assigns(:results)).to have_key(:departments)
+          expect(assigns(:results)).to have_key(:positions)
           expect(assigns(:results)).to have_key(:total_count)
         end
 
@@ -170,6 +179,9 @@ RSpec.describe 'Organizations::Search', type: :request do
             abilities: [searchable_ability],
             titles: [],
             aspirations: [],
+            teams: [],
+            departments: [],
+            positions: [],
             go_to: [],
             total_count: 1
           }
@@ -216,6 +228,9 @@ RSpec.describe 'Organizations::Search', type: :request do
             abilities: [],
             titles: [],
             aspirations: [searchable_aspiration],
+            teams: [],
+            departments: [],
+            positions: [],
             go_to: [],
             total_count: 1
           }
@@ -232,6 +247,110 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(response.body).to include('Culture')
           expect(response.body).to include(organization_department_path(organization, department))
           expect(response.body).to include(organization_aspiration_path(organization, searchable_aspiration))
+        end
+      end
+
+      context 'with teams in search results' do
+        let(:department) { create(:department, company: organization, name: 'Platform') }
+        let(:searchable_team) { create(:team, name: 'UniqueSearchableTeam', company: organization, department: department) }
+
+        before do
+          search_results = {
+            people: [],
+            organizations: [],
+            observations: [],
+            assignments: [],
+            abilities: [],
+            titles: [],
+            aspirations: [],
+            teams: [searchable_team],
+            departments: [],
+            positions: [],
+            go_to: [],
+            total_count: 1
+          }
+          query_double = instance_double(GlobalSearchQuery, call: search_results)
+          allow(GlobalSearchQuery).to receive(:new).and_return(query_double)
+        end
+
+        it 'renders teams results with department link' do
+          get organization_search_path(organization, q: 'anything')
+          expect(response).to have_http_status(:success)
+          expect(assigns(:results)[:teams]).to eq([searchable_team])
+          expect(response.body).to include('Teams')
+          expect(response.body).to include('UniqueSearchableTeam')
+          expect(response.body).to include('Platform')
+          expect(response.body).to include(organization_team_path(organization, searchable_team))
+          expect(response.body).to include(organization_department_path(organization, department))
+        end
+      end
+
+      context 'with departments in search results' do
+        let(:searchable_department) { create(:department, company: organization, name: 'UniqueSearchableDepartment') }
+
+        before do
+          search_results = {
+            people: [],
+            organizations: [],
+            observations: [],
+            assignments: [],
+            abilities: [],
+            titles: [],
+            aspirations: [],
+            teams: [],
+            departments: [searchable_department],
+            positions: [],
+            go_to: [],
+            total_count: 1
+          }
+          query_double = instance_double(GlobalSearchQuery, call: search_results)
+          allow(GlobalSearchQuery).to receive(:new).and_return(query_double)
+        end
+
+        it 'renders departments results' do
+          get organization_search_path(organization, q: 'anything')
+          expect(response).to have_http_status(:success)
+          expect(assigns(:results)[:departments]).to eq([searchable_department])
+          expect(response.body).to include('Departments')
+          expect(response.body).to include('UniqueSearchableDepartment')
+          expect(response.body).to include(organization_department_path(organization, searchable_department))
+        end
+      end
+
+      context 'with positions in search results' do
+        let(:major_level) { create(:position_major_level) }
+        let(:title) { create(:title, :with_department, company: organization, external_title: 'UniqueSearchablePosition', position_major_level: major_level, department_name: 'Delivery') }
+        let(:position_level) { create(:position_level, position_major_level: major_level, level: '2.1') }
+        let(:searchable_position) { create(:position, title: title, position_level: position_level) }
+
+        before do
+          search_results = {
+            people: [],
+            organizations: [],
+            observations: [],
+            assignments: [],
+            abilities: [],
+            titles: [],
+            aspirations: [],
+            teams: [],
+            departments: [],
+            positions: [searchable_position],
+            go_to: [],
+            total_count: 1
+          }
+          query_double = instance_double(GlobalSearchQuery, call: search_results)
+          allow(GlobalSearchQuery).to receive(:new).and_return(query_double)
+        end
+
+        it 'renders positions results with department link' do
+          get organization_search_path(organization, q: 'anything')
+          expect(response).to have_http_status(:success)
+          expect(assigns(:results)[:positions]).to eq([searchable_position])
+          expect(response.body).to include('Positions')
+          expect(response.body).to include(searchable_position.display_name)
+          expect(response.body).to include('Delivery')
+          expect(response.body).to include(organization_position_path(organization, searchable_position))
+          expect(response.body).to include(organization_department_path(organization, title.department))
         end
       end
     end
