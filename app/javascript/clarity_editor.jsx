@@ -75,16 +75,21 @@ function mountClarityEditors(root = document) {
     const form = el.closest("form")
     el.dataset.clarityEditorMounted = "true"
 
-    const reactRoot = createRoot(el)
-    reactRoot.render(
-      <ClarityBlockNoteEditor
-        initialContent={initialContent}
-        blocksInputName={blocksInputName}
-        htmlInputName={htmlInputName}
-        form={form}
-      />
-    )
-    el._clarityEditorRoot = reactRoot
+    try {
+      const reactRoot = createRoot(el)
+      reactRoot.render(
+        <ClarityBlockNoteEditor
+          initialContent={initialContent}
+          blocksInputName={blocksInputName}
+          htmlInputName={htmlInputName}
+          form={form}
+        />
+      )
+      el._clarityEditorRoot = reactRoot
+    } catch (error) {
+      delete el.dataset.clarityEditorMounted
+      console.error("Clarity BlockNote mount failed", error)
+    }
   })
 }
 
@@ -98,6 +103,13 @@ function unmountClarityEditors(root = document) {
   })
 }
 
-document.addEventListener("turbo:load", () => mountClarityEditors())
-document.addEventListener("DOMContentLoaded", () => mountClarityEditors())
+// turbo:render covers 422 form re-renders (edit stays up but body is replaced);
+// turbo:load alone misses those, which left an empty #clarity-blocknote-root.
+function remountClarityEditors() {
+  mountClarityEditors()
+}
+
+document.addEventListener("turbo:load", remountClarityEditors)
+document.addEventListener("turbo:render", remountClarityEditors)
+document.addEventListener("DOMContentLoaded", remountClarityEditors)
 document.addEventListener("turbo:before-cache", () => unmountClarityEditors())

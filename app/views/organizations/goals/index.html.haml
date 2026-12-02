@@ -137,27 +137,32 @@
         %p.mb-0.small
           Showing goals visible to everyone at the company.
 
-/ Spotlight Section (always shown)
+/ Spotlight Section — body empty when None; footer always kept
 .row.justify-content-center.mb-4
   .col-lg-12
     .card.border-0.shadow-sm
-      .card-body
-        - if @goals_empty_filter_fallback.present?
-          = render 'organizations/goals/empty_filter_fallback', fallback: @goals_empty_filter_fallback
-        - else
-          - case @current_spotlight
-          - when 'goals_overview'
-            = render partial: 'organizations/goals/customize_view/spotlights/goals_overview'
-          - when 'confidence_overview'
-            = render partial: 'organizations/goals/customize_view/spotlights/confidence_overview'
-          - when 'top_priority'
-            = render partial: 'organizations/goals/customize_view/spotlights/top_priority'
-          - when 'recently_added'
-            = render partial: 'organizations/goals/customize_view/spotlights/recently_added'
-          - when 'overdue'
-            = render partial: 'organizations/goals/customize_view/spotlights/overdue'
+      - unless @current_spotlight == 'none' && @goals_empty_filter_fallback.blank?
+        .card-body
+          - if @goals_empty_filter_fallback.present?
+            = render 'organizations/goals/empty_filter_fallback', fallback: @goals_empty_filter_fallback
           - else
-            = render partial: 'organizations/goals/customize_view/spotlights/default'
+            - case @current_spotlight
+            - when 'goals_overview'
+              = render partial: 'organizations/goals/customize_view/spotlights/goals_overview'
+            - when 'confidence_overview'
+              = render partial: 'organizations/goals/customize_view/spotlights/confidence_overview'
+            - when 'track_status'
+              = render partial: 'organizations/goals/customize_view/spotlights/track_status'
+            - when 'top_priority'
+              = render partial: 'organizations/goals/customize_view/spotlights/top_priority'
+            - when 'recently_added'
+              = render partial: 'organizations/goals/customize_view/spotlights/recently_added'
+            - when 'overdue'
+              = render partial: 'organizations/goals/customize_view/spotlights/overdue'
+            - when 'none'
+              / empty band — footer only
+            - else
+              = render partial: 'organizations/goals/customize_view/spotlights/default'
       .card-footer.bg-light
         - footer_query = request.query_parameters
         - filter_pills = goal_index_filter_pills(@organization, footer_query)

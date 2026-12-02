@@ -130,19 +130,10 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       end
     end
     
-    # Set default spotlight
+    # Set default spotlight (blank only — honor explicit "none")
     spotlight_param = params[:spotlight]
-    if spotlight_param.blank? || spotlight_param == 'none'
-      spotlight_param = 'confidence_overview'
-    end
-    
-    # Calculate spotlight stats for goals_overview (before other filters)
-    if spotlight_param == 'goals_overview'
-      all_goals_for_filter = goals_for_spotlight_stats(show_deleted: show_deleted, show_completed: show_completed)
-      @spotlight_stats = helpers.calculate_goals_overview_stats(all_goals_for_filter)
-    end
+    spotlight_param = 'confidence_overview' if spotlight_param.blank?
 
-    
     # Apply filters
     @goals = apply_timeframe_filter(@goals, params[:timeframe])
     @goals = apply_goal_type_filter(@goals, params[:goal_type])
@@ -150,7 +141,16 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     @goals = apply_status_filter(@goals, selected_statuses)
     expanded_ids = Goals::IncludeAncestorGoals.expanded_ids(matching: @goals, candidates: pre_status_goals)
     @goals = pre_status_goals.where(id: expanded_ids)
-    @goals = apply_spotlight_filter(@goals, spotlight_param)
+    # Spotlights never narrow the list — only summarize (or link into filters explicitly).
+
+    # Spotlight stats from the same filtered set as the list below
+    if spotlight_param == 'goals_overview'
+      @spotlight_stats = helpers.calculate_goals_overview_stats(@goals)
+    elsif spotlight_param == 'track_status'
+      @track_status_spotlight = Goals::TrackStatusSpotlight.new(goals: @goals).call
+    elsif spotlight_param.in?(%w[top_priority recently_added overdue])
+      @filter_spotlight = helpers.goal_filter_spotlight_presentation(spotlight_param, @goals)
+    end
 
     # Apply sorting
     @goals = apply_sorting(@goals, params[:sort], params[:direction])
@@ -1328,69 +1328,6 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     @can_check_in_goals = hierarchy[:can_check_in_goals]
   end
 
-  def goals_for_spotlight_stats(show_deleted:, show_completed:)
-    relation =
-      if @customized_owner_view
-        Goals::StructuralOwnerKeysFilter.call(
-          relation: policy_scope(Goal),
-          keys: @owner_keys
-        )
-      elsif @everyone_in_company_filter || (@my_department_filter && @my_department_missing)
-        policy_scope(Goal).where(privacy_level: 'everyone_in_company')
-      elsif @created_by_me_filter
-        policy_scope(Goal).where(creator: current_company_teammate)
-      elsif @my_relevant_goals_filter
-        policy_scope(Goal).active.merge(my_relevant_goals_condition(current_company_teammate))
-      elsif @all_my_teams_filter
-        team_ids = Array(@viewer_teams_for_filter).map(&:id)
-        if team_ids.any?
-          policy_scope(Goal).where(owner_type: 'Team', owner_id: team_ids)
-        else
-          policy_scope(Goal.none)
-        end
-      elsif @my_department_filter && @department_for_filter.present?
-        Goals::RelatedToDepartmentQuery.call(
-          relation: policy_scope(Goal),
-          department: @department_for_filter
-        )
-      elsif @my_employees_filter || @my_employees_hierarchy_filter
-        Goals::EmployeeOwnedGoalsQuery.call(
-          relation: policy_scope(Goal),
-          owner_ids: @employee_goal_owner_ids,
-          viewer_person: current_person
-        )
-      elsif params[:owner_type] == 'Department' && params[:owner_id].present?
-        department = Department.find_by(id: params[:owner_id])
-        Goals::RelatedToDepartmentQuery.call(
-          relation: policy_scope(Goal),
-          department: department
-        )
-      else
-        policy_scope(Goal).where(owner_type: params[:owner_type], owner_id: params[:owner_id])
-      end
-
-    Goals::FilterQuery.new(relation).call(
-      show_deleted: show_deleted,
-      show_completed: show_completed
-    )
-  end
-
-  def apply_spotlight_filter(goals, spotlight)
-    return goals unless spotlight.present?
-    return goals if spotlight == 'none'
-    
-    case spotlight
-    when 'top_priority'
-      goals.where.not(became_top_priority: nil)
-    when 'recently_added'
-      goals.where('created_at >= ?', 7.days.ago)
-    when 'overdue'
-      goals.active.where('most_likely_target_date < ?', Date.today)
-    else
-      goals
-    end
-  end
-  
   def apply_sorting(goals, sort, direction)
     direction = direction == 'desc' ? :desc : :asc
     

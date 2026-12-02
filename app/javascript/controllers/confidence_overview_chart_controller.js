@@ -69,15 +69,22 @@ export default class extends Controller {
 
     const series = tails.map((tail) => ({
       type: "line",
+      name: tail.title,
       data: [
-        [tail.from, tail.lane],
-        [tail.to, tail.lane]
+        { x: tail.from, y: tail.lane, starting: tail.from, latest: tail.to, title: tail.title },
+        { x: tail.to, y: tail.lane, starting: tail.from, latest: tail.to, title: tail.title }
       ],
       color: tail.color,
       lineWidth: 2,
-      enableMouseTracking: false,
+      enableMouseTracking: true,
       marker: { enabled: false },
-      showInLegend: false
+      showInLegend: false,
+      tooltip: {
+        pointFormatter() {
+          const title = escapeHtml(this.title || this.series.name)
+          return `<b>${title}</b><br/>Started at ${this.starting}% → Latest ${this.latest}%`
+        }
+      }
     }))
 
     series.push({
@@ -88,6 +95,8 @@ export default class extends Controller {
         y: point.lane,
         name: point.title,
         goalId: point.goal_id,
+        starting: point.first_confidence,
+        latest: point.confidence,
         color: point.color,
         marker: {
           radius: 5,
@@ -100,7 +109,11 @@ export default class extends Controller {
       cursor: "pointer",
       tooltip: {
         pointFormatter() {
-          return `<b>${escapeHtml(this.name)}</b><br/>${this.x}%`
+          const title = escapeHtml(this.name)
+          if (this.starting != null && this.starting !== this.latest) {
+            return `<b>${title}</b><br/>Started at ${this.starting}% → Latest ${this.latest}%`
+          }
+          return `<b>${title}</b><br/>Latest ${this.latest}%`
         }
       },
       point: {
@@ -127,6 +140,10 @@ export default class extends Controller {
       credits: { enabled: false },
       accessibility: { enabled: false },
       legend: { enabled: false },
+      tooltip: {
+        shared: false,
+        useHTML: true
+      },
       xAxis: {
         min: 0,
         max: 100,

@@ -1,0 +1,20 @@
+- presentation = @filter_spotlight || {}
+- top_goals = presentation[:top_goals] || []
+
+.row.align-items-start
+  .col-md-8
+    .small.text-uppercase.text-muted.mb-2= presentation[:headline]
+    .row.text-center
+      - Array(presentation[:stats]).each do |label, value|
+        .col-4
+          .h3.mb-0= value
+          %small.text-muted= label
+  .col-md-4
+    - if top_goals.any?
+      .small.text-muted.mb-1 Top #{top_goals.size}
+      %ul.list-unstyled.mb-0
+        - top_goals.each do |goal|
+          %li.mb-1
+            = link_to goal.title, organization_goal_path(@organization, goal), class: "text-decoration-none"
+    - elsif presentation[:count].to_i.zero?
+      %p.text-muted.small.mb-0= presentation[:empty_message]

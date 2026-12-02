@@ -1,4 +1,5 @@
-/ 4x4 Matrix: Categories (rows) × Timeframes (columns)
+/ Categories (rows) × Timeframes (columns) — counts match the filtered list below
+- filters = request.query_parameters
 :css
   .goals-overview-table th:nth-child(1),
   .goals-overview-table td:nth-child(1) {
@@ -18,6 +19,7 @@
   .goals-overview-table td:nth-child(6) {
     width: 20%;
   }
+%p.small.text-muted.mb-2 Counts reflect the goals in your current filters.
 .table-responsive
   %table.table.table-borderless.table-hover.table-sm.text-center.goals-overview-table
     %thead
@@ -35,30 +37,36 @@
     %tbody
       %tr
         %td.fw-bold.text-end Visions
-        %td= @spotlight_stats[:visions_now]
+        %td= goals_overview_cell(@spotlight_stats[:visions_now], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "inspirational_objective", status: %w[active]))
         %td -
         %td -
-        %td= @spotlight_stats[:visions_not_started]
+        %td= goals_overview_cell(@spotlight_stats[:visions_not_started], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "inspirational_objective", status: %w[draft]))
         %td.fw-bold.text-start Visions
       %tr
         %td.fw-bold.text-end Objectives
-        %td= @spotlight_stats[:objectives_now]
-        %td= @spotlight_stats[:objectives_next]
-        %td= @spotlight_stats[:objectives_later]
-        %td= @spotlight_stats[:objectives_not_started]
+        %td= goals_overview_cell(@spotlight_stats[:objectives_now], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "inspirational_objective", timeframe: "now", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:objectives_next], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "inspirational_objective", timeframe: "next", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:objectives_later], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "inspirational_objective", timeframe: "later", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:objectives_not_started], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "inspirational_objective", status: %w[draft]))
         %td.fw-bold.text-start Objectives
       %tr
         %td.fw-bold.text-end Outcomes
-        %td= @spotlight_stats[:outcomes_now]
-        %td= @spotlight_stats[:outcomes_next]
-        %td= @spotlight_stats[:outcomes_later]
-        %td= @spotlight_stats[:outcomes_not_started]
+        %td= goals_overview_cell(@spotlight_stats[:outcomes_now], path: goals_overview_cell_path(@organization, filters: filters, goal_types: %w[qualitative_key_result quantitative_key_result], timeframe: "now", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:outcomes_next], path: goals_overview_cell_path(@organization, filters: filters, goal_types: %w[qualitative_key_result quantitative_key_result], timeframe: "next", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:outcomes_later], path: goals_overview_cell_path(@organization, filters: filters, goal_types: %w[qualitative_key_result quantitative_key_result], timeframe: "later", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:outcomes_not_started], path: goals_overview_cell_path(@organization, filters: filters, goal_types: %w[qualitative_key_result quantitative_key_result], status: %w[draft]))
         %td.fw-bold.text-start Outcomes
       %tr
+        %td.fw-bold.text-end Progressive
+        %td= goals_overview_cell(@spotlight_stats[:progressive_now], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "progressive_outcome", timeframe: "now", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:progressive_next], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "progressive_outcome", timeframe: "next", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:progressive_later], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "progressive_outcome", timeframe: "later", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:progressive_not_started], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "progressive_outcome", status: %w[draft]))
+        %td.fw-bold.text-start Progressive
+      %tr
         %td.fw-bold.text-end Stepping Stones / Activities
-        %td= @spotlight_stats[:stepping_stones_now]
-        %td= @spotlight_stats[:stepping_stones_next]
-        %td= @spotlight_stats[:stepping_stones_later]
-        %td= @spotlight_stats[:stepping_stones_not_started]
+        %td= goals_overview_cell(@spotlight_stats[:stepping_stones_now], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "stepping_stone_activity", timeframe: "now", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:stepping_stones_next], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "stepping_stone_activity", timeframe: "next", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:stepping_stones_later], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "stepping_stone_activity", timeframe: "later", status: %w[active]))
+        %td= goals_overview_cell(@spotlight_stats[:stepping_stones_not_started], path: goals_overview_cell_path(@organization, filters: filters, goal_types: "stepping_stone_activity", status: %w[draft]))
         %td.fw-bold.text-start Stepping Stones / Activities
-

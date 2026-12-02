@@ -1,0 +1,33 @@
+- stats = @track_status_spotlight
+:css
+  .track-status-unclear-popover .popover-body { white-space: pre-line; }
+
+- if stats.nil?
+  %p.text-muted.mb-0 Track status needs goals in the current filter.
+- else
+  .track-status-spotlight
+    .row.g-0.text-center.py-2
+      .col-4.px-2.border-end
+        .h3.text-success.mb-0= stats.on_track
+        %small.text-muted On-Track
+      .col-4.px-2.border-end
+        .h3.text-danger.mb-0= stats.off_track
+        %small.text-muted Off-Track
+      .col-4.px-2
+        - unclear_popover = "Stale: #{stats.stale}\nDraft: #{stats.draft}\nNever checked: #{stats.never_checked}"
+        %span{tabindex: 0, role: "button", "aria-label": "Unclear breakdown", data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_content: unclear_popover, bs_custom_class: "track-status-unclear-popover", bs_placement: "bottom" }}
+          .h3.text-secondary.mb-0= stats.unclear
+          %small.text-muted Unclear
+          %i.bi.bi-info-circle.ms-1.text-muted{style: "font-size: 0.75rem;"}
+
+    - if stats.completed_in_set
+      .row.g-0.text-center.border-top.pt-3.mt-2
+        .col-4.px-2.border-end
+          .fs-5.fw-semibold.text-success.mb-0= stats.hit
+          %small.text-muted Hit
+        .col-4.px-2.border-end
+          .fs-5.fw-semibold.text-warning.mb-0= stats.hit_late
+          %small.text-muted Hit (Late)
+        .col-4.px-2
+          .fs-5.fw-semibold.text-danger.mb-0= stats.missed
+          %small.text-muted Missed

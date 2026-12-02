@@ -76,6 +76,9 @@
             .form-check
               = check_box_tag 'goal_type[]', 'stepping_stone_activity', @current_filters[:goal_type]&.include?('stepping_stone_activity'), class: 'form-check-input', id: 'goal_type_stepping'
               = label_tag 'goal_type_stepping', 'Stepping Stone Activity', class: 'form-check-label'
+            .form-check
+              = check_box_tag 'goal_type[]', 'progressive_outcome', @current_filters[:goal_type]&.include?('progressive_outcome'), class: 'form-check-input', id: 'goal_type_progressive'
+              = label_tag 'goal_type_progressive', 'Progressive Outcome', class: 'form-check-label'
           
           .mb-3
             %label.form-label Status
@@ -233,6 +236,9 @@
           .form-check
             = radio_button_tag 'spotlight', 'confidence_overview', (@current_spotlight.blank? || @current_spotlight == 'confidence_overview'), class: 'form-check-input', id: 'spotlight_confidence_overview'
             = label_tag 'spotlight_confidence_overview', 'Confidence overview', class: 'form-check-label'
+          .form-check
+            = radio_button_tag 'spotlight', 'track_status', @current_spotlight == 'track_status', class: 'form-check-input', id: 'spotlight_track_status'
+            = label_tag 'spotlight_track_status', 'On / Off / Unclear', class: 'form-check-label'
           .form-check
             = radio_button_tag 'spotlight', 'none', @current_spotlight == 'none', class: 'form-check-input', id: 'spotlight_none'
             = label_tag 'spotlight_none', 'No Spotlight', class: 'form-check-label'

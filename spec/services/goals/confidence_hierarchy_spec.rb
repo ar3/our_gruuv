@@ -54,8 +54,8 @@ RSpec.describe Goals::ConfidenceHierarchy do
     let(:service) { described_class.new(goals: goals, as_of: as_of) }
     let(:agg) { service.aggregates }
 
-    it "counts goals below roots that carry a check" do
-      expect(agg.goal_count_below_roots).to eq(goals.size - 1)
+    it "counts checked goals across the full filtered set (including roots)" do
+      expect(agg.goal_count).to eq(goals.size)
       expect(agg.checked_count).to eq(11)
     end
 
@@ -64,7 +64,7 @@ RSpec.describe Goals::ConfidenceHierarchy do
       expect(agg.least_confident_tie_count).to eq(7)
     end
 
-    it "averages checked goals below roots" do
+    it "averages all checked goals in the set" do
       # 7×50 + 2×80 + 60 + 70 = 350+160+60+70 = 640; 640/11 ≈ 58.18
       expect(agg.average_confidence).to be_within(0.1).of(640.0 / 11)
     end
@@ -148,10 +148,26 @@ RSpec.describe Goals::ConfidenceHierarchy do
     let!(:child) { make_goal(title: "Draft child", parent: root) }
     let(:agg) { described_class.new(goals: [root, child], as_of: as_of).aggregates }
 
-    it "is empty when no checks exist below roots" do
+    it "is empty when no checks exist in the filtered set" do
       expect(agg.empty).to be true
       expect(agg.checked_count).to eq(0)
-      expect(agg.goal_count_below_roots).to eq(1)
+      expect(agg.goal_count).to eq(2)
+    end
+  end
+
+  describe "root checks count as evidence" do
+    let!(:root) { make_goal(title: "Stale root") }
+    let!(:draft) { make_goal(title: "Draft sibling") }
+
+    before { check!(root, percentage: 40, weeks_ago: 4) }
+
+    let(:agg) { described_class.new(goals: [root, draft], as_of: as_of).aggregates }
+
+    it "is not empty when only a root carries a check" do
+      expect(agg.empty).to be false
+      expect(agg.checked_count).to eq(1)
+      expect(agg.least_confident).to eq(40)
+      expect(agg.age_buckets[:stale]).to eq(1)
     end
   end
 end

@@ -658,12 +658,16 @@ module GoalsHelper
       outcomes_next: 0,
       outcomes_later: 0,
       outcomes_not_started: 0,
+      progressive_now: 0,
+      progressive_next: 0,
+      progressive_later: 0,
+      progressive_not_started: 0,
       stepping_stones_now: 0,
       stepping_stones_next: 0,
       stepping_stones_later: 0,
       stepping_stones_not_started: 0
     }
-    
+
     goals.each do |goal|
       # Visions: inspirational_objective with no due date
       if goal.goal_type == 'inspirational_objective' && goal.most_likely_target_date.nil?
@@ -674,53 +678,117 @@ module GoalsHelper
         end
       # Objectives: inspirational_objective with due date
       elsif goal.goal_type == 'inspirational_objective' && goal.most_likely_target_date.present?
-        if goal.started_at.nil?
-          stats[:objectives_not_started] += 1
-        else
-          timeframe = goal.timeframe
-          case timeframe
-          when :now
-            stats[:objectives_now] += 1
-          when :next
-            stats[:objectives_next] += 1
-          when :later
-            stats[:objectives_later] += 1
-          end
-        end
+        bump_overview_timeframe_stats!(stats, goal, prefix: :objectives)
       # Outcomes: qualitative or quantitative key results
-      elsif goal.goal_type.in?(['qualitative_key_result', 'quantitative_key_result'])
-        if goal.most_likely_target_date.nil? || goal.started_at.nil?
-          stats[:outcomes_not_started] += 1
-        else
-          timeframe = goal.timeframe
-          case timeframe
-          when :now
-            stats[:outcomes_now] += 1
-          when :next
-            stats[:outcomes_next] += 1
-          when :later
-            stats[:outcomes_later] += 1
-          end
-        end
+      elsif goal.goal_type.in?(%w[qualitative_key_result quantitative_key_result])
+        bump_overview_timeframe_stats!(stats, goal, prefix: :outcomes)
+      # Progressive outcomes
+      elsif goal.goal_type == 'progressive_outcome'
+        bump_overview_timeframe_stats!(stats, goal, prefix: :progressive)
       # Stepping Stones: stepping_stone_activity
       elsif goal.goal_type == 'stepping_stone_activity'
-        if goal.started_at.nil? || goal.most_likely_target_date.nil?
-          stats[:stepping_stones_not_started] += 1
-        else
-          timeframe = goal.timeframe
-          case timeframe
-          when :now
-            stats[:stepping_stones_now] += 1
-          when :next
-            stats[:stepping_stones_next] += 1
-          when :later
-            stats[:stepping_stones_later] += 1
-          end
-        end
+        bump_overview_timeframe_stats!(stats, goal, prefix: :stepping_stones)
       end
     end
-    
+
     stats
+  end
+
+  def bump_overview_timeframe_stats!(stats, goal, prefix:)
+    if goal.started_at.nil? || goal.most_likely_target_date.nil?
+      stats[:"#{prefix}_not_started"] += 1
+      return
+    end
+
+    case goal.timeframe
+    when :now then stats[:"#{prefix}_now"] += 1
+    when :next then stats[:"#{prefix}_next"] += 1
+    when :later then stats[:"#{prefix}_later"] += 1
+    end
+  end
+
+  def goals_overview_cell_path(organization, filters:, goal_types:, timeframe: nil, status: nil)
+    overrides = {
+      spotlight: "goals_overview",
+      goal_type: Array(goal_types)
+    }
+    overrides[:timeframe] = timeframe if timeframe.present?
+    overrides[:status] = Array(status) if status.present?
+    goal_index_path_with_footer_params(organization, filters: filters, **overrides)
+  end
+
+  def goals_overview_cell(count, path:)
+    return content_tag(:span, "—", class: "text-muted") if count.nil?
+    return content_tag(:span, count) if count.to_i.zero? || path.blank?
+
+    link_to(count, path, class: "text-decoration-none fw-semibold")
+  end
+
+  # Presentation for Top priority / Recently added / Overdue spotlights.
+  # Summarizes a subset of the current filtered list — never narrows @goals.
+  def goal_filter_spotlight_presentation(spotlight, goals)
+    list = goals.respond_to?(:to_a) ? goals.to_a : Array(goals)
+    case spotlight.to_s
+    when "top_priority"
+      subset = list.select { |g| g.became_top_priority.present? }
+      top = subset.sort_by { |g| g.became_top_priority || Time.at(0) }.reverse.first(2)
+      {
+        headline: "Top priority",
+        count: subset.size,
+        stats: [
+          ["Flagged", subset.size],
+          ["Active", subset.count { |g| goal_active?(g) }],
+          ["Draft", subset.count { |g| g.started_at.nil? }]
+        ],
+        top_goals: top,
+        empty_message: "No top-priority goals in this filter."
+      }
+    when "recently_added"
+      subset = list.select { |g| g.created_at.present? && g.created_at >= 7.days.ago }
+      top = subset.sort_by { |g| g.created_at || Time.at(0) }.reverse.first(2)
+      {
+        headline: "Recently added",
+        count: subset.size,
+        stats: [
+          ["Last 7 days", subset.size],
+          ["Active", subset.count { |g| goal_active?(g) }],
+          ["Draft", subset.count { |g| g.started_at.nil? }]
+        ],
+        top_goals: top,
+        empty_message: "No goals added in the last 7 days."
+      }
+    when "overdue"
+      subset = list.select do |g|
+        goal_active?(g) && g.most_likely_target_date.present? && g.most_likely_target_date < Date.today
+      end
+      top = subset.sort_by { |g| g.most_likely_target_date || Date.today }.first(2)
+      days_late = subset.filter_map do |g|
+        next unless g.most_likely_target_date
+
+        (Date.today - g.most_likely_target_date).to_i
+      end
+      avg_days = days_late.any? ? (days_late.sum.to_f / days_late.size).round : nil
+      worst = days_late.max
+      {
+        headline: "Overdue",
+        count: subset.size,
+        stats: [
+          ["Past due", subset.size],
+          ["Avg days late", avg_days || "—"],
+          ["Worst", worst ? "#{worst}d" : "—"]
+        ],
+        top_goals: top,
+        empty_message: "No overdue active goals in this filter."
+      }
+    else
+      {
+        headline: spotlight.to_s.humanize,
+        count: list.size,
+        stats: [["Goals", list.size]],
+        top_goals: list.first(2),
+        empty_message: "No goals found."
+      }
+    end
   end
   
   def goal_owner_display_name(goal)
@@ -1454,6 +1522,7 @@ module GoalsHelper
   GOAL_INDEX_SPOTLIGHT_OPTIONS = [
     ["Goals overview", "goals_overview"],
     ["Confidence overview", "confidence_overview"],
+    ["On / Off / Unclear", "track_status"],
     ["Top priority", "top_priority"],
     ["Recently added", "recently_added"],
     ["Overdue", "overdue"],
@@ -1676,6 +1745,7 @@ module GoalsHelper
           goal_id: dot[:goal_id],
           title: dot[:title],
           confidence: dot[:confidence],
+          first_confidence: dot[:first_confidence],
           lane: dot[:lane],
           color: confidence_age_color(dot[:age_bucket])
         }
@@ -1684,6 +1754,7 @@ module GoalsHelper
         next if dot[:first_confidence].nil? || dot[:delta].nil? || dot[:delta].zero?
 
         {
+          title: dot[:title],
           from: dot[:first_confidence],
           to: dot[:confidence],
           lane: dot[:lane],

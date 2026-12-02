@@ -6,9 +6,9 @@
   %p.text-muted.mb-0 Confidence overview needs goals in the current filter.
 - elsif aggregates.empty
   .confidence-overview-empty
-    .fw-semibold No evidence yet · 0 / #{aggregates.goal_count_below_roots}
+    .fw-semibold No evidence yet · 0 / #{aggregates.goal_count}
     %p.text-muted.mb-0.mt-1
-      Not one goal in this spotlight carries a confidence check, so there is nothing to average and nothing to compare.
+      None of these goals carry a confidence check yet, so there is nothing to average and nothing to compare.
 - else
   .confidence-overview
     .small.text-uppercase.text-muted.mb-2

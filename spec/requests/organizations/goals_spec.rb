@@ -1726,8 +1726,7 @@ RSpec.describe 'Organizations::Goals', type: :request do
       get organization_goals_path(organization, owner_type: 'CompanyTeammate', owner_id: teammate.id, prompt_id: prompt.id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('Goals for:')
-      expect(response.body).to include(template.title)
+      expect(response.body).to include("Prompt: #{template.title}")
     end
   end
 
@@ -2308,6 +2307,89 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(created_goal.owner_id).to eq(organization.id)
       expect(created_goal.owner_type).to eq('Organization')
       expect(created_goal.privacy_level).to eq('everyone_in_company')
+    end
+  end
+
+  describe 'GET /organizations/:organization_id/goals spotlight package' do
+    it 'honors none with empty spotlight body and keeps the footer' do
+      create(:goal, creator: teammate, owner: teammate, title: 'None Spotlight Goal',
+                    started_at: 1.week.ago, privacy_level: 'everyone_in_company')
+
+      get organization_goals_path(organization, owner_id: 'everyone_in_company', spotlight: 'none')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Spotlight:')
+      expect(response.body).to include('None')
+      expect(response.body).to include('Filters:')
+      expect(response.body).not_to include('Least confident')
+      expect(response.body).not_to include('On-Track')
+      expect(response.body).not_to include('goals found!')
+    end
+
+    it 'renders On / Off / Unclear track status spotlight' do
+      create(:goal, creator: teammate, owner: teammate, title: 'Track Spotlight Goal',
+                    started_at: 1.week.ago, privacy_level: 'everyone_in_company')
+
+      get customize_view_organization_goals_path(organization)
+      expect(response.body).to include('On / Off / Unclear')
+
+      get organization_goals_path(organization, owner_id: 'everyone_in_company', spotlight: 'track_status')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('On-Track')
+      expect(response.body).to include('Off-Track')
+      expect(response.body).to include('Unclear')
+      expect(response.body).to include('Never checked')
+    end
+
+    it 'specializes overdue spotlight without narrowing the goal list' do
+      overdue = create(
+        :goal,
+        creator: teammate,
+        owner: teammate,
+        title: 'Overdue Spotlight Goal',
+        started_at: 2.months.ago,
+        most_likely_target_date: Date.today - 5.days,
+        privacy_level: 'everyone_in_company'
+      )
+      create(
+        :goal,
+        creator: teammate,
+        owner: teammate,
+        title: 'On Time Sibling Goal',
+        started_at: 1.week.ago,
+        most_likely_target_date: Date.today + 1.month,
+        privacy_level: 'everyone_in_company'
+      )
+
+      get organization_goals_path(organization, owner_id: 'everyone_in_company', spotlight: 'overdue')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Overdue')
+      expect(response.body).to include('Past due')
+      expect(response.body).to include('Overdue Spotlight Goal')
+      expect(response.body).to include(organization_goal_path(organization, overdue))
+      expect(response.body).to include('On Time Sibling Goal')
+      expect(response.body).not_to include('goals found!')
+    end
+
+    it 'includes progressive outcomes in goals overview' do
+      create(
+        :goal,
+        creator: teammate,
+        owner: teammate,
+        title: 'Progressive Overview Goal',
+        goal_type: 'progressive_outcome',
+        started_at: 1.week.ago,
+        most_likely_target_date: Date.today + 1.month,
+        privacy_level: 'everyone_in_company'
+      )
+
+      get organization_goals_path(organization, owner_id: 'everyone_in_company', spotlight: 'goals_overview')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Progressive')
+      expect(response.body).to include('Counts reflect the goals in your current filters')
     end
   end
 

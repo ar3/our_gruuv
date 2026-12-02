@@ -9,7 +9,7 @@ module Goals
 
     Aggregates = Data.define(
       :checked_count,
-      :goal_count_below_roots,
+      :goal_count,
       :least_confident,
       :least_confident_tie_count,
       :average_confidence,
@@ -49,10 +49,8 @@ module Goals
     end
 
     def aggregates
-      roots = root_goals
-      root_id_set = roots.map(&:id).to_set
-      below = @goals.reject { |g| root_id_set.include?(g.id) }
-      checked = below.select { |g| own(g) }
+      # Include roots: evidence is any check in the filtered set (flat or hierarchical).
+      checked = @goals.select { |g| own(g) }
 
       least = checked.map { |g| own(g) }.min
       least_tie = least.nil? ? 0 : checked.count { |g| own(g) == least }
@@ -70,12 +68,11 @@ module Goals
       end
 
       agreement_counts = Hash.new(0)
-      nodes_for_agreement = roots + below
-      nodes_for_agreement.each { |g| agreement_counts[agreement(g).state] += 1 }
+      @goals.each { |g| agreement_counts[agreement(g).state] += 1 }
 
       Aggregates.new(
         checked_count: checked.size,
-        goal_count_below_roots: below.size,
+        goal_count: @goals.size,
         least_confident: least,
         least_confident_tie_count: least_tie,
         average_confidence: avg,
