@@ -117,6 +117,12 @@ module HealthDashboardsHelper
     end
 
     actions << {
+      label: "Check-ins performance",
+      path: organization_check_ins_performance_path(organization, manager_id: manager_id),
+      icon: "bi-bar-chart-line",
+      title: "Teammate rating mix for bonus / attainment prep"
+    }
+    actions << {
       label: "Download check-ins (CSV)",
       path: organization_check_ins_health_export_path(organization, manager_id: manager_id),
       icon: "bi-download"

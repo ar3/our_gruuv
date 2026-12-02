@@ -1,0 +1,35 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Pull per-teammate check-in attainment inputs (Values, Assignments, Position) so leaders can prepare individual performance bonus math outside OurGruuv.
+
+  %h3.fw-semibold.mb-2 Context
+  = render "shared/maap/definition"
+  %p.mb-3
+    Ratings use the latest
+    %strong official finalized
+    check-in only. Overdue means Required Clarity
+    %strong Needs Attention
+    (same thresholds as Check-ins Health). Overdue rating percentages are
+    %em (overdue and that rating) ÷ all required items
+    of that type.
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %ul.mb-3
+    %li
+      %strong Values
+      — aspiration check-in mix (Exceeding / Meeting / Working to Meet), overdue mix, and never-checked-in count.
+    %li
+      %strong Assignment Energy / Count
+      — energy-weighted and headcount mixes for the same ratings, plus missing required assignments.
+    %li
+      %strong Position
+      — official position rating label (Developing / Accomplished / Exceptional, etc.), overdue flag, and last official check-in date.
+    %li
+      This page does
+      %strong not
+      calculate dollars or bonus points — export the CSV and finish math in your bonus sheet.
+  %p.mb-0
+    Same Who to show filter and access as Check-ins Health. Use
+    %strong Other actions → Download performance CSV
+    for the full filtered set.

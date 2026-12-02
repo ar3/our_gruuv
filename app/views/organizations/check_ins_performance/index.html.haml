@@ -1,0 +1,155 @@
+- content_for :title, "Check-ins Performance"
+- page_help_id = "checkInsPerformancePageHelp"
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Teammate rating mix for bonus prep. Click for details."
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :check_ins,
+           current_lens: :health,
+           trailing: object_lens_trailing
+
+.mb-4
+  = content_for :go_back_link
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/check_ins_performance/page_help"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Check-ins Health Dashboard", url: organization_check_ins_health_path(@organization, manager_id: @current_manager_filter) }, { label: "Check-ins Performance", url: nil }])
+
+.row.justify-content-center.mb-3
+  .col-lg-12
+    %h2.h4.mb-1 Check-ins Performance
+    %p.text-muted.mb-0
+      Latest official ratings and overdue (Needs Attention) mixes for individual performance prep. Not a payout calculator.
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-body
+        = form_with url: organization_check_ins_performance_path(@organization), method: :get, local: true, id: "check-ins-performance-filter-form" do |f|
+          .row.align-items-end
+            .col-md-10
+              %label.form-label.fw-bold.fs-5.mb-2 Who to show
+              = select_tag :manager_id, options_for_select(@available_manager_filter_options, @current_manager_filter), class: "form-select form-select-lg", id: "check-ins-performance-manager-select", required: true
+              %small.form-text.text-muted Same scopes as Check-ins Health
+            .col-md-2
+              = f.submit "Go", class: "btn btn-primary btn-lg w-100"
+          - if params[:page].present?
+            = hidden_field_tag :page, params[:page]
+
+.row.justify-content-center.mb-3
+  .col-lg-12
+    = render "organizations/health/dashboard_toolbar",
+      organization: @organization,
+      current: :check_ins_health,
+      manager_id: @current_manager_filter,
+      other_actions: check_ins_performance_other_actions(@organization, manager_id: @current_manager_filter)
+
+.row.justify-content-center.mb-2
+  .col-lg-12
+    .d-flex.justify-content-between.align-items-center
+      %small.text-muted= raw pagy_info(@pagy)
+
+.row.justify-content-center
+  .col-lg-12
+    - if @rows.any?
+      .table-responsive
+        %table.table.table-sm.table-hover.align-middle.check-ins-performance-table
+          %thead
+            %tr
+              %th{rowspan: 2} Employee
+              %th.text-center.border-start{colspan: 7} Values
+              %th.text-center.border-start{colspan: 8} Assignment Energy
+              %th.text-center.border-start{colspan: 8} Assignment Count
+              %th.text-center.border-start{colspan: 4} Position
+            %tr
+              %th.text-end.border-start Exc
+              %th.text-end Meet
+              %th.text-end WTM
+              %th.text-end OD Exc
+              %th.text-end OD Meet
+              %th.text-end OD WTM
+              %th.text-end Never
+              %th.text-end.border-start Total
+              %th.text-end Exc
+              %th.text-end Meet
+              %th.text-end WTM
+              %th.text-end OD Exc
+              %th.text-end OD Meet
+              %th.text-end OD WTM
+              %th.text-end Never %
+              %th.text-end.border-start Total
+              %th.text-end Exc
+              %th.text-end Meet
+              %th.text-end WTM
+              %th.text-end OD Exc
+              %th.text-end OD Meet
+              %th.text-end OD WTM
+              %th.text-end Missing req / Never
+              %th.border-start Rating
+              %th Overdue?
+              %th Last check-in
+              %th Never?
+          %tbody
+            - @rows.each do |row|
+              - teammate = row[:teammate]
+              - person = row[:person]
+              - values = row[:values]
+              - energy = row[:assignment_energy]
+              - count = row[:assignment_count]
+              - position = row[:position]
+              %tr
+                %td
+                  = link_to person.display_name, organization_company_teammate_check_ins_path(@organization, teammate), class: "text-decoration-none fw-bold"
+                  - if row[:manager_teammate]
+                    %br
+                    %small.text-muted= row[:manager_teammate].person&.display_name
+                  - if row[:pending_health]
+                    %br
+                    %small.text-warning Pending Gruuv Health
+                %td.text-end.border-start= check_ins_performance_pct(values[:pct]["exceeding"])
+                %td.text-end= check_ins_performance_pct(values[:pct]["meeting"])
+                %td.text-end= check_ins_performance_pct(values[:pct]["working_to_meet"])
+                %td.text-end= check_ins_performance_pct(values[:overdue_pct]["exceeding"])
+                %td.text-end= check_ins_performance_pct(values[:overdue_pct]["meeting"])
+                %td.text-end= check_ins_performance_pct(values[:overdue_pct]["working_to_meet"])
+                %td.text-end= values[:never_checked_in_count]
+                %td.text-end.border-start= row[:assignment_energy_total]
+                %td.text-end= check_ins_performance_pct(energy[:pct]["exceeding"])
+                %td.text-end= check_ins_performance_pct(energy[:pct]["meeting"])
+                %td.text-end= check_ins_performance_pct(energy[:pct]["working_to_meet"])
+                %td.text-end= check_ins_performance_pct(energy[:overdue_pct]["exceeding"])
+                %td.text-end= check_ins_performance_pct(energy[:overdue_pct]["meeting"])
+                %td.text-end= check_ins_performance_pct(energy[:overdue_pct]["working_to_meet"])
+                %td.text-end= check_ins_performance_pct(energy[:never_checked_in_energy_pct])
+                %td.text-end.border-start= row[:assignment_count_total]
+                %td.text-end= check_ins_performance_pct(count[:pct]["exceeding"])
+                %td.text-end= check_ins_performance_pct(count[:pct]["meeting"])
+                %td.text-end= check_ins_performance_pct(count[:pct]["working_to_meet"])
+                %td.text-end= check_ins_performance_pct(count[:overdue_pct]["exceeding"])
+                %td.text-end= check_ins_performance_pct(count[:overdue_pct]["meeting"])
+                %td.text-end= check_ins_performance_pct(count[:overdue_pct]["working_to_meet"])
+                %td.text-end
+                  = row[:missing_required_assignments_count]
+                  \/
+                  = count[:never_checked_in_count]
+                %td.border-start= position[:rating_label].presence || content_tag(:span, "—", class: "text-muted")
+                %td= position[:overdue] ? "Yes" : "No"
+                %td= position[:last_checked_in_on]&.strftime("%Y-%m-%d") || content_tag(:span, "—", class: "text-muted")
+                %td= position[:never_checked_in] ? "Yes" : "No"
+          %caption.small.text-muted.mt-2
+            Exc / Meet / WTM = Exceeding / Meeting / Working to Meet. OD = (overdue ∧ rating) ÷ all required items. Never = no official finalized rating.
+      .d-flex.justify-content-center.mt-4
+        - if @pagy.pages > 1
+          = raw pagy_nav(@pagy)
+    - else
+      .alert.alert-info
+        %h6.mb-2
+          %i.bi.bi-info-circle.me-2
+          No one in this view
+        %p.mb-0 Change the filter above or there are no active employees in the selected scope.

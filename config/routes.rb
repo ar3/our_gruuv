@@ -283,6 +283,8 @@ Rails.application.routes.draw do
     get :check_ins_health_export, to: 'organizations/check_ins_health#export'
     get :check_ins_health_employee_summary_export, to: 'organizations/check_ins_health#export_employee_summary'
     post :check_ins_health_refresh_all, to: 'organizations/check_ins_health#refresh_all', as: :check_ins_health_refresh_all
+    get :check_ins_performance, to: "organizations/check_ins_performance#index"
+    get :check_ins_performance_export, to: "organizations/check_ins_performance#export"
     resource :goal_impact_scanner,
              only: [:show],
              controller: "organizations/goal_impact_scanner"
