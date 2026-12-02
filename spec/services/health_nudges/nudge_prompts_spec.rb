@@ -11,6 +11,8 @@ RSpec.describe HealthNudges::NudgePrompts do
     expect(overall).to include("OGOs Given")
     expect(observations).to include("OGOs Given")
     expect(overall).to include("Clarity Check-ins outrank")
+    expect(overall).to include("One signal only per person")
+    expect(overall).not_to include("top 2")
     expect(observations).not_to include("Clarity Check-ins outrank")
     expect(goals).to include("Goal Confidence")
     expect(goals).not_to include("OGOs Given")

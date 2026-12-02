@@ -87,4 +87,45 @@ RSpec.describe HealthNudges::SuggestedBody do
     expect(body).not_to include("Goal Confidence")
     expect(body).not_to include("Also:")
   end
+
+  it "mentions only the single top non-Clarity signal when Clarity is absent" do
+    message = HealthNudges::Message.new(
+      health_object: "protect_flow",
+      organization: company,
+      manager_teammate: manager,
+      spotlight_stats: {
+        total_employees: 1,
+        healthy_count: 0,
+        needs_attention_count: 1,
+        current_steady_signals: 3,
+        improved_signal_count: 0,
+        total_signal_count: 5
+      }
+    )
+    people = [
+      {
+        name: "Alex",
+        worst_status: EngagementHealth::NEEDS_ATTENTION,
+        attention_items: [
+          {
+            short_title: "Goal Confidence",
+            status: EngagementHealth::NEEDS_ATTENTION,
+            status_label: "Needs Attention",
+            category: EngagementHealth::CATEGORY_GOAL_CONFIDENCE
+          },
+          {
+            short_title: "OGOs Given",
+            status: EngagementHealth::WARNING,
+            status_label: "Warning",
+            category: EngagementHealth::CATEGORY_OGO_GIVEN
+          }
+        ]
+      }
+    ]
+
+    body = described_class.call(message: message, people: people)
+    expect(body).to include("Alex: focus on Goal Confidence (Needs Attention).")
+    expect(body).not_to include("OGOs Given")
+    expect(body).not_to include("Also:")
+  end
 end

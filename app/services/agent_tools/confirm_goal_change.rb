@@ -45,6 +45,8 @@ module AgentTools
       add_ids = Array(payload["add_parent_ids"]).map(&:to_i)
       remove_ids = Array(payload["remove_parent_ids"]).map(&:to_i)
 
+      GoalMutations.validate_progressive_outcome_update!(goal, attrs)
+
       PaperTrail.request.whodunnit = context.company_teammate&.id&.to_s
 
       ActiveRecord::Base.transaction do

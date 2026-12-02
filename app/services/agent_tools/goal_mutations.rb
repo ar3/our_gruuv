@@ -3,7 +3,46 @@
 module AgentTools
   # Shared helpers for MCP / AgentTools goal create, start, update, and confidence.
   module GoalMutations
+    PROGRESSIVE_FIELD_KEYS = %i[
+      outcome_baseline
+      outcome_commit
+      outcome_stretch
+      outcome_transform
+      outcome_unit
+      progressive_current_aim
+    ].freeze
+
     module_function
+
+    def progressive_fields_in?(attrs)
+      keys = attrs.to_h.transform_keys(&:to_sym)
+      PROGRESSIVE_FIELD_KEYS.any? { |key| keys.key?(key) }
+    end
+
+    def progressive_outcome_mutation?(attrs)
+      keys = attrs.to_h.transform_keys(&:to_sym)
+      progressive_fields_in?(keys) || keys[:goal_type].to_s == "progressive_outcome"
+    end
+
+    # Structured Progressive Outcome edits (and converting type to progressive_outcome)
+    # are draft-only: started goals have live confidence / aim semantics.
+    def validate_progressive_outcome_update!(goal, attrs)
+      keys = attrs.to_h.transform_keys(&:to_sym)
+      return unless progressive_outcome_mutation?(keys)
+
+      if goal.started_at.present?
+        raise ArgumentError,
+              "Progressive Outcome fields can only be updated while the goal is a draft"
+      end
+
+      return unless progressive_fields_in?(keys)
+
+      resulting_type = keys[:goal_type].presence || goal.goal_type
+      return if resulting_type.to_s == "progressive_outcome"
+
+      raise ArgumentError,
+            "outcome fields require goal_type progressive_outcome (set goal_type or convert the draft first)"
+    end
 
     def company_for(context)
       org = context.organization

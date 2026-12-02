@@ -388,7 +388,8 @@ module AgentTools
           description: { type: "string" },
           goal_type: {
             type: "string",
-            enum: %w[inspirational_objective qualitative_key_result quantitative_key_result stepping_stone_activity]
+            enum: %w[inspirational_objective qualitative_key_result quantitative_key_result progressive_outcome stepping_stone_activity],
+            description: "progressive_outcome conversion is draft-only"
           },
           privacy_level: { type: "string" },
           most_likely_target_date: { type: "string" },
@@ -410,6 +411,31 @@ module AgentTools
             type: "array",
             items: { type: "string" },
             description: "Parent goal paths to unlink"
+          },
+          outcome_baseline: {
+            type: "string",
+            description: "Draft-only Progressive Outcome baseline number"
+          },
+          outcome_commit: {
+            type: "string",
+            description: "Draft-only Progressive Outcome Commit target"
+          },
+          outcome_stretch: {
+            type: "string",
+            description: "Draft-only Progressive Outcome Stretch target"
+          },
+          outcome_transform: {
+            type: "string",
+            description: "Draft-only Progressive Outcome Transform target"
+          },
+          outcome_unit: {
+            type: "string",
+            description: "Draft-only Progressive Outcome unit (e.g. %, pp)"
+          },
+          progressive_current_aim: {
+            type: "string",
+            enum: %w[commit stretch transform],
+            description: "Draft-only current Progressive Outcome aim"
           }
         },
         required: ["goal_path"],
@@ -539,7 +565,7 @@ module AgentTools
       "create_draft_observation" => "Create a draft OGO only (never publishes). Use observee_path from other tools.",
       "create_draft_goal" => "Create a draft goal (not started). Owner required via owner_path. Optional parent_goal_paths (0..n). For OG3 Progressive Outcome (goal_type progressive_outcome), put C/S/T in the title (e.g. from 50% to [60|70|80]%) and optionally progressive_create_mode=expand_now. Call start_goal to activate. Prefer paths over ids.",
       "start_goal" => "Start a draft goal (sets started_at). Optional confidence_percentage sets current-week check-in while starting.",
-      "propose_goal_update" => "Preview a goal field and/or parent-link update. Does not persist. Apply with confirm_goal_change(change_token).",
+      "propose_goal_update" => "Preview a goal field and/or parent-link update. Does not persist. Apply with confirm_goal_change(change_token). Progressive Outcome structured fields (outcome_*, progressive_current_aim) and converting to progressive_outcome are draft-only; sets the manual outcome-field lock.",
       "confirm_goal_change" => "Apply a pending goal mutation from propose_goal_update, advance_progressive_aim, or set_current_week_goal_confidence (MCP). Requires change_token from the preview response.",
       "advance_progressive_aim" => "Hit the current OG3 Progressive Outcome aim and create the next linked aim (Commit→Stretch→Transform). On MCP: preview + change_token; confirm_goal_change applies.",
       "set_current_week_goal_confidence" => "Set goal confidence for the current Monday week only. On MCP: returns change_token preview — call confirm_goal_change to apply. 0% or 100% completes the goal; Learnings optional.",

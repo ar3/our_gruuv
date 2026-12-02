@@ -357,6 +357,8 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('casey@example.com')
       expect(response.body).to include('Team Goals')
       expect(response.body).to include('Ship the platform rock')
+      expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include("confidence-goal-#{team_goal.id}")
       expect(response.body).to include(organization_goal_path(organization, team_goal))
       expect(response.body).to include(organization_goals_path(organization, owner_id: "Team_#{team.id}"))
       expect(response.body).to include(new_organization_goal_path(organization, owner_id: "Team_#{team.id}"))
@@ -381,6 +383,36 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(maap_idx).to be < asana_idx
       expect(asana_idx).to be < huddle_channel_idx
       expect(huddle_channel_idx).to be < kudos_idx
+    end
+
+    it 'nests linked team goals in the confidence hierarchy' do
+      parent = create(
+        :goal,
+        creator: teammate,
+        owner: team,
+        title: 'Team parent outcome',
+        started_at: 1.week.ago,
+        privacy_level: 'everyone_in_company'
+      )
+      child = create(
+        :goal,
+        creator: teammate,
+        owner: team,
+        title: 'Team child stone',
+        started_at: 1.week.ago,
+        privacy_level: 'everyone_in_company'
+      )
+      create(:goal_link, parent: parent, child: child)
+
+      get organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include('confidence-hierarchy#toggleChildren')
+      expect(response.body).to include("confidence-goal-#{parent.id}")
+      expect(response.body).to include("confidence-goal-#{child.id}")
+      expect(response.body).to include("confidence-children-#{parent.id}")
+      expect(response.body.index("confidence-goal-#{parent.id}")).to be < response.body.index("confidence-goal-#{child.id}")
     end
   end
 

@@ -3,6 +3,9 @@
 module AgentTools
   # Validates and previews a goal field / parent-link update. Does not persist.
   # Apply with confirm_goal_change(change_token).
+  #
+  # Progressive Outcome structured fields (outcome_*, progressive_current_aim) and
+  # converting goal_type to progressive_outcome are draft-only.
   class ProposeGoalUpdate < Base
     include Rails.application.routes.url_helpers
 
@@ -23,6 +26,12 @@ module AgentTools
       owner_id: nil,
       add_parent_paths: nil,
       remove_parent_paths: nil,
+      outcome_baseline: nil,
+      outcome_commit: nil,
+      outcome_stretch: nil,
+      outcome_transform: nil,
+      outcome_unit: nil,
+      progressive_current_aim: nil,
       **_ignored
     )
       goal = GoalMutations.find_visible_goal!(context, goal_path: goal_path, goal_id: goal_id)
@@ -39,6 +48,19 @@ module AgentTools
       attrs[:earliest_target_date] = earliest_target_date if !earliest_target_date.nil?
       attrs[:latest_target_date] = latest_target_date if !latest_target_date.nil?
       attrs[:initial_confidence] = initial_confidence if initial_confidence.present?
+
+      attrs[:outcome_baseline] = blank_to_nil(outcome_baseline) if !outcome_baseline.nil?
+      attrs[:outcome_commit] = blank_to_nil(outcome_commit) if !outcome_commit.nil?
+      attrs[:outcome_stretch] = blank_to_nil(outcome_stretch) if !outcome_stretch.nil?
+      attrs[:outcome_transform] = blank_to_nil(outcome_transform) if !outcome_transform.nil?
+      attrs[:outcome_unit] = blank_to_nil(outcome_unit) if !outcome_unit.nil?
+      attrs[:progressive_current_aim] = blank_to_nil(progressive_current_aim) if !progressive_current_aim.nil?
+
+      if GoalMutations.progressive_fields_in?(attrs)
+        attrs[:outcome_fields_manually_edited_at] = Time.current.iso8601
+      end
+
+      GoalMutations.validate_progressive_outcome_update!(goal, attrs)
 
       owner_change = nil
       if owner_path.present? || (owner_type.present? && owner_id.present?)
@@ -72,6 +94,13 @@ module AgentTools
       after[:earliest_target_date] = attrs[:earliest_target_date].presence if attrs.key?(:earliest_target_date)
       after[:latest_target_date] = attrs[:latest_target_date].presence if attrs.key?(:latest_target_date)
       after[:initial_confidence] = attrs[:initial_confidence] if attrs.key?(:initial_confidence)
+      after[:outcome_baseline] = format_outcome_number(attrs[:outcome_baseline]) if attrs.key?(:outcome_baseline)
+      after[:outcome_commit] = format_outcome_number(attrs[:outcome_commit]) if attrs.key?(:outcome_commit)
+      after[:outcome_stretch] = format_outcome_number(attrs[:outcome_stretch]) if attrs.key?(:outcome_stretch)
+      after[:outcome_transform] = format_outcome_number(attrs[:outcome_transform]) if attrs.key?(:outcome_transform)
+      after[:outcome_unit] = attrs[:outcome_unit] if attrs.key?(:outcome_unit)
+      after[:progressive_current_aim] = attrs[:progressive_current_aim] if attrs.key?(:progressive_current_aim)
+      after[:progressive_outcome] = after[:goal_type].to_s == "progressive_outcome"
 
       if owner_change
         after[:owner] = {
@@ -125,6 +154,20 @@ module AgentTools
       err(e.message, code: "not_authorized")
     rescue ArgumentError => e
       err(e.message, code: "validation_failed")
+    end
+
+    private
+
+    def blank_to_nil(value)
+      value.nil? || value.to_s.strip.empty? ? nil : value
+    end
+
+    def format_outcome_number(value)
+      return nil if value.nil? || value.to_s.strip.empty?
+
+      BigDecimal(value.to_s).to_s("F")
+    rescue ArgumentError
+      value.to_s
     end
   end
 end

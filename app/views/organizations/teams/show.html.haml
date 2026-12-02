@@ -238,14 +238,7 @@
                 Create goal
         .card-body
           - if @team_goals.any?
-            .list-group.list-group-flush
-              - @team_goals.each do |goal|
-                = link_to organization_goal_path(@organization, goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" do
-                  %span
-                    = goal.title
-                    - if goal.started_at.blank?
-                      %span.badge.text-bg-light.border.ms-2 Draft
-                  %i.bi.bi-chevron-right.text-muted
+            = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
           - else
             .alert.alert-light.mb-0
               %p.mb-2

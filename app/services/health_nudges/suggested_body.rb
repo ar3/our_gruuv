@@ -67,26 +67,22 @@ module HealthNudges
       end
 
       focus = focus_items(attention)
-      bits = focus.map { |item| bit_for(item) }.compact
-      return "#{name}: all health signals look steady — keep the cadence going." if bits.empty?
+      bit = bit_for(focus)
+      return "#{name}: all health signals look steady — keep the cadence going." if bit.blank?
 
-      if bits.size == 1
-        "#{name}: #{bits.first}"
-      else
-        "#{name}: #{bits.first} Also: #{bits.second}"
-      end
+      "#{name}: #{bit}"
     end
 
-    # Clarity Needs Attention outranks everything — single focus only.
-    # Otherwise top 2 (already severity + category priority ordered).
+    # One most-important signal per teammate (severity + category priority ordered).
+    # Clarity Needs Attention still outranks everything when present.
     def focus_items(attention)
       clarity_na = attention.find do |item|
         item[:category].to_s == EngagementHealth::CATEGORY_REQUIRED_CLARITY &&
           item[:status].to_s == EngagementHealth::NEEDS_ATTENTION
       end
-      return [clarity_na] if clarity_na
+      return clarity_na if clarity_na
 
-      attention.first(2)
+      attention.first
     end
 
     def bit_for(item)

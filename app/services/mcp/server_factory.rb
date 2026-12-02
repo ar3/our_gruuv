@@ -31,7 +31,8 @@ module Mcp
       Commit/Stretch/Transform from the title (optional progressive_create_mode=expand_now).
       start_goal activates it (optional confidence_percentage). advance_progressive_aim hits the
       current aim and creates the next linked aim (MCP: change_token → confirm_goal_change).
-      propose_goal_update previews field/parent changes; set_current_week_goal_confidence
+      propose_goal_update previews field/parent changes (Progressive Outcome structured
+      fields draft-only); set_current_week_goal_confidence
       on MCP returns a change_token preview — call confirm_goal_change to apply.
       0% or 100% confidence completes the goal (Learnings optional; late vs on-time inferred from dates).
       mint_feedback_link finds or creates a Feedback Request for observer→observed + topics and
