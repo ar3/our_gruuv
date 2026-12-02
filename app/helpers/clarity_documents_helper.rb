@@ -17,17 +17,19 @@ module ClarityDocumentsHelper
   # preserving editor look for static readers.
   CLARITY_BLOCK_NOTE_TAGS = %w[
     div span p h1 h2 h3 h4 h5 h6 a strong b em i u s del ins code pre br hr
-    img ul ol li table thead tbody tr th td blockquote label input
+    img ul ol li table thead tbody tr th td blockquote label input iframe
   ].freeze
 
   CLARITY_BLOCK_NOTE_ATTRIBUTES = %w[
     id class href src alt title colspan rowspan type checked disabled
-    contenteditable role aria-label aria-checked
+    contenteditable role aria-label aria-checked style width height
+    loading referrerpolicy allow fullscreen
     data-id data-node-type data-content-type data-level data-checked
     data-background-color data-text-color data-text-alignment
     data-url data-name data-caption data-language data-color-scheme
     data-file-name data-show-preview-button data-preview-width
   ].freeze
+
 
   def document_freshness_label(status)
     FRESHNESS_LABELS.fetch(status.to_s, status.to_s.humanize)
@@ -56,8 +58,16 @@ module ClarityDocumentsHelper
   end
 
   def sanitize_clarity_block_note_html(html)
+    fragment = Nokogiri::HTML::DocumentFragment.parse(html.to_s)
+    # blocksToFullHTML serializes the live React render; drop editor-only chrome
+    # (Edit embed controls, unfinished picker UI) so the reader stays clean.
+    fragment.css("[data-clarity-editor-chrome]").remove
+    fragment.css("button").remove
+    # Legacy exports left the button label as plain text after <button> was stripped.
+    fragment.xpath('.//text()[normalize-space()="Edit embed"]').each(&:remove)
+
     sanitize(
-      html.to_s,
+      fragment.to_html,
       tags: CLARITY_BLOCK_NOTE_TAGS,
       attributes: CLARITY_BLOCK_NOTE_ATTRIBUTES
     )

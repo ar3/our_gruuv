@@ -50,9 +50,19 @@ module ClarityLibrary
           when "image"
             url = ERB::Util.html_escape(props["url"].to_s)
             url.present? ? %(<img src="#{url}" alt="" />) : content
+          when "iframe"
+            url = ERB::Util.html_escape(props["url"].to_s)
+            height = props["height"].to_i
+            height = 480 unless height.positive?
+            if url.present?
+              %(<iframe class="clarity-iframe-frame" src="#{url}" title="Embedded content" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:#{height}px;border:1px solid #dee2e6;border-radius:0.375rem;"></iframe>)
+            else
+              content
+            end
           else
             %(<p class="bn-inline-content">#{content}</p>)
           end
+
 
         children_html =
           if children.any?

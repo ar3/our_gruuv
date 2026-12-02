@@ -14,7 +14,9 @@ module Blocks
       video
       audio
       file
+      iframe
     ].freeze
+
 
     MAP = {
       "text" => Blocks::Text

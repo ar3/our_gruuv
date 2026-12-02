@@ -24,7 +24,8 @@
     "build:css:prefix": "postcss ./app/assets/builds/application.css --use=autoprefixer --output=./app/assets/builds/application.css",
     "build:css": "yarn build:css:compile && yarn build:css:prefix",
     "watch:css": "nodemon --watch ./app/assets/stylesheets/ --ext scss --exec \"yarn build:css\"",
-    "build": "esbuild app/javascript/clarity_editor.jsx --bundle --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets --jsx=automatic --loader:.css=css"
+    "build": "esbuild app/javascript/clarity_editor.jsx app/javascript/clarity_editor_boot.js --bundle --minify --format=esm --outdir=app/assets/builds --public-path=/assets --jsx=automatic --loader:.css=css --alias:@blocknote/core/emoji-data=./app/javascript/clarity_emoji_data_stub.js",
+    "build:js:debug": "esbuild app/javascript/clarity_editor.jsx app/javascript/clarity_editor_boot.js --bundle --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets --jsx=automatic --loader:.css=css --alias:@blocknote/core/emoji-data=./app/javascript/clarity_emoji_data_stub.js"
   },
   "browserslist": [
     "defaults"

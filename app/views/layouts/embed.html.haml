@@ -1,0 +1,14 @@
+!!!
+%html
+  %head
+    = render partial: "layouts/head_common", locals: { title_default: "OurGruuv" }
+
+  %body.embed-mode
+    = render partial: "layouts/toast_container"
+
+    .embed-shell.container-fluid.py-3.px-3
+      - if content_for?(:title)
+        %h1.embed-shell__title.h3.mb-3= content_for(:title)
+      = yield
+
+    = yield :javascript

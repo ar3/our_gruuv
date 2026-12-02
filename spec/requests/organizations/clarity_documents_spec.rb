@@ -314,8 +314,14 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
 
       get edit_organization_clarity_document_path(organization, document)
       expect(response).to have_http_status(:success)
+      expect(response.body).to include("data-clarity-editor-shell")
+      expect(response.body).to include("data-clarity-editor-preview")
+      expect(response.body).to include("clarity_editor_boot")
       expect(response.body).to include("data-clarity-editor")
       expect(response.body).to include("clarity_editor")
+      expect(response.body).to include("Loading the editor")
+      expect(response.body).to include("spinner-border")
+      expect(response.body).to include("clarity-editor-status__banner")
       expect(response.body).to include("document[blocks_json]")
       expect(response.body).to include("Old content")
 
@@ -399,8 +405,10 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("manage additional links later")
       expect(response.body).to include(%(name="assignment_id"))
       expect(response.body).not_to include("Linked Assignments")
+      expect(response.body).to include("data-clarity-editor-shell")
+      expect(response.body).to include("clarity_editor_boot")
       expect(response.body).to include("data-clarity-editor")
-      expect(response.body).to include("clarity_editor")
+      expect(response.body).to include("Preparing a blank canvas")
     end
 
     it "defaults kind to Playbook / Handbook when started from an Assignment" do

@@ -909,6 +909,13 @@ Rails.application.routes.draw do
     resources :position_level_sets, only: [:show], param: :name, module: :organizations
     
     # OG Clarity Library (Documents / Blocks)
+    # Static paths must be declared before clarity-library/:id or they match as ids.
+    post "clarity-library/images",
+         to: "organizations/clarity_library_images#create",
+         as: :clarity_library_images
+    get "clarity-library/embed-targets",
+        to: "organizations/clarity_embed_targets#index",
+        as: :clarity_embed_targets
     resources :clarity_documents, path: "clarity-library", module: :organizations, except: [:destroy] do
       member do
         delete :unlink_assignment

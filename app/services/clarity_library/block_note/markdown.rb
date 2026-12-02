@@ -35,6 +35,9 @@ module ClarityLibrary
           when "image"
             url = props["url"].presence || props["src"].presence
             url.present? ? "![#{inline.presence || "image"}](#{url})" : inline
+          when "iframe"
+            url = props["url"].presence
+            url.present? ? "[embed](#{url})" : inline
           when "video", "audio", "file"
             url = props["url"].presence || props["name"].presence
             url.present? ? "[#{type}: #{inline.presence || url}](#{url})" : inline
@@ -43,6 +46,7 @@ module ClarityLibrary
           else
             inline
           end
+
 
         child_md = from_blocks(children)
         [body, child_md].reject(&:blank?).join("\n\n")

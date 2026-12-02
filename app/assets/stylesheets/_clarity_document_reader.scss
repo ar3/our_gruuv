@@ -60,7 +60,129 @@
   ):not(:has(a[href], .bn-inline-content:not(:empty))),
   .bn-block-outer:has(
     > .bn-block > .bn-block-content[data-content-type="image"]
-  ):not(:has(img, a[href], .bn-inline-content:not(:empty))) {
+  ):not(:has(img, a[href], .bn-inline-content:not(:empty))),
+  .bn-block-outer:has(
+    > .bn-block > .bn-block-content[data-content-type="iframe"]
+  ):not(:has(iframe[src], a[href])) {
     display: none;
   }
+
+  .bn-block-content[data-content-type="image"] img {
+    max-width: 100%;
+  }
+
+  // Embeds: ~90% of the reader width (5% inset each side), not the narrow
+  // flex-shrunk media column BlockNote defaults to.
+  .bn-block-content[data-content-type="iframe"] {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+
+    > .clarity-iframe-block,
+    > iframe {
+      display: block;
+      box-sizing: border-box;
+      width: 90% !important;
+      max-width: 90% !important;
+      flex: 0 0 90%;
+      margin-inline: 0;
+    }
+
+    iframe {
+      display: block;
+      width: 100%;
+      min-height: 280px;
+      border: 1px solid #dee2e6;
+      border-radius: 0.375rem;
+      background: #fff;
+    }
+  }
 }
+
+// Same wide embed treatment inside the live editor / HTML preview shell.
+.clarity-blocknote,
+.clarity-editor-preview {
+  .bn-block-content[data-content-type="iframe"] {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+
+    > .clarity-iframe-block,
+    > iframe {
+      display: block;
+      box-sizing: border-box;
+      width: 90% !important;
+      max-width: 90% !important;
+      flex: 0 0 90%;
+    }
+
+    .clarity-iframe-frame,
+    iframe {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+    }
+  }
+}
+
+.clarity-editor-shell {
+  min-height: 16rem;
+  position: relative;
+}
+
+.clarity-editor-shell--loading .clarity-editor-preview {
+  opacity: 0.72;
+  pointer-events: none;
+  filter: grayscale(0.08);
+}
+
+.clarity-editor-status:not([hidden]) {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.clarity-editor-status__banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  background: #fff8e6;
+  color: #664d03;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.clarity-editor-status--error .clarity-editor-status__banner {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.clarity-editor-status__spinner {
+  flex: 0 0 auto;
+}
+
+.clarity-editor-status__hint {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+// Compact Clarity iframe embeds (?embed=1)
+body.embed-mode {
+  background: #fff;
+
+  .embed-shell__title {
+    font-weight: 600;
+  }
+
+  .clarity-document-reaction-bar,
+  .collapse[id$="PageHelp"],
+  [data-embed-hide] {
+    display: none !important;
+  }
+}
+

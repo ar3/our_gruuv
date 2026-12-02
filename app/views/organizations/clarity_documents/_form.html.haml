@@ -62,28 +62,52 @@
                    name_field_data: { prefixed_name_from_title_target: "name", action: "input->prefixed-name-from-title#markManual" }
 
   - initial_blocks = document.persisted? ? document.block_note_initial_content : [{ "type" => "paragraph", "content" => [] }]
+  - preview_html = document.rendered_html.to_s
   .mb-3
     = label_tag "clarity-blocknote-editor", "Content", class: "form-label"
     = hidden_field_tag "document[blocks_json]",
                        initial_blocks.to_json,
                        id: "document_blocks_json"
     = hidden_field_tag "document[rendered_html]",
-                       document.rendered_html.to_s,
+                       preview_html,
                        id: "document_rendered_html"
-    #clarity-blocknote-root.clarity-blocknote-root{
+    .clarity-editor-shell.border.rounded.bg-white{
       data: {
-        clarity_editor: true,
-        input_name: "document[blocks_json]",
-        html_input_name: "document[rendered_html]",
-        initial_content: initial_blocks.to_json
+        clarity_editor_shell: true,
+        clarity_editor_module_url: asset_path("clarity_editor.js")
       }
     }
+      .clarity-editor-status.clarity-editor-status--loading{data: {clarity_editor_status: true}, role: "status", "aria-live": "polite"}
+        .clarity-editor-status__banner
+          %span.spinner-border.spinner-border-sm.clarity-editor-status__spinner{"aria-hidden" => "true"}
+          %span.clarity-editor-status__label
+            Loading the editor…
+          %span.clarity-editor-status__hint.d-none.d-sm-inline
+            Preview below — editing unlocks when ready.
+      - if preview_html.present?
+        .clarity-document-body.clarity-editor-preview.bn-root.bn-container.bn-mantine.p-3{data: {clarity_editor_preview: true, color_scheme: "light", mantine_color_scheme: "light"}}
+          .ProseMirror.bn-editor.bn-default-styles
+            = sanitize_clarity_block_note_html(preview_html)
+      - else
+        .clarity-editor-preview.text-muted.small.px-3.py-4{data: {clarity_editor_preview: true}}
+          Preparing a blank canvas…
+      #clarity-blocknote-root.clarity-blocknote-root.p-2{hidden: true,
+        data: {
+          clarity_editor: true,
+          input_name: "document[blocks_json]",
+          html_input_name: "document[rendered_html]",
+          initial_content: initial_blocks.to_json,
+          upload_url: organization_clarity_library_images_path(@organization),
+          embed_search_url: organization_clarity_embed_targets_path(@organization)
+        },
+        style: "min-height: 16rem;"}
     .form-text
       Block canvas editor — Enter starts a new block, Shift+Enter makes a line break. Type
       %kbd /
-      for headings, lists, and more.
+      for headings, lists, and more. The HTML preview shows while the editor loads.
     = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
-    = javascript_include_tag "clarity_editor", "data-turbo-track": "reload", type: "module"
+    %link{rel: "modulepreload", href: asset_path("clarity_editor.js")}
+    = javascript_include_tag "clarity_editor_boot", "data-turbo-track": "reload", type: "module"
 
   .d-flex.gap-2
     = f.submit submit_label, class: "btn btn-primary"

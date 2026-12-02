@@ -3,6 +3,28 @@
 require "rails_helper"
 
 RSpec.describe ClarityDocumentsHelper, type: :helper do
+  describe "#sanitize_clarity_block_note_html" do
+    it "strips editor-only embed chrome and legacy Edit embed text" do
+      html = <<~HTML
+        <div class="bn-block-group">
+          <div class="bn-block-content" data-content-type="iframe">
+            <div data-clarity-editor-chrome="true"><button type="button">Edit embed</button></div>
+            <div>Edit embed</div>
+            <iframe src="/organizations/1/assignments/2?embed=1" title="Embedded content"></iframe>
+          </div>
+        </div>
+      HTML
+
+      cleaned = helper.sanitize_clarity_block_note_html(html)
+
+      expect(cleaned).to include("<iframe")
+      expect(cleaned).to include("embed=1")
+      expect(cleaned).not_to include("Edit embed")
+      expect(cleaned).not_to include("data-clarity-editor-chrome")
+      expect(cleaned).not_to include("<button")
+    end
+  end
+
   describe "#clarity_document_compact_react_popover_html" do
     let(:organization) { create(:organization) }
     let(:teammate) { create(:teammate, :unassigned_employee, organization: organization) }

@@ -30,8 +30,15 @@ class ApplicationController < ActionController::Base
   helper_method :recent_page_visits
   helper_method :current_user_preferences
   helper_method :determine_layout
+  helper_method :embed_mode?
   
   private
+
+  # Compact iframe embeds for Clarity Library (?embed=1): strip app chrome.
+  def embed_mode?
+    params[:embed].to_s == "1"
+  end
+
   
   def handle_unexpected_error(exception)
     # Always capture exception in Sentry - never swallow it
@@ -257,10 +264,12 @@ class ApplicationController < ActionController::Base
   end
   
   def determine_layout
-    return 'application' unless current_company_teammate
+    return "embed" if embed_mode?
+    return "application" unless current_company_teammate
 
-    'authenticated-vertical-navigation'
+    "authenticated-vertical-navigation"
   end
+
   
   def current_company_teammate
     return @current_company_teammate if defined?(@current_company_teammate)

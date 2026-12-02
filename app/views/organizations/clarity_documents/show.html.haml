@@ -20,8 +20,9 @@
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: nil }])
 
-.collapse.mb-4{id: page_help_id}
-  = render "organizations/clarity_documents/page_help_show"
+- unless embed_mode?
+  .collapse.mb-4{id: page_help_id}
+    = render "organizations/clarity_documents/page_help_show"
 
 - if @document.archived?
   .alert.alert-warning.alert-dismissible.fade.show.mb-4{ role: "alert" }
@@ -34,35 +35,37 @@
 
 .mb-4
   = render "organizations/clarity_documents/body", document: @document
-  = render "organizations/clarity_documents/reaction_bar",
-           document: @document,
-           organization: @organization,
-           can_react: @can_react,
-           latest_reaction_by_me: @latest_reaction_by_me,
-           compact: false
+  - unless embed_mode?
+    = render "organizations/clarity_documents/reaction_bar",
+             document: @document,
+             organization: @organization,
+             can_react: @can_react,
+             latest_reaction_by_me: @latest_reaction_by_me,
+             compact: false
 
-.row.justify-content-center.mt-4
-  .col-12
-    .row.g-4.mb-4.align-items-start
-      .col-lg-8
-        .mb-3
-          %h6.text-muted Kind
-          %div= @document.kind_label
-          - if @document.kind_description.present?
-            .small.text-muted= @document.kind_description
+- unless embed_mode?
+  .row.justify-content-center.mt-4
+    .col-12
+      .row.g-4.mb-4.align-items-start
+        .col-lg-8
+          .mb-3
+            %h6.text-muted Kind
+            %div= @document.kind_label
+            - if @document.kind_description.present?
+              .small.text-muted= @document.kind_description
 
-        .mb-3
-          = render "organizations/clarity_documents/owner", document: @document, organization: @organization
+          .mb-3
+            = render "organizations/clarity_documents/owner", document: @document, organization: @organization
 
-        .mb-3.mb-lg-0
-          %h6.text-muted Freshness
-          %div
-            %span.badge{class: document_freshness_badge_class(@freshness.status)}= document_freshness_label(@freshness.status)
-            %span.small.text-muted.ms-2
-              Last verified
-              = @document.verified_at.present? ? format_time_in_user_timezone(@document.verified_at) : "never"
-          - if @freshness.reaction_demotion
-            .small.text-muted.mt-1 Last 3 reactions are negative — health demoted one level.
+          .mb-3.mb-lg-0
+            %h6.text-muted Freshness
+            %div
+              %span.badge{class: document_freshness_badge_class(@freshness.status)}= document_freshness_label(@freshness.status)
+              %span.small.text-muted.ms-2
+                Last verified
+                = @document.verified_at.present? ? format_time_in_user_timezone(@document.verified_at) : "never"
+            - if @freshness.reaction_demotion
+              .small.text-muted.mt-1 Last 3 reactions are negative — health demoted one level.
 
-      .col-lg-4.d-flex.flex-column.gap-4
-        = render "organizations/clarity_documents/actions_card"
+        .col-lg-4.d-flex.flex-column.gap-4
+          = render "organizations/clarity_documents/actions_card"
