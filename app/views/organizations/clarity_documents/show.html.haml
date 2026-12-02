@@ -12,7 +12,7 @@
       - if @can_edit
         = link_to edit_organization_clarity_document_path(@organization, @document),
                   class: "btn btn-primary",
-                  title: "Edit Document",
+                  title: (@can_publish ? "Edit Document" : "Edit draft (an admin must publish)"),
                   "aria-label" => "Edit Document",
                   data: { "bs-toggle" => "tooltip" } do
           %i.bi.bi-pencil

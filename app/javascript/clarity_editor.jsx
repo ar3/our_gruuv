@@ -343,13 +343,78 @@ function slashMenuItemsWithEmbed(editor) {
   return [embedItem, ...items]
 }
 
+function setAutosaveStatus(form, message, isError = false) {
+  const status = form?.querySelector("[data-clarity-autosave-status]")
+  if (!status) return
+  status.textContent = message
+  status.classList.toggle("text-danger", !!isError)
+  status.classList.toggle("text-muted", !isError)
+}
+
+async function autosaveDraft(form) {
+  const url = form?.dataset?.clarityAutosaveUrl
+  if (!url || form.dataset.clarityAutosaveInFlight === "true") return
+
+  form.dataset.clarityAutosaveInFlight = "true"
+  setAutosaveStatus(form, "Saving draft…")
+
+  try {
+    const body = new FormData(form)
+    // Rails expects PATCH authenticity
+    body.set("_method", "patch")
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "X-CSRF-Token": csrfToken() || "",
+        Accept: "application/json"
+      },
+      credentials: "same-origin",
+      body
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (!response.ok || !payload.ok) {
+      throw new Error(payload.error || "Draft autosave failed")
+    }
+    setAutosaveStatus(
+      form,
+      payload.conflict
+        ? "Draft saved — published version changed while you were editing."
+        : "Draft saved privately — readers still see the last published version."
+    )
+    syncDraftActionButtons(form, !!payload.dirty)
+  } catch (error) {
+    console.warn("Clarity draft autosave failed", error)
+    setAutosaveStatus(form, error.message || "Draft autosave failed", true)
+  } finally {
+    delete form.dataset.clarityAutosaveInFlight
+  }
+}
+
+function syncDraftActionButtons(form, dirty) {
+  form.dataset.clarityDraftDirty = dirty ? "true" : "false"
+  const reviewDisabled = form.querySelector("[data-clarity-review-disabled]")
+  const reviewEnabled = form.querySelector("[data-clarity-review-enabled]")
+  const discardDisabled = form.querySelector("[data-clarity-discard-disabled]")
+  const discardEnabled = form.querySelector("[data-clarity-discard-enabled]")
+
+  if (reviewDisabled && reviewEnabled) {
+    reviewDisabled.classList.toggle("d-none", dirty)
+    reviewEnabled.classList.toggle("d-none", !dirty)
+  }
+  if (discardDisabled && discardEnabled) {
+    discardDisabled.classList.toggle("d-none", dirty)
+    discardEnabled.classList.toggle("d-none", !dirty)
+  }
+}
+
 function ClarityBlockNoteEditor({
   initialContent,
   blocksInputName,
   htmlInputName,
   form,
   uploadUrl,
-  embedSearchUrl
+  embedSearchUrl,
+  enableAutosave
 }) {
   const editor = useCreateBlockNote({
     schema: claritySchema,
@@ -387,12 +452,51 @@ function ClarityBlockNoteEditor({
     syncHiddenFields()
     if (!form) return undefined
 
-    const onSubmit = () => {
+    const onSubmit = (event) => {
+      if (enableAutosave) {
+        // Edit page: fields autosave; publish happens on the review page.
+        event.preventDefault()
+        syncHiddenFields()
+        return
+      }
       syncHiddenFields()
     }
     form.addEventListener("submit", onSubmit)
-    return () => form.removeEventListener("submit", onSubmit)
-  }, [editor, blocksInput, htmlInput, form])
+
+    let autosaveTimer = null
+    const queueAutosave = () => {
+      if (!enableAutosave) return
+      window.clearTimeout(autosaveTimer)
+      autosaveTimer = window.setTimeout(() => {
+        syncHiddenFields()
+        autosaveDraft(form)
+      }, 800)
+    }
+
+    const onFieldInput = (event) => {
+      if (!event.target.closest("[data-clarity-autosave-field], #document_kind_picker, .clarity-kind-picker")) {
+        // still allow title/owner marked fields + kind radios
+      }
+      if (
+        event.target.matches("[data-clarity-autosave-field], [name='document[kind]'], [name='document[title]'], [name='document[owner_key]']") ||
+        event.target.closest("[data-clarity-autosave-field]")
+      ) {
+        queueAutosave()
+      }
+    }
+
+    if (enableAutosave) {
+      form.addEventListener("input", onFieldInput)
+      form.addEventListener("change", onFieldInput)
+    }
+
+    return () => {
+      form.removeEventListener("submit", onSubmit)
+      form.removeEventListener("input", onFieldInput)
+      form.removeEventListener("change", onFieldInput)
+      window.clearTimeout(autosaveTimer)
+    }
+  }, [editor, blocksInput, htmlInput, form, enableAutosave])
 
   return (
     <div className="clarity-blocknote border rounded bg-white p-2" style={{ minHeight: "16rem" }}>
@@ -402,6 +506,10 @@ function ClarityBlockNoteEditor({
         slashMenu={false}
         onChange={() => {
           syncHiddenFields()
+          if (enableAutosave && form) {
+            if (form._clarityAutosaveTimer) window.clearTimeout(form._clarityAutosaveTimer)
+            form._clarityAutosaveTimer = window.setTimeout(() => autosaveDraft(form), 800)
+          }
         }}
       >
         <SuggestionMenuController
@@ -434,6 +542,7 @@ export function mountClarityEditors(root = document) {
     const initialContent = parseInitialContent(el.dataset.initialContent)
     const uploadUrl = el.dataset.uploadUrl
     const embedSearchUrl = el.dataset.embedSearchUrl
+    const enableAutosave = el.dataset.autosave === "true"
     const form = el.closest("form")
     el.dataset.clarityEditorMounted = "true"
     el.hidden = false
@@ -448,6 +557,7 @@ export function mountClarityEditors(root = document) {
           form={form}
           uploadUrl={uploadUrl}
           embedSearchUrl={embedSearchUrl}
+          enableAutosave={enableAutosave}
         />
       )
       el._clarityEditorRoot = reactRoot

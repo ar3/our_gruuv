@@ -1,6 +1,7 @@
--# Locals expected via controller assigns: @document, @organization, @linked_assignments, @can_edit, @can_manage_assignment_links
+-# Locals expected via controller assigns: @document, @organization, @linked_assignments, @can_edit, @can_publish, @can_manage_assignment_links
 - created_name, created_at = document_audit_created_meta(@document)
 - updated_name, updated_at = document_audit_last_updated_meta(@document)
+- can_publish = @can_publish
 
 .card.border.d-flex.flex-column{ role: "region", "aria-labelledby": "clarity-document-actions" }
   .card-header
@@ -19,7 +20,7 @@
             %button.btn.btn-outline-secondary.btn-sm.w-100{type: "button", disabled: true}
               %i.bi.bi-pencil.me-2
               Edit document
-          %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "Only the owner (or a Clarity Library Admin) can edit this document"}
+          %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "You need access to this organization to edit a draft"}
 
       - unless @document.archived?
         - if @can_reverify
@@ -35,7 +36,7 @@
             %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "Only the document owner can re-verify freshness"}
 
       - if @document.archived?
-        - if @can_edit
+        - if can_publish
           = button_to unarchive_organization_clarity_document_path(@organization, @document), method: :patch, class: "btn btn-outline-success btn-sm w-100" do
             %i.bi.bi-arrow-counterclockwise.me-2
             Restore document
@@ -46,7 +47,7 @@
                 %i.bi.bi-arrow-counterclockwise.me-2
                 Restore document
             %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "Only the owner (or a Clarity Library Admin) can restore this document"}
-      - elsif @can_edit
+      - elsif can_publish
         = button_to archive_organization_clarity_document_path(@organization, @document), method: :patch, class: "btn btn-outline-warning btn-sm w-100", form: { data: { turbo_confirm: "Archive this document? It will leave the active OG Clarity Library list, but will not be deleted." } } do
           %i.bi.bi-archive.me-2
           Archive document

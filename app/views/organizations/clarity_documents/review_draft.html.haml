@@ -1,0 +1,63 @@
+- content_for :title, "Review draft · #{@document.title}"
+
+- content_for :header do
+  %h1.mb-0
+    Review drafted changes
+    %span.text-muted.fs-5 · #{@document.title}
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Edit", url: edit_organization_clarity_document_path(@organization, @document) }, { label: "Review draft", url: nil }])
+
+- if @draft_conflict || params[:force_available].present?
+  .alert.alert-warning.mb-3{role: "status"}
+    %strong Published content changed while you were drafting.
+    Publishing now will overwrite those published changes (last write wins).
+
+.mb-3
+  %p.text-muted.mb-0
+    Compare the published document (left / red) with your private draft (right / green). Publishing makes your draft what readers see.
+
+.clarity-draft-diff.maap-proposal-diff
+  - @field_diffs.each do |diff|
+    .card.border.mb-3
+      .card-header.d-flex.align-items-center.justify-content-between
+        %h2.h6.mb-0= diff.label
+        - if diff.changed
+          %span.badge.text-bg-warning Changed
+        - else
+          %span.badge.text-bg-secondary Unchanged
+      .card-body
+        - if diff.changed
+          = diff.html.html_safe
+        - else
+          %pre.mb-0.small.text-muted{style: "white-space: pre-wrap;"}= diff.after.presence || "(empty)"
+
+.d-flex.flex-wrap.align-items-center.gap-2.mt-3
+  - publish_disabled = !@can_publish
+  - publish_title = publish_disabled ? "One of the admins of this document has to publish this" : nil
+  - force_param = (@draft_conflict || params[:force_available].present?) ? { force: "1" } : {}
+  - if publish_disabled
+    %button.btn.btn-primary{type: "button", disabled: true, title: publish_title, data: {bs_toggle: "tooltip"}}
+      %i.bi.bi-exclamation-triangle.me-1{"aria-hidden" => "true"}
+      Publish without re-verifying
+    %button.btn.btn-outline-primary{type: "button", disabled: true, title: publish_title, data: {bs_toggle: "tooltip"}}
+      %i.bi.bi-exclamation-triangle.me-1{"aria-hidden" => "true"}
+      Publish and re-verify
+  - else
+    = button_to "Publish without re-verifying",
+                publish_organization_clarity_document_path(@organization, @document),
+                method: :post,
+                params: { publish_mode: "keep_verified" }.merge(force_param),
+                class: "btn btn-primary",
+                form: { data: { turbo_confirm: (@draft_conflict || params[:force_available].present? ? "Overwrite the currently published version with your draft?" : nil) } }
+    = button_to "Publish and re-verify",
+                publish_organization_clarity_document_path(@organization, @document),
+                method: :post,
+                params: { publish_mode: "reverify" }.merge(force_param),
+                class: "btn btn-outline-primary",
+                form: { data: { turbo_confirm: (@draft_conflict || params[:force_available].present? ? "Overwrite the currently published version with your draft and mark it re-verified?" : nil) } }
+  = link_to "Back to editor", edit_organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
+  = link_to "Discard draft",
+            discard_draft_organization_clarity_document_path(@organization, @document),
+            data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version." },
+            class: "btn btn-outline-danger"

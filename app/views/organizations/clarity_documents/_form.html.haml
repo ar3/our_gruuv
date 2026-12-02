@@ -6,13 +6,28 @@
 - selected_member_ids = Array(params.dig(:library_co_owners_team, :member_ids)).map(&:to_i)
 - selected_member_ids = [current_company_teammate.id] if selected_member_ids.empty?
 - library_team_name = params.dig(:library_co_owners_team, :name).presence || @suggested_library_co_owners_team_name
+- editing_existing = document.persisted?
+- can_publish = local_assigns.fetch(:can_publish) { @can_publish }
+- form_url = editing_existing ? edit_organization_clarity_document_path(@organization, document) : organization_clarity_documents_path(@organization)
+- form_method = editing_existing ? :get : :post
+- autosave_url = editing_existing ? autosave_draft_organization_clarity_document_path(@organization, document) : nil
+- initial_blocks = @editor_initial_blocks.presence || (editing_existing ? document.block_note_initial_content : [{ "type" => "paragraph", "content" => [] }])
+- preview_html = (@editor_preview_html.presence || document.rendered_html).to_s
+- draft_dirty = local_assigns.fetch(:draft_dirty) { @draft_dirty }
+- form_data = { controller: "select-reveal prefixed-name-from-title", select_reveal_value_value: create_library_key, prefixed_name_from_title_suffix_value: " Library Doc Owners", clarity_autosave_url: autosave_url, clarity_can_publish: (can_publish ? "true" : "false"), clarity_draft_dirty: (draft_dirty ? "true" : "false") }
 
-= form_with model: document, url: (document.persisted? ? organization_clarity_document_path(@organization, document) : organization_clarity_documents_path(@organization)), local: true, data: { controller: "select-reveal prefixed-name-from-title", select_reveal_value_value: create_library_key, prefixed_name_from_title_suffix_value: " Library Doc Owners" } do |f|
+= form_with model: document, url: form_url, method: form_method, local: true, html: { id: "clarity-document-form" }, data: form_data do |f|
   - if document.errors.any?
     .alert.alert-danger.mb-3
       %ul.mb-0
         - document.errors.full_messages.each do |message|
           %li= message
+
+  - if editing_existing && @draft_conflict
+    .alert.alert-warning.mb-3{role: "status"}
+      %strong Someone published while you were editing.
+      Review your draft, then publish again to overwrite (last write wins), or discard your draft.
+      = hidden_field_tag :force, "1"
 
   - if !document.persisted? && @prefill_assignment
     = hidden_field_tag :assignment_id, @prefill_assignment.id
@@ -21,7 +36,7 @@
 
   .mb-3
     = f.label :title, class: "form-label"
-    = f.text_field :title, class: "form-control", required: true, data: { prefixed_name_from_title_target: "title", action: "input->prefixed-name-from-title#syncFromTitle" }
+    = f.text_field :title, class: "form-control", required: true, data: { prefixed_name_from_title_target: "title", action: "input->prefixed-name-from-title#syncFromTitle", clarity_autosave_field: true }
 
   .mb-3
     = render "organizations/clarity_documents/kind_picker", f: f, document: document
@@ -38,7 +53,7 @@
                  class: "form-select",
                  required: true,
                  id: "document_owner_key",
-                 data: { select_reveal_target: "select", action: "change->select-reveal#sync change->prefixed-name-from-title#syncFromTitle" }
+                 data: { select_reveal_target: "select", action: "change->select-reveal#sync change->prefixed-name-from-title#syncFromTitle", clarity_autosave_field: true }
     .form-text
       Owner(s) can edit and must periodically re-verify this document. You can own this by yourself, or as a Library co-owners team, or as another team you are on.
       - if @clarity_library_admin
@@ -61,10 +76,11 @@
                    show_toolbar_save: false,
                    name_field_data: { prefixed_name_from_title_target: "name", action: "input->prefixed-name-from-title#markManual" }
 
-  - initial_blocks = document.persisted? ? document.block_note_initial_content : [{ "type" => "paragraph", "content" => [] }]
-  - preview_html = document.rendered_html.to_s
   .mb-3
     = label_tag "clarity-blocknote-editor", "Content", class: "form-label"
+    - if editing_existing
+      .d-flex.align-items-center.gap-2.mb-2
+        %span.small.text-muted{data: {clarity_autosave_status: true}} Draft autosaves privately — readers still see the last published version.
     = hidden_field_tag "document[blocks_json]",
                        initial_blocks.to_json,
                        id: "document_blocks_json"
@@ -98,19 +114,39 @@
           html_input_name: "document[rendered_html]",
           initial_content: initial_blocks.to_json,
           upload_url: organization_clarity_library_images_path(@organization),
-          embed_search_url: organization_clarity_embed_targets_path(@organization)
+          embed_search_url: organization_clarity_embed_targets_path(@organization),
+          autosave: (editing_existing ? "true" : nil)
         },
         style: "min-height: 16rem;"}
     .form-text
       Block canvas editor — Enter starts a new block, Shift+Enter makes a line break. Type
       %kbd /
-      for headings, lists, and more. The HTML preview shows while the editor loads.
+      for headings, lists, and more.
+      - if editing_existing
+        Changes autosave to your private draft until you publish.
+      - else
+        The HTML preview shows while the editor loads.
     = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
     %link{rel: "modulepreload", href: asset_path("clarity_editor.js")}
     = javascript_include_tag "clarity_editor_boot", "data-turbo-track": "reload", type: "module"
 
-  .d-flex.gap-2
-    = f.submit submit_label, class: "btn btn-primary"
-    = link_to "Cancel",
-              (document.persisted? ? organization_clarity_document_path(@organization, document) : organization_clarity_documents_path(@organization)),
-              class: "btn btn-outline-secondary"
+  .d-flex.flex-wrap.align-items-center.gap-2{data: {clarity_draft_actions: true}}
+    - if editing_existing
+      %span{data: {clarity_review_wrap: true}}
+        - if draft_dirty
+          = link_to "Review drafted changes", review_draft_organization_clarity_document_path(@organization, document), class: "btn btn-primary", data: {clarity_review_enabled: true}
+        - else
+          %button.btn.btn-primary{type: "button", disabled: true, title: "Make a change first — your draft still matches the published document", data: {bs_toggle: "tooltip", clarity_review_disabled: true}}
+            Review drafted changes
+          = link_to "Review drafted changes", review_draft_organization_clarity_document_path(@organization, document), class: "btn btn-primary d-none", data: {clarity_review_enabled: true}
+      %span{data: {clarity_discard_wrap: true}}
+        - if draft_dirty
+          = link_to "Discard draft", discard_draft_organization_clarity_document_path(@organization, document), data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version.", clarity_discard_enabled: true }, class: "btn btn-outline-danger"
+        - else
+          %button.btn.btn-outline-danger{type: "button", disabled: true, title: "Nothing to discard — your draft matches the published document", data: {bs_toggle: "tooltip", clarity_discard_disabled: true}}
+            Discard draft
+          = link_to "Discard draft", discard_draft_organization_clarity_document_path(@organization, document), data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version.", clarity_discard_enabled: true }, class: "btn btn-outline-danger d-none"
+    - else
+      = f.submit submit_label, class: "btn btn-primary"
+    - cancel_url = document.persisted? ? organization_clarity_document_path(@organization, document) : organization_clarity_documents_path(@organization)
+    = link_to "Cancel", cancel_url, class: "btn btn-outline-secondary"

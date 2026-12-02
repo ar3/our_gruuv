@@ -164,7 +164,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(document.reload.verified_at).to be_within(1.minute).of(document.created_at)
     end
 
-    it "lets a non-owner manage links without offering edit" do
+    it "lets a non-owner manage links and open a draft edit" do
       document = create(:document, :with_text_block, :linked_to_assignment,
                         organization: organization,
                         owner: person_teammate,
@@ -177,7 +177,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Manage links")
       expect(response.body).to include("Support Lead")
-      expect(response.body).not_to include('aria-label="Edit Document"')
+      expect(response.body).to include('aria-label="Edit Document"')
+      expect(response.body).to include(edit_organization_clarity_document_path(organization, document))
     end
 
     it "shows a team owner with a team link and overlapping member avatars" do
@@ -322,8 +323,10 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Loading the editor")
       expect(response.body).to include("spinner-border")
       expect(response.body).to include("clarity-editor-status__banner")
+      expect(response.body).to include("Review drafted changes")
       expect(response.body).to include("document[blocks_json]")
       expect(response.body).to include("Old content")
+      expect(response.body).not_to include("Archive document")
 
       blocks_json = [
         {
@@ -348,7 +351,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
         </div>
       HTML
 
-      patch organization_clarity_document_path(organization, document), params: {
+      patch autosave_draft_organization_clarity_document_path(organization, document), params: {
         document: {
           title: "Editable Guide",
           kind: document.kind,
@@ -356,6 +359,11 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
           blocks_json: blocks_json,
           rendered_html: rendered_html
         }
+      }, as: :json
+      expect(response).to have_http_status(:success)
+
+      post publish_organization_clarity_document_path(organization, document), params: {
+        publish_mode: "keep_verified"
       }
 
       expect(response).to redirect_to(organization_clarity_document_path(organization, document))

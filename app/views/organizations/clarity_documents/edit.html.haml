@@ -11,17 +11,15 @@
 - if @document.archived?
   .alert.alert-warning.mb-3
     %strong This document is archived.
-    = button_to "Restore document",
-                unarchive_organization_clarity_document_path(@organization, @document),
-                method: :patch,
-                class: "btn btn-success btn-sm ms-2"
+    - if @can_publish
+      = button_to "Restore document",
+                  unarchive_organization_clarity_document_path(@organization, @document),
+                  method: :patch,
+                  class: "btn btn-success btn-sm ms-2"
 
-= render "form", document: @document, submit_label: "Save document"
+- if @draft_conflict
+  .alert.alert-warning.mb-3{role: "status"}
+    %strong Someone published while you were editing.
+    Review your drafted changes when ready — publishing will overwrite (last write wins) unless you discard.
 
-- unless @document.archived?
-  .mt-4
-    = button_to "Archive document",
-                archive_organization_clarity_document_path(@organization, @document),
-                method: :patch,
-                class: "btn btn-outline-danger btn-sm",
-                form: { data: { turbo_confirm: "Archive this document? It will leave the active OG Clarity Library list, but will not be deleted." } }
+= render "form", document: @document, submit_label: "Save document", can_publish: @can_publish, draft_dirty: @draft_dirty

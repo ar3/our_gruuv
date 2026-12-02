@@ -927,6 +927,10 @@ Rails.application.routes.draw do
         patch :archive
         patch :unarchive
         patch :reverify
+        patch :autosave_draft
+        get :review_draft
+        post :publish
+        delete :discard_draft
       end
       resources :reactions, only: [:create], controller: "clarity_document_reactions"
     end

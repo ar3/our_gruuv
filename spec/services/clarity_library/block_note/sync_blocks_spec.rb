@@ -34,4 +34,73 @@ RSpec.describe ClarityLibrary::BlockNote::SyncBlocks do
     expect(document.blocks.second.content).to include("Page the on-call.")
     expect(document.blocks.first.settings["bn"]["type"]).to eq("heading")
   end
+
+  it "updates existing blocks by uuid instead of destroying them" do
+    described_class.call(
+      document: document,
+      blocks_json: [
+        {
+          "id" => "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "type" => "paragraph",
+          "props" => {},
+          "content" => [{ "type" => "text", "text" => "First", "styles" => {} }],
+          "children" => []
+        }
+      ].to_json
+    )
+    block = document.blocks.find_by!(uuid: "cccccccc-cccc-cccc-cccc-cccccccccccc")
+    block_id = block.id
+
+    described_class.call(
+      document: document,
+      blocks_json: [
+        {
+          "id" => "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "type" => "paragraph",
+          "props" => {},
+          "content" => [{ "type" => "text", "text" => "Second", "styles" => {} }],
+          "children" => []
+        }
+      ].to_json
+    )
+
+    expect(document.blocks.find_by!(uuid: "cccccccc-cccc-cccc-cccc-cccccccccccc").id).to eq(block_id)
+    expect(document.blocks.first.content).to include("Second")
+  end
+
+  it "soft-discards blocks removed from the payload" do
+    described_class.call(
+      document: document,
+      blocks_json: [
+        {
+          "id" => "dddddddd-dddd-dddd-dddd-dddddddddddd",
+          "type" => "paragraph",
+          "content" => [{ "type" => "text", "text" => "Keep", "styles" => {} }],
+          "children" => []
+        },
+        {
+          "id" => "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "type" => "paragraph",
+          "content" => [{ "type" => "text", "text" => "Drop", "styles" => {} }],
+          "children" => []
+        }
+      ].to_json
+    )
+
+    described_class.call(
+      document: document,
+      blocks_json: [
+        {
+          "id" => "dddddddd-dddd-dddd-dddd-dddddddddddd",
+          "type" => "paragraph",
+          "content" => [{ "type" => "text", "text" => "Keep", "styles" => {} }],
+          "children" => []
+        }
+      ].to_json
+    )
+
+    expect(document.blocks.map(&:uuid)).to eq(["dddddddd-dddd-dddd-dddd-dddddddddddd"])
+    discarded = document.all_blocks.find_by!(uuid: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")
+    expect(discarded.discarded_at).to be_present
+  end
 end

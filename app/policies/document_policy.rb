@@ -33,6 +33,28 @@ class DocumentPolicy < ApplicationPolicy
     clarity_library_admin? || owner_editor?
   end
 
+  # Anyone who can view can open the editor and autosave a private draft.
+  def edit?
+    show?
+  end
+
+  def autosave_draft?
+    show?
+  end
+
+  def discard_draft?
+    show?
+  end
+
+  def review_draft?
+    show?
+  end
+
+  # Only owners / Library co-owners / Clarity Library Admins publish to readers.
+  def publish?
+    update?
+  end
+
   def archive?
     update?
   end

@@ -15,6 +15,13 @@ class Block < ApplicationRecord
   validates :position, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :settings, exclusion: { in: [nil] }
 
+  scope :kept, -> { where(discarded_at: nil) }
+  scope :discarded, -> { where.not(discarded_at: nil) }
+
+  def discarded?
+    discarded_at.present?
+  end
+
   def typed
     Blocks::Registry.fetch(block_type).new(self)
   end
@@ -33,7 +40,8 @@ class Block < ApplicationRecord
     return if position.present?
     return unless document
 
-    max_position = document.blocks.maximum(:position) || 0
+    max_position = document.blocks.kept.maximum(:position) || 0
     self.position = max_position + 1
   end
 end
+

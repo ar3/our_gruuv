@@ -4,7 +4,10 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   CREATE_LIBRARY_CO_OWNERS_KEY = "__create_library_co_owners_team__".freeze
 
   before_action :authenticate_person!
-  before_action :set_document, only: %i[show edit update archive unarchive reverify unlink_assignment manage_links blocks]
+  before_action :set_document, only: %i[
+    show edit update archive unarchive reverify unlink_assignment manage_links blocks
+    autosave_draft review_draft publish discard_draft
+  ]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -19,7 +22,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @blocks = @document.blocks.to_a
     @linked_assignments = @document.linked_assignments.ordered.includes(:department)
     @linked_teams = @document.linked_teams.active.ordered.includes(:department)
-    @can_edit = policy(@document).update?
+    @can_edit = policy(@document).edit?
+    @can_publish = policy(@document).publish?
     @can_manage_links = policy(@document).manage_links?
     @can_manage_assignment_links = @can_manage_links
     @can_reverify = policy(@document).reverify?
@@ -70,24 +74,119 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def edit
     authorize @document
-    @document.body = @document.primary_text_block&.content
+    @can_publish = policy(@document).publish?
+    @draft = find_or_seed_draft!
+    @draft_dirty = @draft.dirty?
+    hydrate_document_from_draft!(@draft)
     load_form_collections
   end
 
-  def update
-    authorize @document
-    assign_document_attributes(@document)
-    unless clarity_library_admin? || @document.errors.any?
-      ensure_creator_owner_unless_admin!(@document)
+  def review_draft
+    authorize @document, :review_draft?
+    @draft = current_draft || find_or_seed_draft!
+    unless @draft.dirty?
+      redirect_to edit_organization_clarity_document_path(@organization, @document),
+                  notice: "No drafted changes to review yet."
+      return
     end
 
-    if @document.errors.none? && @document.save
-      redirect_to organization_clarity_document_path(@organization, @document),
-                  notice: "Document updated."
+    @can_publish = policy(@document).publish?
+    @draft_conflict = @draft.conflict_with_published?
+    @field_diffs = ClarityLibrary::DraftDiff.call(document: @document, draft: @draft)
+  end
+
+  def update
+    # Legacy path: treat as publish without re-verify for editors.
+    authorize @document, :publish?
+    autosave_current_draft!
+    result = ClarityLibrary::PublishDraft.call(
+      document: @document,
+      draft: current_draft,
+      actor: current_company_teammate,
+      reverify: false,
+      force: ActiveModel::Type::Boolean.new.cast(params[:force])
+    )
+    handle_publish_result(result, notice: "Document published.")
+  end
+
+  def autosave_draft
+    authorize @document, :autosave_draft?
+    result = ClarityLibrary::AutosaveDraft.call(
+      document: @document,
+      teammate: current_company_teammate,
+      attributes: draft_attributes_from_params
+    )
+
+    if result.ok
+      render json: {
+        ok: true,
+        draft_id: result.draft.id,
+        updated_at: result.draft.updated_at,
+        conflict: result.draft.conflict_with_published?,
+        dirty: result.draft.dirty?
+      }
     else
-      load_form_collections
-      render :edit, status: :unprocessable_entity
+      render json: { ok: false, error: result.error }, status: :unprocessable_entity
     end
+  end
+
+  def publish
+    authorize @document, :publish?
+    if params[:document].present?
+      apply_owner_for_publish!
+      unless clarity_library_admin? || @document.errors.any?
+        ensure_creator_owner_unless_admin!(@document)
+      end
+      if @document.errors.any?
+        redirect_to review_draft_organization_clarity_document_path(@organization, @document),
+                    alert: @document.errors.full_messages.to_sentence
+        return
+      end
+
+      ClarityLibrary::AutosaveDraft.call(
+        document: @document,
+        teammate: current_company_teammate,
+        attributes: draft_attributes_from_params.merge(owner_key: @document.owner_key_value)
+      )
+    end
+
+    draft = current_draft
+    unless draft&.dirty?
+      redirect_to edit_organization_clarity_document_path(@organization, @document),
+                  notice: "No drafted changes to publish."
+      return
+    end
+
+    reverify = params[:publish_mode].to_s == "reverify" ||
+               ActiveModel::Type::Boolean.new.cast(params[:reverify])
+    result = ClarityLibrary::PublishDraft.call(
+      document: @document,
+      draft: draft,
+      actor: current_company_teammate,
+      reverify: reverify,
+      force: ActiveModel::Type::Boolean.new.cast(params[:force])
+    )
+    notice =
+      if reverify
+        "Document published and marked as re-verified."
+      else
+        "Document published."
+      end
+    handle_publish_result(result, notice: notice)
+  end
+
+  def discard_draft
+    authorize @document, :discard_draft?
+    draft = current_draft
+    unless draft&.dirty?
+      redirect_to edit_organization_clarity_document_path(@organization, @document),
+                  notice: "Nothing to discard — your draft matches the published document."
+      return
+    end
+
+    draft.destroy
+    redirect_to organization_clarity_document_path(@organization, @document),
+                notice: "Draft discarded. Readers still see the last published version."
   end
 
   def archive
@@ -156,6 +255,86 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def set_document
     @document = Document.for_organization(@organization).find(params[:id])
+  end
+
+  def current_draft
+    @document.document_drafts.find_by(company_teammate: current_company_teammate)
+  end
+
+  def find_or_seed_draft!
+    draft = current_draft
+    return draft if draft
+
+    result = ClarityLibrary::AutosaveDraft.call(
+      document: @document,
+      teammate: current_company_teammate,
+      attributes: {
+        title: @document.title,
+        kind: @document.kind,
+        owner_key: @document.owner_key_value,
+        blocks_json: @document.block_note_initial_content,
+        rendered_html: @document.rendered_html
+      }
+    )
+    result.draft
+  end
+
+  def hydrate_document_from_draft!(draft)
+    return unless draft
+
+    @document.title = draft.title if draft.title.present?
+    @document.kind = draft.kind if draft.kind.present?
+    @document.assign_owner_from_key!(draft.owner_key) if draft.owner_key.present?
+    @editor_initial_blocks = draft.blocks_array.presence || @document.block_note_initial_content
+    @editor_preview_html = draft.rendered_html.to_s.presence || @document.rendered_html.to_s
+    @document.blocks_json = @editor_initial_blocks.to_json
+    @document.rendered_html = @editor_preview_html if @editor_preview_html.present?
+    @draft_conflict = draft.conflict_with_published?
+  end
+
+  def draft_attributes_from_params
+    permitted = params.fetch(:document, {}).permit(
+      :title, :kind, :owner_key, :blocks_json, :rendered_html
+    )
+    {
+      title: permitted[:title],
+      kind: permitted[:kind],
+      owner_key: permitted[:owner_key],
+      blocks_json: permitted[:blocks_json],
+      rendered_html: permitted[:rendered_html]
+    }.compact
+  end
+
+  def autosave_current_draft!
+    ClarityLibrary::AutosaveDraft.call(
+      document: @document,
+      teammate: current_company_teammate,
+      attributes: draft_attributes_from_params
+    )
+  end
+
+  # Resolve owner (including create-Library-co-owners) onto @document without saving blocks.
+  def apply_owner_for_publish!
+    key = params.dig(:document, :owner_key)
+    return if key.blank?
+
+    previous_blocks_json = @document.blocks_json
+    previous_body = @document.body
+    assign_document_attributes(@document)
+    @document.blocks_json = previous_blocks_json
+    @document.body = previous_body
+  end
+
+  def handle_publish_result(result, notice:)
+    if result.ok
+      redirect_to organization_clarity_document_path(@organization, @document), notice: notice
+    elsif result.conflict
+      redirect_to review_draft_organization_clarity_document_path(@organization, @document, force_available: 1),
+                  alert: "Someone published while you were editing. Review the diff, then publish again to overwrite (last write wins), or discard."
+    else
+      redirect_to review_draft_organization_clarity_document_path(@organization, @document),
+                  alert: result.error.presence || "Could not publish draft."
+    end
   end
 
   def preload_document_owner_for_show!
