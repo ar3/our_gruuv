@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+module ClarityLibrary
+  # Turns Clarity Library index query params into grey spotlight-footer pills.
+  class IndexFilterDisplay
+    NON_FILTER_KEYS = %w[
+      view spotlight page controller action organization_id id
+      return_url return_text utf8 authenticity_token commit _method
+    ].freeze
+
+    DRAFT_FILTER_LABELS = {
+      "all" => "All",
+      "publishable" => "Has drafts I can publish"
+    }.freeze
+
+    Pill = Struct.new(:key, :label, keyword_init: true)
+
+    def self.pills(params:)
+      new(params: params).pills
+    end
+
+    def initialize(params:)
+      @params = params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h
+      @params = @params.with_indifferent_access
+    end
+
+    def pills
+      result = []
+      result.concat(kind_pills)
+      result.concat(draft_pills)
+
+      leftover = @params.keys.map(&:to_s) - NON_FILTER_KEYS - %w[drafts kinds]
+      leftover.each do |key|
+        value = @params[key]
+        next if value.blank?
+
+        result << Pill.new(key: key, label: "#{key.humanize}: #{value}")
+      end
+
+      result.presence || [Pill.new(key: "all", label: "All")]
+    end
+
+    private
+
+    def draft_pills
+      drafts = @params[:drafts].to_s
+      return [] if drafts.blank? || drafts == "all"
+
+      [
+        Pill.new(
+          key: "drafts:#{drafts}",
+          label: DRAFT_FILTER_LABELS.fetch(drafts, drafts.humanize)
+        )
+      ]
+    end
+
+    def kind_pills
+      kinds = DocumentsIndex.normalize_kinds(@params[:kinds])
+      kinds.map do |kind|
+        Pill.new(
+          key: "kinds:#{kind}",
+          label: Document.kind_label(kind)
+        )
+      end
+    end
+  end
+end

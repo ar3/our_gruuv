@@ -1,5 +1,7 @@
 - content_for :title, "OG Clarity Library"
 - page_help_id = "clarityLibraryIndexPageHelp"
+- filter_pills = ClarityLibrary::IndexFilterDisplay.pills(params: request.query_parameters)
+- customize_params = request.query_parameters.except("controller", "action", "page")
 
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: nil }])
@@ -27,24 +29,91 @@
            current_lens: :list,
            trailing: object_lens_trailing
 
+- content_for :header_action do
+  = link_to customize_view_organization_clarity_documents_path(@organization, customize_params), class: "btn btn-outline-secondary" do
+    %i.bi.bi-funnel.me-2
+    Customize View
+
 .collapse.mb-4{id: page_help_id}
   = render "organizations/clarity_documents/page_help_index"
 
-- if @documents.any?
-  .list-group
-    - @documents.each do |document|
-      = link_to organization_clarity_document_path(@organization, document), class: "list-group-item list-group-item-action" do
-        .d-flex.justify-content-between.align-items-start.gap-3
-          %div
-            .fw-semibold= document.title
-            .small.text-muted
-              = document.kind_label
-              %span.mx-1 ·
-              Owned by #{document.owner_display_name}
-          .small.text-muted.text-nowrap
-            = pluralize(document.blocks.size, "block")
-- else
-  .alert.alert-light.border
-    %p.mb-2 No documents yet.
-    - if @can_create
-      = link_to "Create the first document", new_organization_clarity_document_path(@organization), class: "btn btn-primary btn-sm"
+/ Spotlight Section — body when a spotlight is selected; footer always kept
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      - if @spotlight == "drafts" && @spotlight_stats
+        .card-body
+          .row.text-center.g-3
+            .col-md-4
+              .h3.mb-0.text-primary= @spotlight_stats[:docs_with_dirty_drafts]
+              %small.text-muted Docs with dirty drafts
+            .col-md-4
+              .h3.mb-0.text-primary= @spotlight_stats[:publishable_docs_with_dirty_drafts]
+              %small.text-muted Publishable docs with drafts
+            .col-md-4
+              .h3.mb-0.text-primary= @spotlight_stats[:dirty_drafts_on_publishable_docs]
+              %small.text-muted Dirty drafts you can publish
+          .mt-3.text-center
+            -# Spotlight selection itself does not filter; this link explicitly applies the drafts filter.
+            = link_to "Show docs with drafts I can publish",
+                      clarity_library_index_path_with(@organization, drafts: "publishable", view: "drafts", spotlight: "drafts"),
+                      class: "btn btn-outline-primary btn-sm"
+      .card-footer.bg-light
+        .row.align-items-start
+          .col-md-6
+            %small.text-muted.d-block.mb-1
+              %i.bi.bi-funnel.me-1
+              Filters:
+              - filter_pills.each do |pill|
+                %span.badge.rounded-pill.text-bg-secondary.me-1= pill.label
+            %small.text-muted.d-block
+              Change filters in
+              = link_to "Customize View", customize_view_organization_clarity_documents_path(@organization, customize_params), class: "link-secondary"
+          .col-md-6.text-md-end.mt-2.mt-md-0
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "View",
+                     icon: "eye",
+                     current_label: clarity_library_view_style_label(@view_style),
+                     current_value: @view_style,
+                     options: [["List", "list"], ["Drafts", "drafts"]],
+                     path_for: ->(value) { clarity_library_index_path_with(@organization, view: value) }
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "Spotlight",
+                     icon: "lightning",
+                     current_label: clarity_library_spotlight_label(@spotlight),
+                     current_value: @spotlight,
+                     options: [["None", "none"], ["Drafts", "drafts"]],
+                     path_for: ->(value) { clarity_library_index_path_with(@organization, spotlight: value) }
+
+.row.justify-content-center
+  .col-lg-12
+    - if @documents.any?
+      .list-group
+        - @documents.each do |document|
+          - show_path = @view_style == "drafts" ? organization_clarity_document_path(@organization, document, anchor: "clarity-document-drafts") : organization_clarity_document_path(@organization, document)
+          = link_to show_path, class: "list-group-item list-group-item-action" do
+            .d-flex.justify-content-between.align-items-start.gap-3
+              %div
+                .fw-semibold= document.title
+                .small.text-muted
+                  = document.kind_label
+                  %span.mx-1 ·
+                  Owned by #{document.owner_display_name}
+                - if @view_style == "drafts"
+                  - dirty_count = clarity_document_dirty_draft_count(document)
+                  .small.mt-1
+                    - if dirty_count.positive?
+                      %span.badge.text-bg-warning= pluralize(dirty_count, "dirty draft")
+                    - else
+                      %span.text-muted No dirty drafts
+              .small.text-muted.text-nowrap
+                = pluralize(document.blocks.size, "block")
+    - else
+      .alert.alert-light.border
+        %p.mb-2
+          - if @draft_filter == "publishable"
+            No documents with drafts you can publish.
+          - else
+            No documents yet.
+        - if @can_create && @draft_filter != "publishable"
+          = link_to "Create the first document", new_organization_clarity_document_path(@organization), class: "btn btn-primary btn-sm"

@@ -113,4 +113,30 @@ module ClarityDocumentsHelper
 
     safe_join(parts)
   end
+
+  def clarity_library_index_path_with(organization, overrides = {})
+    query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
+    query = query.except("controller", "action", "id", "organization_id")
+    organization_clarity_documents_path(organization, query)
+  end
+
+  def clarity_library_draft_filter_label(filter)
+    filter.to_s == "publishable" ? "Has drafts I can publish" : "All"
+  end
+
+  def clarity_library_view_style_label(style)
+    style.to_s == "drafts" ? "Drafts" : "List"
+  end
+
+  def clarity_library_spotlight_label(spotlight)
+    spotlight.to_s == "drafts" ? "Drafts" : "None"
+  end
+
+  def clarity_document_dirty_draft_count(document)
+    if document.association(:document_drafts).loaded?
+      document.document_drafts.count(&:dirty?)
+    else
+      document.document_drafts.dirty_only.count
+    end
+  end
 end

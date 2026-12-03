@@ -38,7 +38,9 @@ module ClarityLibrary
         @draft.destroy!
       end
 
-      Result.new(ok: true, document: @document.reload)
+      document = @document.reload
+      DocumentDraft.refresh_dirty_for_document!(document)
+      Result.new(ok: true, document: document)
     rescue StandardError => e
       Result.new(ok: false, document: @document, error: e.message)
     end

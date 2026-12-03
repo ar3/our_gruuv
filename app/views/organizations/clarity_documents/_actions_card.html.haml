@@ -1,7 +1,9 @@
--# Locals expected via controller assigns: @document, @organization, @linked_assignments, @can_edit, @can_publish, @can_manage_assignment_links
+-# Locals expected via controller assigns: @document, @organization, @linked_assignments, @can_edit, @can_publish, @can_manage_assignment_links, @draft_dirty, @dirty_drafts, @viewer_draft
 - created_name, created_at = document_audit_created_meta(@document)
 - updated_name, updated_at = document_audit_last_updated_meta(@document)
 - can_publish = @can_publish
+- draft_dirty = @draft_dirty
+- dirty_drafts = @dirty_drafts || []
 
 .card.border.d-flex.flex-column{ role: "region", "aria-labelledby": "clarity-document-actions" }
   .card-header
@@ -21,6 +23,27 @@
               %i.bi.bi-pencil.me-2
               Edit document
           %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": "You need access to this organization to edit a draft"}
+
+      - if draft_dirty && @viewer_draft
+        = link_to review_organization_clarity_document_draft_path(@organization, @document, @viewer_draft), class: "btn btn-primary btn-sm w-100" do
+          %i.bi.bi-diff.me-2
+          Review drafted changes
+        %p.small.text-muted.mb-0
+          You have unpublished draft changes.
+
+      #clarity-document-drafts.mt-1
+        %h6.text-muted.small.mb-1 Drafts
+        - if dirty_drafts.any?
+          %ul.list-unstyled.mb-0.small
+            - dirty_drafts.each do |draft|
+              %li.mb-2
+                = link_to draft.company_teammate.person.display_name, review_organization_clarity_document_draft_path(@organization, @document, draft), class: "text-decoration-none"
+                .text-muted
+                  Started #{format_time_in_user_timezone(draft.created_at)}
+                  %span.mx-1 ·
+                  last edited #{format_time_in_user_timezone(draft.updated_at)}
+        - else
+          %p.small.text-muted.mb-0 No unpublished drafts.
 
       - unless @document.archived?
         - if @can_reverify

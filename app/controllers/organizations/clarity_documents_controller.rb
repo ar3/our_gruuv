@@ -13,8 +13,42 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def index
     authorize Document
-    @documents = policy_scope(Document).for_organization(@organization).ordered.includes(:owner, :blocks)
+    index_result = ClarityLibrary::DocumentsIndex.call(
+      organization: @organization,
+      teammate: current_company_teammate,
+      params: params,
+      relation: policy_scope(Document)
+    )
+    @documents = index_result.documents
+    @view_style = index_result.view_style
+    @draft_filter = index_result.draft_filter
+    @selected_kinds = index_result.selected_kinds
+    @spotlight = index_result.spotlight
+    @spotlight_stats = index_result.spotlight_stats
     @can_create = DocumentPolicy.new(pundit_user, Document.new(organization: @organization)).create?
+  end
+
+  def customize_view
+    authorize Document, :index?
+    @view_style = clarity_index_param(params[:view], ClarityLibrary::DocumentsIndex::VIEW_STYLES, "list")
+    @draft_filter = clarity_index_param(params[:drafts], ClarityLibrary::DocumentsIndex::DRAFT_FILTERS, "all")
+    @selected_kinds = ClarityLibrary::DocumentsIndex.normalize_kinds(params[:kinds])
+    @spotlight = clarity_index_param(params[:spotlight], ClarityLibrary::DocumentsIndex::SPOTLIGHTS, "none")
+    return_params = params.except(:controller, :action, :page).permit!.to_h
+    @return_url = organization_clarity_documents_path(@organization, return_params)
+    @return_text = "Back to OG Clarity Library"
+    render layout: "overlay"
+  end
+
+  def update_view
+    authorize Document, :index?
+    redirect_params = {}
+    redirect_params[:drafts] = params[:drafts] if params[:drafts].present?
+    redirect_params[:view] = params[:view] if params[:view].present?
+    redirect_params[:spotlight] = params[:spotlight] if params[:spotlight].present?
+    kinds = ClarityLibrary::DocumentsIndex.normalize_kinds(params[:kinds])
+    redirect_params[:kinds] = kinds if kinds.any?
+    redirect_to organization_clarity_documents_path(@organization, redirect_params)
   end
 
   def show
@@ -28,6 +62,12 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @can_manage_assignment_links = @can_manage_links
     @can_reverify = policy(@document).reverify?
     @can_react = policy(@document).react?
+    @viewer_draft = current_draft
+    @draft_dirty = @viewer_draft&.dirty?
+    @dirty_drafts = @document.document_drafts
+                             .dirty_only
+                             .includes(company_teammate: :person)
+                             .order(:created_at, :id)
     @freshness = @document.freshness_result
     @latest_reaction_by_me = @document.document_reactions
                                       .where(company_teammate: current_company_teammate)
@@ -83,16 +123,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def review_draft
     authorize @document, :review_draft?
-    @draft = current_draft || find_or_seed_draft!
-    unless @draft.dirty?
-      redirect_to edit_organization_clarity_document_path(@organization, @document),
-                  notice: "No drafted changes to review yet."
-      return
-    end
-
-    @can_publish = policy(@document).publish?
-    @draft_conflict = @draft.conflict_with_published?
-    @field_diffs = ClarityLibrary::DraftDiff.call(document: @document, draft: @draft)
+    draft = current_draft || find_or_seed_draft!
+    redirect_to review_organization_clarity_document_draft_path(@organization, @document, draft)
   end
 
   def update
@@ -132,24 +164,6 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def publish
     authorize @document, :publish?
-    if params[:document].present?
-      apply_owner_for_publish!
-      unless clarity_library_admin? || @document.errors.any?
-        ensure_creator_owner_unless_admin!(@document)
-      end
-      if @document.errors.any?
-        redirect_to review_draft_organization_clarity_document_path(@organization, @document),
-                    alert: @document.errors.full_messages.to_sentence
-        return
-      end
-
-      ClarityLibrary::AutosaveDraft.call(
-        document: @document,
-        teammate: current_company_teammate,
-        attributes: draft_attributes_from_params.merge(owner_key: @document.owner_key_value)
-      )
-    end
-
     draft = current_draft
     unless draft&.dirty?
       redirect_to edit_organization_clarity_document_path(@organization, @document),
@@ -172,7 +186,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       else
         "Document published."
       end
-    handle_publish_result(result, notice: notice)
+    handle_publish_result(result, notice: notice, draft: draft)
   end
 
   def discard_draft
@@ -276,6 +290,10 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
         rendered_html: @document.rendered_html
       }
     )
+    unless result.ok && result.draft&.persisted?
+      raise "Could not seed document draft: #{result.error.presence || 'unknown error'}"
+    end
+
     result.draft
   end
 
@@ -325,16 +343,31 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @document.body = previous_body
   end
 
-  def handle_publish_result(result, notice:)
+  def handle_publish_result(result, notice:, draft: nil)
+    draft ||= current_draft
+
     if result.ok
       redirect_to organization_clarity_document_path(@organization, @document), notice: notice
     elsif result.conflict
-      redirect_to review_draft_organization_clarity_document_path(@organization, @document, force_available: 1),
+      redirect_to draft_review_path(draft, force_available: 1),
                   alert: "Someone published while you were editing. Review the diff, then publish again to overwrite (last write wins), or discard."
     else
-      redirect_to review_draft_organization_clarity_document_path(@organization, @document),
+      redirect_to draft_review_path(draft),
                   alert: result.error.presence || "Could not publish draft."
     end
+  end
+
+  def draft_review_path(draft, **extra)
+    if draft
+      review_organization_clarity_document_draft_path(@organization, @document, draft, **extra)
+    else
+      review_draft_organization_clarity_document_path(@organization, @document, **extra)
+    end
+  end
+
+  def clarity_index_param(value, allowed, default)
+    text = value.to_s
+    allowed.include?(text) ? text : default
   end
 
   def preload_document_owner_for_show!

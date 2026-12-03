@@ -1,13 +1,18 @@
 # frozen_string_literal: true
 
-# Private per-teammate WIP snapshot for a Clarity Library document.
+# Per-teammate WIP snapshot for a Clarity Library document.
 # Autosave writes here; Publish copies onto published Document/Blocks.
+# `dirty` is persisted for index filters; kept in sync via before_validation.
 class DocumentDraft < ApplicationRecord
   belongs_to :document
   belongs_to :company_teammate
 
   validates :base_published_at, presence: true
   validates :company_teammate_id, uniqueness: { scope: :document_id }
+
+  before_validation :sync_dirty_flag
+
+  scope :dirty_only, -> { where(dirty: true) }
 
   def blocks_array
     case blocks_json
@@ -29,7 +34,8 @@ class DocumentDraft < ApplicationRecord
   end
 
   # True when this draft differs from the currently published document.
-  def dirty?
+  # Prefer the persisted `dirty` column for queries; this recomputes.
+  def differs_from_published?
     return true if title.present? && title != document.title
     return true if kind.present? && kind != document.kind
     return true if owner_key.present? && owner_key != document.owner_key_value
@@ -37,7 +43,27 @@ class DocumentDraft < ApplicationRecord
     normalize_blocks(blocks_array) != normalize_blocks(document.block_note_initial_content)
   end
 
+  # Back-compat alias used across controllers/views before the column existed.
+  def dirty?
+    has_attribute?(:dirty) ? dirty : differs_from_published?
+  end
+
+  def refresh_dirty_column!
+    next_dirty = differs_from_published?
+    return if dirty == next_dirty
+
+    update_column(:dirty, next_dirty)
+  end
+
+  def self.refresh_dirty_for_document!(document)
+    where(document_id: document.id).includes(:document, document: :blocks).find_each(&:refresh_dirty_column!)
+  end
+
   private
+
+  def sync_dirty_flag
+    self.dirty = differs_from_published?
+  end
 
   def normalize_blocks(raw)
     Array(raw).map do |block|
@@ -52,4 +78,3 @@ class DocumentDraft < ApplicationRecord
     end
   end
 end
-

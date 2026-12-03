@@ -919,6 +919,10 @@ Rails.application.routes.draw do
         to: "organizations/clarity_embed_targets#index",
         as: :clarity_embed_targets
     resources :clarity_documents, path: "clarity-library", module: :organizations, except: [:destroy] do
+      collection do
+        get :customize_view
+        patch :update_view
+      end
       member do
         delete :unlink_assignment
         get :manage_links
@@ -931,6 +935,13 @@ Rails.application.routes.draw do
         get :review_draft
         post :publish
         delete :discard_draft
+      end
+      resources :drafts, only: [], controller: "clarity_document_drafts" do
+        member do
+          get :review
+          post :publish
+          delete :discard
+        end
       end
       resources :reactions, only: [:create], controller: "clarity_document_reactions"
     end

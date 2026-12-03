@@ -119,6 +119,26 @@ class Document < ApplicationRecord
   scope :ordered, -> { order(:title) }
   scope :unarchived, -> { where(deleted_at: nil) }
   scope :archived, -> { where.not(deleted_at: nil) }
+  scope :with_dirty_drafts, -> {
+    where(id: DocumentDraft.dirty_only.select(:document_id))
+  }
+
+  # Docs the teammate can publish (owner person, member of owner team, or Clarity Library Admin).
+  # Platform admins are handled by callers that already bypass via policy.
+  scope :publishable_by, ->(teammate) {
+    if teammate.blank?
+      none
+    elsif teammate.person&.admin? || teammate.person&.og_admin? || teammate.can_manage_clarity_library?
+      all
+    else
+      team_ids = teammate.team_ids
+      where(
+        "(owner_type = ? AND owner_id = ?) OR (owner_type = ? AND owner_id IN (?))",
+        "CompanyTeammate", teammate.id,
+        "Team", team_ids.presence || [0]
+      )
+    end
+  }
 
   attr_accessor :body
   attr_accessor :blocks_json

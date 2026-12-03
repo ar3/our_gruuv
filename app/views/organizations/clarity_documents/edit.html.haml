@@ -22,4 +22,10 @@
     %strong Someone published while you were editing.
     Review your drafted changes when ready — publishing will overwrite (last write wins) unless you discard.
 
+- if @draft.present?
+  %p.small.text-muted.mb-3{role: "status", data: {clarity_draft_meta: true}}
+    Draft started #{format_time_in_user_timezone(@draft.created_at)}
+    %span.mx-1 ·
+    last saved #{format_time_in_user_timezone(@draft.updated_at)}
+
 = render "form", document: @document, submit_label: "Save document", can_publish: @can_publish, draft_dirty: @draft_dirty

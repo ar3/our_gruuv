@@ -1,0 +1,76 @@
+- content_for :title, "Customize View"
+
+- content_for :header do
+  Customize OG Clarity Library View
+- content_for :return_url do
+  = @return_url || organization_clarity_documents_path(@organization)
+- content_for :return_text do
+  = @return_text || "Back to OG Clarity Library"
+
+= form_with url: update_view_organization_clarity_documents_path(@organization), method: :patch, local: true do |form|
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select what documents you see
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold Types
+          %p.small.text-muted.mb-3 Leave all unchecked to include every type.
+          - Document::KIND_GROUPS.each do |group|
+            .mb-3
+              %h3.h6.mb-2= group[:title]
+              .row.g-2
+                - group[:kinds].each do |kind|
+                  .col-md-6
+                    .form-check
+                      = check_box_tag "kinds[]", kind, @selected_kinds.include?(kind), class: "form-check-input", id: "kind_#{kind}"
+                      = label_tag "kind_#{kind}", Document.kind_label(kind), class: "form-check-label"
+
+          %hr.my-3
+          %label.form-label.fw-bold Drafts
+          .mb-3
+            .form-check
+              = radio_button_tag "drafts", "all", @draft_filter != "publishable", class: "form-check-input", id: "drafts_all"
+              = label_tag "drafts_all", "All documents", class: "form-check-label"
+            .form-check
+              = radio_button_tag "drafts", "publishable", @draft_filter == "publishable", class: "form-check-input", id: "drafts_publishable"
+              = label_tag "drafts_publishable", "Has drafts I can publish", class: "form-check-label"
+
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select how you see them
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold View style
+          .mb-3
+            .form-check
+              = radio_button_tag "view", "list", @view_style != "drafts", class: "form-check-input", id: "view_list"
+              = label_tag "view_list", "List", class: "form-check-label"
+            .form-check
+              = radio_button_tag "view", "drafts", @view_style == "drafts", class: "form-check-input", id: "view_drafts"
+              = label_tag "view_drafts", "Drafts", class: "form-check-label"
+
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select the spotlight
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold Spotlight
+          .mb-3
+            .form-check
+              = radio_button_tag "spotlight", "none", @spotlight != "drafts", class: "form-check-input", id: "spotlight_none"
+              = label_tag "spotlight_none", "None", class: "form-check-label"
+            .form-check
+              = radio_button_tag "spotlight", "drafts", @spotlight == "drafts", class: "form-check-input", id: "spotlight_drafts"
+              = label_tag "spotlight_drafts", "Drafts", class: "form-check-label"
+
+  .row
+    .col-12
+      .d-flex.gap-2.mt-4.mb-4
+        = form.submit "Apply View", class: "btn btn-primary"
+        = link_to "Cancel", @return_url || organization_clarity_documents_path(@organization), class: "btn btn-outline-secondary"

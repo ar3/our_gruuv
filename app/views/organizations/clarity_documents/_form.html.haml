@@ -132,20 +132,22 @@
 
   .d-flex.flex-wrap.align-items-center.gap-2{data: {clarity_draft_actions: true}}
     - if editing_existing
+      - review_url = @draft&.persisted? ? review_organization_clarity_document_draft_path(@organization, document, @draft) : review_draft_organization_clarity_document_path(@organization, document)
+      - discard_url = @draft&.persisted? ? discard_organization_clarity_document_draft_path(@organization, document, @draft) : discard_draft_organization_clarity_document_path(@organization, document)
       %span{data: {clarity_review_wrap: true}}
         - if draft_dirty
-          = link_to "Review drafted changes", review_draft_organization_clarity_document_path(@organization, document), class: "btn btn-primary", data: {clarity_review_enabled: true}
+          = link_to "Review drafted changes", review_url, class: "btn btn-primary", data: {clarity_review_enabled: true}
         - else
           %button.btn.btn-primary{type: "button", disabled: true, title: "Make a change first — your draft still matches the published document", data: {bs_toggle: "tooltip", clarity_review_disabled: true}}
             Review drafted changes
-          = link_to "Review drafted changes", review_draft_organization_clarity_document_path(@organization, document), class: "btn btn-primary d-none", data: {clarity_review_enabled: true}
+          = link_to "Review drafted changes", review_url, class: "btn btn-primary d-none", data: {clarity_review_enabled: true}
       %span{data: {clarity_discard_wrap: true}}
         - if draft_dirty
-          = link_to "Discard draft", discard_draft_organization_clarity_document_path(@organization, document), data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version.", clarity_discard_enabled: true }, class: "btn btn-outline-danger"
+          = link_to "Discard draft", discard_url, data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version.", clarity_discard_enabled: true }, class: "btn btn-outline-danger"
         - else
           %button.btn.btn-outline-danger{type: "button", disabled: true, title: "Nothing to discard — your draft matches the published document", data: {bs_toggle: "tooltip", clarity_discard_disabled: true}}
             Discard draft
-          = link_to "Discard draft", discard_draft_organization_clarity_document_path(@organization, document), data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version.", clarity_discard_enabled: true }, class: "btn btn-outline-danger d-none"
+          = link_to "Discard draft", discard_url, data: { turbo_method: :delete, turbo_confirm: "Discard your private draft? Readers still see the last published version.", clarity_discard_enabled: true }, class: "btn btn-outline-danger d-none"
     - else
       = f.submit submit_label, class: "btn btn-primary"
     - cancel_url = document.persisted? ? organization_clarity_document_path(@organization, document) : organization_clarity_documents_path(@organization)

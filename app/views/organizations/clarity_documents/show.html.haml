@@ -6,12 +6,31 @@
     %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
       = @document.title
       %span.badge.fs-6{class: document_freshness_badge_class(@freshness.status)}= document_freshness_label(@freshness.status)
+      - if @draft_dirty
+        %span.badge.fs-6.text-bg-warning Unpublished draft
       = render "shared/page_help/header_info_button",
                collapse_id: page_help_id,
                tooltip: "Read this Clarity Library document. Click for details."
+      - if @draft_dirty && @viewer_draft
+        = link_to review_organization_clarity_document_draft_path(@organization, @document, @viewer_draft),
+                  class: "btn btn-primary",
+                  title: "Review your unpublished draft changes",
+                  "aria-label" => "Review drafted changes",
+                  data: { "bs-toggle" => "tooltip" } do
+          %i.bi.bi-diff.me-1{"aria-hidden" => "true"}
+          Review drafted changes
+      - elsif @dirty_drafts.present?
+        = link_to organization_clarity_document_path(@organization, @document, anchor: "clarity-document-drafts"),
+                  class: "btn btn-outline-primary",
+                  title: "Jump to drafts on this document",
+                  "aria-label" => "View drafts",
+                  data: { "bs-toggle" => "tooltip" } do
+          %i.bi.bi-people.me-1{"aria-hidden" => "true"}
+          View drafts
+
       - if @can_edit
         = link_to edit_organization_clarity_document_path(@organization, @document),
-                  class: "btn btn-primary",
+                  class: (@draft_dirty ? "btn btn-outline-primary" : "btn btn-primary"),
                   title: (@can_publish ? "Edit Document" : "Edit draft (an admin must publish)"),
                   "aria-label" => "Edit Document",
                   data: { "bs-toggle" => "tooltip" } do

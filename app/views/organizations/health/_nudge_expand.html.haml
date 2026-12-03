@@ -25,12 +25,20 @@
       %div{"data-controller" => "protect-flow-nudge-draft"}
         .mb-3
           %label.form-label.fw-semibold.small.text-muted.mb-1 Message
+          -# Grammarly / LanguageTool can lock Chrome on long drafts (Page Unresponsive).
+          -# String keys keep data-gramm_editor underscore (Grammarly's expected form).
           = text_area_tag :body_preview,
                           draft_text,
                           class: "form-control font-monospace small",
                           rows: 12,
                           maxlength: HealthNudges::SuggestedBody::MAX_CHARS,
-                          data: { protect_flow_nudge_draft_target: "textarea", action: "input->protect-flow-nudge-draft#syncHidden" }
+                          spellcheck: false,
+                          "data-gramm" => "false",
+                          "data-gramm_editor" => "false",
+                          "data-enable-grammarly" => "false",
+                          "data-lt-active" => "false",
+                          "data-protect-flow-nudge-draft-target" => "textarea",
+                          "data-action" => "input->protect-flow-nudge-draft#syncHidden"
           %p.small.text-muted.mb-2
             Plain text for the main Slack message. We'll automatically add a link/button to this
             #{label} page (with this manager selected). Person details stay in the thread.

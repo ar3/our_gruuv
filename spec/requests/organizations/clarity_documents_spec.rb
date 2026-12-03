@@ -39,6 +39,49 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Goal of this page")
       expect(response.body).to include("Shared Process")
       expect(response.body).to include("Add new Document")
+      expect(response.body).to include("Spotlight")
+      expect(response.body).to include("Customize View")
+      expect(response.body).to include(customize_view_organization_clarity_documents_path(organization))
+      expect(response.body).not_to include('aria-label="Drafts filter"')
+      # Spotlight card (with footer) comes before the document list.
+      expect(response.body.index("card-footer")).to be < response.body.index("Shared Process")
+    end
+
+    it "renders customize view and applies params back to the index" do
+      get customize_view_organization_clarity_documents_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Customize OG Clarity Library View")
+      expect(response.body).to include("Has drafts I can publish")
+      expect(response.body).to include("How-to / SOP")
+      expect(response.body).to include("Drafts")
+
+      patch update_view_organization_clarity_documents_path(organization),
+            params: {
+              drafts: "publishable",
+              view: "drafts",
+              spotlight: "drafts",
+              kinds: %w[how_to playbook]
+            }
+      expect(response).to redirect_to(
+        organization_clarity_documents_path(
+          organization,
+          drafts: "publishable",
+          view: "drafts",
+          spotlight: "drafts",
+          kinds: %w[how_to playbook]
+        )
+      )
+    end
+
+    it "filters the list by selected kinds" do
+      create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "SOP Doc", kind: "how_to")
+      create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Playbook Doc", kind: "playbook")
+
+      get organization_clarity_documents_path(organization, kinds: ["how_to"])
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("SOP Doc")
+      expect(response.body).not_to include("Playbook Doc")
+      expect(response.body).to include("How-to / SOP")
     end
   end
 
@@ -324,9 +367,16 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("spinner-border")
       expect(response.body).to include("clarity-editor-status__banner")
       expect(response.body).to include("Review drafted changes")
+      expect(response.body).to include("Draft started")
+      expect(response.body).to include("last saved")
       expect(response.body).to include("document[blocks_json]")
       expect(response.body).to include("Old content")
       expect(response.body).not_to include("Archive document")
+      draft = document.document_drafts.find_by!(company_teammate: person_teammate)
+      expect(draft).to be_persisted
+      expect(response.body).to include(
+        review_organization_clarity_document_draft_path(organization, document, draft)
+      )
 
       blocks_json = [
         {
