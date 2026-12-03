@@ -1,6 +1,7 @@
 class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseController
   include ProfileImageParams
   include ClarityLibraryObjectLinking
+  include Organizations::AssignsGoalsConfidenceHierarchy
 
   before_action :require_authentication
   before_action :set_team, only: [
@@ -65,13 +66,20 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
                   else
                     Goal.none
                   end
-    assign_team_goals_confidence_hierarchy!
+    assign_goals_confidence_hierarchy!(@team_goals)
+    @teams_by_department_for_switcher = TeamsByDepartmentForSwitcher.call(
+      scope: policy_scope(Team).where(company: @organization)
+    )
 
     load_team_ownership_sections
   end
 
   def new
     @team = Team.new(company: @organization)
+    if params[:department_id].present?
+      dept = Department.for_company(@organization).active.find_by(id: params[:department_id])
+      @team.department = dept if dept
+    end
     authorize @team, :create?
     @departments = Department.for_company(@organization).active.ordered.sort_by(&:display_name)
   end
@@ -259,7 +267,7 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     id_from_params = params[:id].to_s.split('-').first.to_i
     return if id_from_params.zero?
 
-    @team = Team.for_company(@organization).active.find(id_from_params)
+    @team = Team.for_company(@organization).active.includes(:department).find(id_from_params)
   rescue ActiveRecord::RecordNotFound
     raise ActiveRecord::RecordNotFound
   end
@@ -290,31 +298,6 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     return true if current_company_teammate&.can_manage_departments_and_teams?
 
     false
-  end
-
-  def assign_team_goals_confidence_hierarchy!
-    goals = @team_goals.to_a
-    if goals.empty?
-      @confidence_hierarchy = nil
-      @confidence_hierarchy_rows = []
-      @most_recent_check_ins_by_goal = {}
-      @current_week_check_ins_by_goal = {}
-      @can_check_in_goals = Set.new
-      return
-    end
-
-    @confidence_hierarchy = Goals::ConfidenceHierarchy.new(goals: goals)
-    @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
-
-    hierarchy = Goals::HierarchyWithCheckInsQuery.new(
-      goals: goals,
-      current_person: current_person,
-      organization: @organization
-    ).call
-
-    @most_recent_check_ins_by_goal = hierarchy[:most_recent_check_ins_by_goal]
-    @current_week_check_ins_by_goal = hierarchy[:current_week_check_ins_by_goal]
-    @can_check_in_goals = hierarchy[:can_check_in_goals]
   end
 
   def load_team_ownership_sections

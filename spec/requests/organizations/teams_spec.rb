@@ -247,20 +247,31 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Department')
       expect(response.body).to include(dept.display_name)
       expect(response.body).to include(organization_department_path(organization, dept))
+      # Breadcrumb: Teams → department → team
+      teams_crumb_idx = response.body.index(organization_teams_path(organization))
+      dept_crumb_idx = response.body.index(organization_department_path(organization, dept))
+      expect(teams_crumb_idx).to be_present
+      expect(dept_crumb_idx).to be_present
+      expect(teams_crumb_idx).to be < dept_crumb_idx
     end
 
     it 'displays No department when team has no department' do
       get organization_team_path(organization, team)
       expect(response).to have_http_status(:success)
       expect(response.body).to include('No department')
+      expect(response.body).not_to include('organization/departments/')
     end
 
-    it 'renders page help, header edit, and actions spotlight without team details card' do
+    it 'renders page help, header edit, team switcher, and actions spotlight without team details card' do
+      other_team = create(:team, company: organization, name: 'Other Squad')
+
       get organization_team_path(organization, team)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('teamShowPageHelp')
       expect(response.body).to include('Edit Team')
+      expect(response.body).to include('Switch team')
+      expect(response.body).to include(organization_team_path(organization, other_team))
       expect(response.body).to include('Spotlight')
       expect(response.body).to include('Actions')
       expect(response.body).to include(manage_members_organization_team_path(organization, team))

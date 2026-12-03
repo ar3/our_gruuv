@@ -6,17 +6,24 @@
 - can_update_team = policy(@team).update?
 - can_archive_team = policy(@team).archive?
 
+- team_show_crumbs = [{ label: "Teams", url: organization_teams_path(@organization) }]
+- if @team.department.present?
+  - team_show_crumbs << { label: @team.department.name, url: organization_department_path(@organization, @team.department) }
+- team_show_crumbs << { label: @team.name, url: nil }
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Teams", url: organization_teams_path(@organization) }, { label: @team.name, url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: team_show_crumbs)
 
 - content_for :header do
   .d-flex.flex-wrap.align-items-center.gap-2
     .d-flex.align-items-center.gap-2
       = group_avatar(@team, size: 40)
       %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
-        %span
-          %i.bi.bi-people.me-2
-          = @team.name
+        = render "organizations/teams/team_switcher",
+                 organization: @organization,
+                 team: @team,
+                 teams_by_department: @teams_by_department_for_switcher,
+                 path_for: ->(t) { organization_team_path(@organization, t) },
+                 switch_aria_label: "Switch team"
         %span.badge.text-bg-light.border= @team.team_type_label
         = render "shared/page_help/header_info_button",
                  collapse_id: page_help_id,

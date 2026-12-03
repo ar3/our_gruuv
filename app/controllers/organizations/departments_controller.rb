@@ -1,5 +1,6 @@
 class Organizations::DepartmentsController < Organizations::OrganizationNamespaceBaseController
   include ProfileImageParams
+  include Organizations::AssignsGoalsConfidenceHierarchy
 
   before_action :require_authentication
   before_action :set_department, only: [
@@ -24,7 +25,11 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
 
   def show
     authorize @department, :show?
-    
+
+    @departments_for_switcher = DepartmentsForSwitcher.call(
+      scope: policy_scope(Department).where(company: company)
+    )
+
     # Load child departments
     @child_departments = @department.child_departments.active.ordered
     # Preload child counts per department to avoid N+1 in view
@@ -45,8 +50,11 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
     # Load aspirations for this department
     @aspirations = Aspiration.for_department(@department).ordered
     
-    # Load teams for the company (teams are company-wide, not department-specific)
-    @teams = Team.for_company(company).active.ordered
+    @department_teams = policy_scope(Team)
+      .where(company: company, department_id: @department.id)
+      .active
+      .ordered
+      .includes(:team_members)
 
     @department_goals = if policy(company).view_goals?
                           Goals::RelatedToDepartmentQuery.call(
@@ -56,6 +64,7 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
                         else
                           Goal.none
                         end
+    assign_goals_confidence_hierarchy!(@department_goals)
   end
 
   def new

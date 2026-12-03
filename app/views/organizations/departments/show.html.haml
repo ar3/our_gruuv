@@ -1,14 +1,26 @@
 - content_for :title, @department.name
+- can_update_department = policy(@department).update?
 
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Departments", url: organization_departments_path(@organization) }, { label: @department.name, url: nil }])
 
 - content_for :header do
-  %h1.mb-0.d-flex.align-items-center.gap-2
+  .d-flex.flex-wrap.align-items-center.gap-2
     = group_avatar(@department, size: 40)
-    %span
-      %i.bi.bi-diagram-3.me-2
-      = @department.name
+    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+      = render "organizations/departments/department_switcher",
+               organization: @organization,
+               department: @department,
+               departments_for_switcher: @departments_for_switcher,
+               path_for: ->(dept) { organization_department_path(@organization, dept) },
+               switch_aria_label: "Switch department"
+      - if can_update_department
+        = link_to edit_organization_department_path(@organization, @department),
+                  class: "btn btn-primary",
+                  title: "Edit Department",
+                  "aria-label" => "Edit Department",
+                  data: { "bs-toggle" => "tooltip", "bs-placement" => "top" } do
+          %i.bi.bi-pencil
 
 .row.justify-content-center
   .col-lg-12
@@ -59,6 +71,73 @@
                   %i.bi.bi-archive.me-2
                   Archive
 
+    - if policy(company).view_goals?
+      .card.mb-4
+        .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
+          %h5.mb-0
+            %i.bi.bi-bullseye.me-2
+            Department Goals
+            %span.badge.bg-secondary.ms-2= @department_goals.size
+          .d-flex.align-items-center.gap-2
+            = link_to organization_goals_path(@organization, owner_id: "Department_#{@department.id}"), class: "btn btn-sm btn-outline-secondary" do
+              %i.bi.bi-list.me-1
+              View all
+            - if policy(Goal).create?
+              = link_to new_organization_goal_path(@organization, owner_id: "Department_#{@department.id}"), class: "btn btn-sm btn-outline-primary" do
+                %i.bi.bi-plus.me-1
+                Create goal
+        .card-body
+          - if @department_goals.any?
+            = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
+          - else
+            .alert.alert-light.mb-0
+              %p.mb-2
+                %i.bi.bi-info-circle.me-2
+                #{@department.name} has no related goals yet.
+              - if policy(Goal).create?
+                = link_to "Create a department goal", new_organization_goal_path(@organization, owner_id: "Department_#{@department.id}"), class: "btn btn-sm btn-primary"
+
+    .card.mb-4
+      .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
+        %h5.mb-0
+          %i.bi.bi-people.me-2
+          Teams
+          %span.badge.bg-secondary.ms-2= @department_teams.size
+        .d-flex.align-items-center.gap-2
+          = link_to organization_teams_path(@organization), class: "btn btn-sm btn-outline-secondary" do
+            %i.bi.bi-list.me-1
+            View all
+          - if policy(Team).create?
+            = link_to new_organization_team_path(@organization, department_id: @department.id), class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-plus.me-1
+              Create team
+      .card-body
+        - if @department_teams.any?
+          .table-responsive
+            %table.table.table-hover.mb-0
+              %thead
+                %tr
+                  %th Name
+                  %th Type
+                  %th Members
+              %tbody
+                - @department_teams.each do |team|
+                  %tr
+                    %td
+                      = link_to organization_team_path(@organization, team), class: "text-decoration-none d-flex align-items-center gap-2" do
+                        = group_avatar(team, size: 28)
+                        %span= team.name
+                    %td
+                      %span.badge.text-bg-light.border= team.team_type_label
+                    %td= team.team_members.size
+        - else
+          .alert.alert-light.mb-0
+            %p.mb-2
+              %i.bi.bi-info-circle.me-2
+              #{@department.name} has no teams yet.
+            - if policy(Team).create?
+              = link_to "Create a team", new_organization_team_path(@organization, department_id: @department.id), class: "btn btn-sm btn-primary"
+
     - if @child_departments.any?
       .card.mb-4
         .card-header
@@ -88,39 +167,6 @@
                           = pluralize(child_count, 'sub-department')
                       - else
                         %span.text-muted —
-
-    - if policy(company).view_goals?
-      .card.mb-4
-        .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap
-          %h5.mb-0
-            %i.bi.bi-bullseye.me-2
-            Department Goals
-            %span.badge.bg-secondary.ms-2= @department_goals.size
-          .d-flex.align-items-center.gap-2
-            = link_to organization_goals_path(@organization, owner_id: "Department_#{@department.id}"), class: "btn btn-sm btn-outline-secondary" do
-              %i.bi.bi-list.me-1
-              View all
-            - if policy(Goal).create?
-              = link_to new_organization_goal_path(@organization, owner_id: "Department_#{@department.id}"), class: "btn btn-sm btn-primary" do
-                %i.bi.bi-plus.me-1
-                Create goal
-        .card-body
-          - if @department_goals.any?
-            .list-group.list-group-flush
-              - @department_goals.each do |goal|
-                = link_to organization_goal_path(@organization, goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" do
-                  %span
-                    = goal.title
-                    - if goal.started_at.blank?
-                      %span.badge.text-bg-light.border.ms-2 Draft
-                  %i.bi.bi-chevron-right.text-muted
-          - else
-            .alert.alert-light.mb-0
-              %p.mb-2
-                %i.bi.bi-info-circle.me-2
-                #{@department.name} has no related goals yet.
-              - if policy(Goal).create?
-                = link_to "Create a department goal", new_organization_goal_path(@organization, owner_id: "Department_#{@department.id}"), class: "btn btn-sm btn-primary"
 
     - if @seats_as_department.any?
       .card.mb-4

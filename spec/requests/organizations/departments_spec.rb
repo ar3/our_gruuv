@@ -99,7 +99,20 @@ RSpec.describe 'Organizations::Departments', type: :request do
       expect(response.body).to include(department.name)
     end
 
-    it 'shows related department goals under a Team-style section' do
+    it 'renders a department switcher and header edit' do
+      other = create(:department, company: organization, name: 'Sibling Dept')
+
+      get organization_department_path(organization, department)
+
+      expect(response).to be_successful
+      expect(response.body).to include('Switch department')
+      expect(response.body).to include(organization_department_path(organization, other))
+      expect(response.body).to include('Edit Department')
+      expect(response.body).to include(edit_organization_department_path(organization, department))
+    end
+
+    it 'shows related department goals with confidence hierarchy above child departments' do
+      child = create(:department, company: organization, name: 'Child Dept', parent_department: department)
       team = create(:team, company: organization, department: department, name: 'Dept Team')
       teammate = CompanyTeammate.find_or_create_by!(person: current_person, organization: organization) do |t|
         t.first_employed_at = nil
@@ -119,9 +132,36 @@ RSpec.describe 'Organizations::Departments', type: :request do
       expect(response).to be_successful
       expect(response.body).to include('Department Goals')
       expect(response.body).to include('Department related rock')
+      expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include("confidence-goal-#{goal.id}")
       expect(response.body).to include(organization_goal_path(organization, goal))
       expect(response.body).to include(organization_goals_path(organization, owner_id: "Department_#{department.id}"))
+      expect(response.body).to include('Child Departments')
+      expect(response.body).to include(child.name)
       expect(response.body.index('Details')).to be < response.body.index('Department Goals')
+      expect(response.body.index('Department Goals')).to be < response.body.index('Child Departments')
+    end
+
+    it 'shows department teams between goals and child departments' do
+      child = create(:department, company: organization, name: 'Child Dept', parent_department: department)
+      dept_team = create(:team, company: organization, department: department, name: 'Platform Squad')
+      other_dept = create(:department, company: organization, name: 'Other Dept')
+      create(:team, company: organization, department: other_dept, name: 'Other Squad')
+
+      get organization_department_path(organization, department)
+
+      expect(response).to be_successful
+      expect(response.body).to include('Teams')
+      expect(response.body).to include('Platform Squad')
+      expect(response.body).to include(organization_team_path(organization, dept_team))
+      expect(response.body).to include(new_organization_team_path(organization, department_id: department.id))
+      expect(response.body).not_to include('Other Squad')
+      goals_idx = response.body.index('Department Goals')
+      teams_idx = response.body.index('Platform Squad')
+      child_idx = response.body.index('Child Departments')
+      expect(goals_idx).to be < teams_idx
+      expect(teams_idx).to be < child_idx
+      expect(response.body).to include(child.name)
     end
 
     it 'displays department details' do
