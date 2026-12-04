@@ -1,7 +1,6 @@
 class Organizations::GetShitDoneController < Organizations::OrganizationNamespaceBaseController
   before_action :require_authentication
   before_action :set_teammate
-  after_action :bust_header_si_pending_count_cache, only: :something_interesting
 
   def show
     authorize @teammate, :view_check_ins?
@@ -26,6 +25,10 @@ class Organizations::GetShitDoneController < Organizations::OrganizationNamespac
       since: something_interesting_baseline
     ).total_count
     @open_gsd_section = GetShitDoneHelper.sanitize_open_section(params[:open])
+
+    # Refresh header pills before layout render so this page's badges match the page.
+    GetShitDoneQueryService.write_header_pending_count!(@teammate, @total_pending)
+    SomethingInterestingQueryService.write_header_pending_count!(@teammate, @something_interesting_count)
   end
 
 
@@ -56,6 +59,10 @@ class Organizations::GetShitDoneController < Organizations::OrganizationNamespac
       else
         SomethingInterestingQueryService.new(teammate: @teammate, since: baseline).total_count
       end
+
+    # SI visit: header SI → 0 (seen); refresh GSD so both pills are up to date on this page.
+    SomethingInterestingQueryService.bust_header_pending_count_cache!(@teammate)
+    GetShitDoneQueryService.refresh_header_pending_count!(@teammate)
   end
 
   private
@@ -66,10 +73,6 @@ class Organizations::GetShitDoneController < Organizations::OrganizationNamespac
 
   def something_interesting_baseline
     SomethingInterestingQueryService.baseline(@teammate)
-  end
-
-  def bust_header_si_pending_count_cache
-    SomethingInterestingQueryService.bust_header_pending_count_cache!(@teammate)
   end
 
   def parsed_since_param

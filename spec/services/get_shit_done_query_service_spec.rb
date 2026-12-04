@@ -76,6 +76,42 @@ RSpec.describe GetShitDoneQueryService do
     end
   end
 
+  describe '.header_pending_count' do
+    around do |example|
+      previous_cache = Rails.cache
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new
+      example.run
+    ensure
+      Rails.cache = previous_cache
+    end
+
+    it 'caches the pending count for 5 minutes' do
+      create(:observation, observer: person, company: company, published_at: nil)
+
+      expect(described_class).to receive(:new).once.and_call_original
+
+      first = described_class.header_pending_count(teammate)
+      second = described_class.header_pending_count(teammate)
+
+      expect(first).to eq(1)
+      expect(second).to eq(1)
+    end
+
+    it 'write_header_pending_count! stores a known value' do
+      described_class.write_header_pending_count!(teammate, 7)
+
+      expect(described_class.header_pending_count(teammate)).to eq(7)
+    end
+
+    it 'refresh_header_pending_count! recomputes and stores' do
+      create(:observation, observer: person, company: company, published_at: nil)
+      described_class.write_header_pending_count!(teammate, 99)
+
+      expect(described_class.refresh_header_pending_count!(teammate)).to eq(1)
+      expect(described_class.header_pending_count(teammate)).to eq(1)
+    end
+  end
+
   describe '#total_pending_count' do
     it 'counts all pending items correctly' do
       # Ensure teammate is a CompanyTeammate

@@ -25,6 +25,30 @@ RSpec.describe 'Organizations::GetShitDone', type: :request do
       expect(response.body).to include('Get Shit Done')
     end
 
+    it 'refreshes header GSD and SI caches with live counts' do
+      previous_cache = Rails.cache
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new
+
+      create(:observation, observer: person, company: company, published_at: nil)
+      GetShitDoneQueryService.write_header_pending_count!(teammate, 99)
+      SomethingInterestingQueryService.write_header_pending_count!(teammate, 88)
+
+      get "/organizations/#{company.to_param}/get_shit_done"
+
+      expect(response).to have_http_status(:success)
+      live_gsd = GetShitDoneQueryService.new(teammate: teammate).total_pending_count
+      live_si = SomethingInterestingQueryService.new(
+        teammate: teammate,
+        since: SomethingInterestingQueryService.baseline(teammate)
+      ).total_count
+
+      expect(GetShitDoneQueryService.header_pending_count(teammate)).to eq(live_gsd)
+      expect(GetShitDoneQueryService.header_pending_count(teammate)).to be >= 1
+      expect(SomethingInterestingQueryService.header_pending_count(teammate)).to eq(live_si)
+    ensure
+      Rails.cache = previous_cache
+    end
+
     it 'renders the dashboard page with custom get_shit_done label when set' do
       create(:company_label_preference, company: company, label_key: 'get_shit_done', label_value: 'Action Items')
       get "/organizations/#{company.to_param}/get_shit_done"

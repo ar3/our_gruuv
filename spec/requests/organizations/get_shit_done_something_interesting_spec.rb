@@ -164,24 +164,30 @@ RSpec.describe 'Organizations::GetShitDone something_interesting', type: :reques
       expect(response.body).not_to include('header-gsd-pill__interesting')
     end
 
-    it 'clears the cached header SI count after visiting Something Interesting' do
+    it 'clears the cached header SI count and refreshes GSD after visiting Something Interesting' do
       previous_cache = Rails.cache
       Rails.cache = ActiveSupport::Cache::MemoryStore.new
 
       report = create(:teammate, organization: company)
       create(:employment_tenure, company_teammate: report, company: company, manager: teammate)
       create(:goal, owner: report, creator: report, company: company, goal_type: 'quantitative_key_result')
+      create(:observation, observer: person, company: company, published_at: nil)
 
       Rails.cache.write(
         SomethingInterestingQueryService.header_pending_count_cache_key(teammate),
         5,
         expires_in: 1.hour
       )
+      GetShitDoneQueryService.write_header_pending_count!(teammate, 99)
 
       get path
 
       expect(response).to have_http_status(:success)
       expect(SomethingInterestingQueryService.header_pending_count(teammate)).to eq(0)
+      expect(GetShitDoneQueryService.header_pending_count(teammate)).to eq(
+        GetShitDoneQueryService.new(teammate: teammate).total_pending_count
+      )
+      expect(GetShitDoneQueryService.header_pending_count(teammate)).to be >= 1
     ensure
       Rails.cache = previous_cache
     end

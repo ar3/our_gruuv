@@ -74,6 +74,18 @@ RSpec.describe NavigationHelper, type: :helper do
       expect(GetShitDoneQueryService).to receive(:new).once.and_call_original
       2.times { helper.pending_get_shit_done_count(company_teammate) }
     end
+
+    it 'reads through Rails.cache with a 5-minute TTL' do
+      company_teammate = CompanyTeammate.find_or_create_by!(person: person, organization: company)
+      allow(Rails.cache).to receive(:fetch).and_call_original
+
+      helper.pending_get_shit_done_count(company_teammate)
+
+      expect(Rails.cache).to have_received(:fetch).with(
+        GetShitDoneQueryService.header_pending_count_cache_key(company_teammate),
+        hash_including(expires_in: 5.minutes)
+      )
+    end
   end
 
   describe '#something_interesting_pending_count' do

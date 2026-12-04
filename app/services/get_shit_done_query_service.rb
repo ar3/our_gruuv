@@ -1,5 +1,47 @@
 class GetShitDoneQueryService
+  # Header pill cache: GSD total_pending_count is moderately expensive and runs on
+  # every authenticated layout. Short TTL covers remote increases / week-rollover
+  # without wiring every write path; GSD and SI visits refresh the entry.
+  HEADER_PENDING_COUNT_CACHE_EXPIRES_IN = 5.minutes
+
   attr_reader :teammate, :person, :company
+
+  def self.header_pending_count_cache_key(teammate)
+    ['header_gsd_pending_count', teammate.id]
+  end
+
+  # Cached header badge count. Digests and GSD page content should keep calling
+  # #total_pending_count / #all_pending_items live — not this.
+  def self.header_pending_count(teammate)
+    return 0 unless teammate
+
+    Rails.cache.fetch(
+      header_pending_count_cache_key(teammate),
+      expires_in: HEADER_PENDING_COUNT_CACHE_EXPIRES_IN
+    ) do
+      new(teammate: teammate).total_pending_count
+    end
+  end
+
+  # Write a known count (e.g. from GSD show) so the header matches the page.
+  def self.write_header_pending_count!(teammate, count)
+    return unless teammate
+
+    Rails.cache.write(
+      header_pending_count_cache_key(teammate),
+      count,
+      expires_in: HEADER_PENDING_COUNT_CACHE_EXPIRES_IN
+    )
+  end
+
+  # Recompute and store (e.g. on SI visit so both pills are fresh).
+  def self.refresh_header_pending_count!(teammate)
+    return 0 unless teammate
+
+    count = new(teammate: teammate).total_pending_count
+    write_header_pending_count!(teammate, count)
+    count
+  end
 
   def initialize(teammate:)
     @teammate = teammate

@@ -89,17 +89,22 @@ class SomethingInterestingQueryService
     end
   end
 
-  # After a SI page visit, header should not keep showing a non-zero cached count.
-  # Write 0 rather than delete — PageVisit is recorded async, so a cold recompute
-  # right after visit would still use the pre-visit baseline and re-cache a positive count.
-  def self.bust_header_pending_count_cache!(teammate)
+  # Write a known count (e.g. from GSD show) so the header matches the page.
+  def self.write_header_pending_count!(teammate, count)
     return unless teammate
 
     Rails.cache.write(
       header_pending_count_cache_key(teammate),
-      0,
+      count,
       expires_in: HEADER_PENDING_COUNT_CACHE_EXPIRES_IN
     )
+  end
+
+  # After a SI page visit, header should not keep showing a non-zero cached count.
+  # Write 0 rather than delete — PageVisit is recorded async, so a cold recompute
+  # right after visit would still use the pre-visit baseline and re-cache a positive count.
+  def self.bust_header_pending_count_cache!(teammate)
+    write_header_pending_count!(teammate, 0)
   end
 
   def initialize(teammate:, since:, focus_teammate: nil)

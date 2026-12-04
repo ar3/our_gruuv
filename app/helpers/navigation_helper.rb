@@ -12,16 +12,17 @@ module NavigationHelper
     )
   end
   
-  # Calculate pending items count for Get Shit Done dashboard
-  # Uses the same query service as the controller to ensure consistency
+  # Calculate pending items count for Get Shit Done dashboard.
+  # Request-memoized; 5m Rails cache on the service side, refreshed on GSD/SI visits.
   def pending_get_shit_done_count(teammate)
     return 0 unless teammate
 
-    @pending_gsd_count ||= GetShitDoneQueryService.new(teammate: teammate).total_pending_count
+    @pending_gsd_count ||= GetShitDoneQueryService.header_pending_count(teammate)
   end
 
   # Count of Something Interesting items since last SI visit (same baseline as the SI tab).
-  # Request-memoized; 1h Rails cache on the service side, busted when SI is visited.
+  # Request-memoized; 1h Rails cache on the service side, written 0 when SI is visited
+  # and refreshed with the live count when GSD is visited.
   def something_interesting_pending_count(teammate)
     return 0 unless teammate
 
