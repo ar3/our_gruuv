@@ -1,0 +1,68 @@
+- content_for :title, "Draft review outcome · #{@document.title}"
+
+- content_for :header do
+  %h1.mb-0
+    Draft review outcome
+    %span.text-muted.fs-5 · #{@document.title}
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Draft outcome", url: nil }])
+
+- author_name = @outcome.author_teammate.person.display_name
+- publisher_name = @outcome.publisher_teammate.person.display_name
+
+.mb-3
+  %p.small.text-muted.mb-0
+    Published #{format_time_in_user_timezone(@outcome.published_at)}
+    by #{publisher_name}
+    from a draft by #{author_name}
+    - if @outcome.reverified
+      %span.badge.text-bg-success.ms-1 Re-verified
+  %p.small.text-muted.mb-0.mt-1
+    #{pluralize(@outcome.accepted_count, "accepted change")},
+    #{pluralize(@outcome.rejected_count, "rejected change")}.
+
+.card.border.mb-3
+  .card-header
+    %h2.h6.mb-0 Fields
+  .card-body
+    - fields = @outcome.field_decisions
+    - if fields.blank?
+      %p.small.text-muted.mb-0 No field changes in this review.
+    - else
+      %ul.list-unstyled.mb-0
+        - fields.each do |key, row|
+          %li.mb-3
+            .d-flex.align-items-center.gap-2.mb-1
+              %strong= row["label"].presence || key.humanize
+              - if row["decision"] == "accept"
+                %span.badge.text-bg-success Accepted
+              - else
+                %span.badge.text-bg-danger Rejected
+            .small.text-muted
+              %div Before: #{row["before"].presence || "(empty)"}
+              %div After: #{row["after"].presence || "(empty)"}
+
+.card.border.mb-3
+  .card-header
+    %h2.h6.mb-0 Blocks
+  .card-body
+    - blocks = @outcome.block_decisions
+    - if blocks.blank?
+      %p.small.text-muted.mb-0 No block changes in this review.
+    - else
+      %ul.list-unstyled.mb-0
+        - blocks.each do |row|
+          %li.mb-3
+            .d-flex.align-items-center.gap-2.mb-1
+              %strong= row["label"].presence || "Block"
+              %span.badge.text-bg-secondary= row["change_type"].to_s.humanize
+              - if row["decision"] == "accept"
+                %span.badge.text-bg-success Accepted
+              - else
+                %span.badge.text-bg-danger Rejected
+            .small.text-muted
+              %div Before: #{row["before"].to_s.truncate(200).presence || "(empty)"}
+              %div After: #{row["after"].to_s.truncate(200).presence || "(empty)"}
+
+= link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"

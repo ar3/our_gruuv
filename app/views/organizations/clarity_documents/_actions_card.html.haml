@@ -45,6 +45,17 @@
         - else
           %p.small.text-muted.mb-0 No unpublished drafts.
 
+      - adopt_outcomes = @adopt_outcomes || []
+      - if adopt_outcomes.any?
+        %h6.text-muted.small.mb-1.mt-2 Recent draft reviews
+        %ul.list-unstyled.mb-0.small
+          - adopt_outcomes.each do |outcome|
+            %li.mb-2
+              = link_to organization_clarity_document_draft_adopt_outcome_path(@organization, @document, outcome), class: "text-decoration-none" do
+                #{format_time_in_user_timezone(outcome.published_at)}
+                · #{pluralize(outcome.accepted_count, "accepted")},
+                #{pluralize(outcome.rejected_count, "rejected")}
+
       - unless @document.archived?
         - if @can_reverify
           = button_to reverify_organization_clarity_document_path(@organization, @document), method: :patch, class: "btn btn-outline-success btn-sm w-100" do

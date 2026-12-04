@@ -383,6 +383,8 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('data-controller="in-page-section-nav"')
       expect(response.body).to include('id="what-is-this-goal"')
+      expect(response.body).to include('id="actions"')
+      expect(response.body).to include('href="#actions"')
       expect(response.body).to include('id="relationships"')
       expect(response.body).to include('id="descendant-impact"')
       expect(response.body).to include('Descendant Confidence')

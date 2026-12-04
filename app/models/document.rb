@@ -92,6 +92,7 @@ class Document < ApplicationRecord
   has_many :all_blocks, class_name: "Block", dependent: :restrict_with_exception, inverse_of: :document
   has_many :blocks, -> { kept.order(:position, :id) }, class_name: "Block", inverse_of: :document
   has_many :document_drafts, dependent: :destroy, inverse_of: :document
+  has_many :document_draft_adopt_outcomes, dependent: :destroy, inverse_of: :document
   has_many :document_links, dependent: :restrict_with_exception, inverse_of: :document
   has_many :document_reactions, dependent: :destroy, inverse_of: :document
   has_many :linked_assignments,

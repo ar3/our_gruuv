@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -603,6 +603,22 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
     t.index ["minor_2_position_eligibility_requirement_id"], name: "idx_on_minor_2_position_eligibility_requirement_id_bb818898ae"
     t.index ["minor_3_position_eligibility_requirement_id"], name: "idx_on_minor_3_position_eligibility_requirement_id_efcbcebcad"
     t.index ["parent_department_id"], name: "index_departments_on_parent_department_id"
+  end
+
+  create_table "document_draft_adopt_outcomes", force: :cascade do |t|
+    t.bigint "document_id", null: false
+    t.bigint "author_teammate_id", null: false
+    t.bigint "publisher_teammate_id", null: false
+    t.jsonb "decisions", default: {}, null: false
+    t.boolean "reverified", default: false, null: false
+    t.datetime "published_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_teammate_id"], name: "index_document_draft_adopt_outcomes_on_author"
+    t.index ["author_teammate_id"], name: "index_document_draft_adopt_outcomes_on_author_teammate_id"
+    t.index ["document_id", "published_at"], name: "index_document_draft_adopt_outcomes_on_doc_and_published"
+    t.index ["document_id"], name: "index_document_draft_adopt_outcomes_on_document_id"
+    t.index ["publisher_teammate_id"], name: "index_document_draft_adopt_outcomes_on_publisher_teammate_id"
   end
 
   create_table "document_drafts", force: :cascade do |t|
@@ -2672,6 +2688,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
   add_foreign_key "departments", "position_eligibility_requirements", column: "minor_1_position_eligibility_requirement_id"
   add_foreign_key "departments", "position_eligibility_requirements", column: "minor_2_position_eligibility_requirement_id"
   add_foreign_key "departments", "position_eligibility_requirements", column: "minor_3_position_eligibility_requirement_id"
+  add_foreign_key "document_draft_adopt_outcomes", "documents"
+  add_foreign_key "document_draft_adopt_outcomes", "teammates", column: "author_teammate_id"
+  add_foreign_key "document_draft_adopt_outcomes", "teammates", column: "publisher_teammate_id"
   add_foreign_key "document_drafts", "documents"
   add_foreign_key "document_drafts", "teammates", column: "company_teammate_id"
   add_foreign_key "document_links", "documents"

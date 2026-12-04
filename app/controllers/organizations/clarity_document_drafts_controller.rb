@@ -18,7 +18,7 @@ class Organizations::ClarityDocumentDraftsController < Organizations::Organizati
     @can_discard = policy(@draft).discard?
     @draft_conflict = @draft.conflict_with_published?
     @draft_author_name = @draft.company_teammate.person.display_name
-    @field_diffs = ClarityLibrary::DraftDiff.call(document: @document, draft: @draft)
+    @adopt_changes = ClarityLibrary::DraftAdoptPlan.call(document: @document, draft: @draft)
     render "organizations/clarity_documents/review_draft"
   end
 
@@ -31,13 +31,14 @@ class Organizations::ClarityDocumentDraftsController < Organizations::Organizati
     end
 
     reverify = params[:publish_mode].to_s == "reverify" ||
-               ActiveModel::Type::Boolean.new.cast(params[:reverify])
+               ActiveModel::Type::Boolean.new.cast(params[:reverify]) == true
     result = ClarityLibrary::PublishDraft.call(
       document: @document,
       draft: @draft,
       actor: current_company_teammate,
       reverify: reverify,
-      force: ActiveModel::Type::Boolean.new.cast(params[:force])
+      force: ActiveModel::Type::Boolean.new.cast(params[:force]) == true,
+      decisions: params[:decisions]
     )
     notice =
       if reverify
@@ -73,7 +74,12 @@ class Organizations::ClarityDocumentDraftsController < Organizations::Organizati
 
   def handle_publish_result(result, notice:)
     if result.ok
-      redirect_to organization_clarity_document_path(@organization, @document), notice: notice
+      if result.outcome
+        redirect_to organization_clarity_document_draft_adopt_outcome_path(@organization, @document, result.outcome),
+                    notice: notice
+      else
+        redirect_to organization_clarity_document_path(@organization, @document), notice: notice
+      end
     elsif result.conflict
       redirect_to review_organization_clarity_document_draft_path(@organization, @document, @draft, force_available: 1),
                   alert: result.error

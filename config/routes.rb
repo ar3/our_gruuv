@@ -943,6 +943,7 @@ Rails.application.routes.draw do
           delete :discard
         end
       end
+      resources :draft_adopt_outcomes, only: [:show], controller: "clarity_document_draft_adopt_outcomes"
       resources :reactions, only: [:create], controller: "clarity_document_reactions"
     end
     get :clarity_library_health, to: "organizations/clarity_library_health#index"

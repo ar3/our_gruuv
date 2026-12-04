@@ -32,83 +32,84 @@
              icon: 'bi-info-circle',
              description: @goal.title,
              include_top_header_margin: false
+    .card.mb-4{ role: "region", "aria-labelledby": "goal-details" }
+      .card-header
+        %h5.mb-0{ id: "goal-details" }
+          %i.bi.bi-info-circle.me-2
+          Goal Details
+      .card-body
+        %dl.row.mb-0
+          %dt.col-sm-4 Subject / Owner
+          %dd.col-sm-8
+            - owner_path = goal_owner_path(@organization, @goal)
+            - if owner_path.present?
+              = link_to owner_path, class: "text-decoration-none d-inline-flex align-items-center gap-2" do
+                = goal_owner_image_content(@goal, size: 28)
+                %span= goal_owner_display_name(@goal)
+            - else
+              = goal_owner_display_name(@goal)
+
+          %dt.col-sm-4 Title
+          %dd.col-sm-8
+            .d-inline-flex.flex-wrap.align-items-center.column-gap-2.row-gap-1
+              %span= @goal.title
+              - if @goal.progressive_outcome?
+                = render "shared/og3/label", variant: :clear, badge_class: "badge #{goal_badge_class(@goal.goal_type)}"
+              - else
+                %span.badge{class: goal_badge_class(@goal.goal_type)}= goal_category_label(@goal)
+
+          %dt.col-sm-4 Description
+          %dd.col-sm-8
+            - if @goal.description.present?
+              = simple_format(@goal.description)
+            - else
+              %em.text-muted No description provided
+
+          %dt.col-sm-4 Status
+          %dd.col-sm-8
+            - if @goal.deleted_at.present?
+              %span.badge.me-1.bg-secondary Archived
+            - elsif goal_is_completed?(@goal)
+              %span.badge.me-1{class: status_badge_class(:completed)} Completed
+            - elsif @goal.started_at.present?
+              %span.badge.me-1.bg-success
+                Started at #{format_time_in_user_timezone(@goal.started_at)}
+            - else
+              %span.badge.me-1{class: status_badge_class(:draft)} Draft
+            - if goal_active?(@goal)
+              - last_check_in_for_status = @goal.goal_check_ins.recent.first
+              - if last_check_in_for_status
+                = render 'shared/on_track_pill', status: @goal.on_track_status_for_check_in(last_check_in_for_status)
+              %span.text-muted.small.ms-1= goal_last_check_in_recency_phrase(@goal)
+
+          %dt.col-sm-4 Privacy
+          %dd.col-sm-8
+            %span{title: goal_privacy_tooltip_text(@goal), "data-bs-toggle" => "tooltip"}= goal_privacy_rings_with_label(@goal)
+
+          %dt.col-sm-4 History
+          %dd.col-sm-8
+            - created_name, created_at = goal_audit_created_meta(@goal)
+            - updated_name, updated_at = goal_audit_last_updated_meta(@goal)
+            %small.text-muted.d-block
+              Created by #{created_name} on #{format_time_in_user_timezone(created_at)}
+              %br
+              Last updated by #{updated_name} on #{format_time_in_user_timezone(updated_at)}
+              %br
+              = link_to organization_paper_trail_path(@organization, item_type: 'Goal', item_id: @goal.id), class: 'text-decoration-none' do
+                %i.bi.bi-clock-history.me-1
+                View full change history
+
+    = render "organizations/goals/progressive_outcome_panel", goal: @goal
+
+  %section#actions.mb-5
+    = render 'shared/section_header',
+             title: 'Actions',
+             icon: 'bi-gear',
+             description: @goal.title,
+             include_top_header_margin: false
     .row
-      .col-md-8
-        .card.mb-4{ role: "region", "aria-labelledby": "goal-details" }
-          .card-header
-            %h5.mb-0{ id: "goal-details" }
-              %i.bi.bi-info-circle.me-2
-              Goal Details
-          .card-body
-            %dl.row.mb-0
-              %dt.col-sm-4 Subject / Owner
-              %dd.col-sm-8
-                - owner_path = goal_owner_path(@organization, @goal)
-                - if owner_path.present?
-                  = link_to owner_path, class: "text-decoration-none d-inline-flex align-items-center gap-2" do
-                    = goal_owner_image_content(@goal, size: 28)
-                    %span= goal_owner_display_name(@goal)
-                - else
-                  = goal_owner_display_name(@goal)
-
-              %dt.col-sm-4 Title
-              %dd.col-sm-8
-                .d-inline-flex.flex-wrap.align-items-center.column-gap-2.row-gap-1
-                  %span= @goal.title
-                  - if @goal.progressive_outcome?
-                    = render "shared/og3/label", variant: :clear, badge_class: "badge #{goal_badge_class(@goal.goal_type)}"
-                  - else
-                    %span.badge{class: goal_badge_class(@goal.goal_type)}= goal_category_label(@goal)
-
-              %dt.col-sm-4 Description
-              %dd.col-sm-8
-                - if @goal.description.present?
-                  = simple_format(@goal.description)
-                - else
-                  %em.text-muted No description provided
-
-              %dt.col-sm-4 Status
-              %dd.col-sm-8
-                - if @goal.deleted_at.present?
-                  %span.badge.me-1.bg-secondary Archived
-                - elsif goal_is_completed?(@goal)
-                  %span.badge.me-1{class: status_badge_class(:completed)} Completed
-                - elsif @goal.started_at.present?
-                  %span.badge.me-1.bg-success
-                    Started at #{format_time_in_user_timezone(@goal.started_at)}
-                - else
-                  %span.badge.me-1{class: status_badge_class(:draft)} Draft
-                - if goal_active?(@goal)
-                  - last_check_in_for_status = @goal.goal_check_ins.recent.first
-                  - if last_check_in_for_status
-                    = render 'shared/on_track_pill', status: @goal.on_track_status_for_check_in(last_check_in_for_status)
-                  %span.text-muted.small.ms-1= goal_last_check_in_recency_phrase(@goal)
-
-              %dt.col-sm-4 Privacy
-              %dd.col-sm-8
-                %span{title: goal_privacy_tooltip_text(@goal), "data-bs-toggle" => "tooltip"}= goal_privacy_rings_with_label(@goal)
-
-              %dt.col-sm-4 History
-              %dd.col-sm-8
-                - created_name, created_at = goal_audit_created_meta(@goal)
-                - updated_name, updated_at = goal_audit_last_updated_meta(@goal)
-                %small.text-muted.d-block
-                  Created by #{created_name} on #{format_time_in_user_timezone(created_at)}
-                  %br
-                  Last updated by #{updated_name} on #{format_time_in_user_timezone(updated_at)}
-                  %br
-                  = link_to organization_paper_trail_path(@organization, item_type: 'Goal', item_id: @goal.id), class: 'text-decoration-none' do
-                    %i.bi.bi-clock-history.me-1
-                    View full change history
-
-        = render "organizations/goals/progressive_outcome_panel", goal: @goal
-
-      .col-md-4
+      .col-lg-6
         .card.mb-4
-          .card-header
-            %h6.mb-0
-              %i.bi.bi-gear.me-2
-              Actions
           .card-body
             .actions-content
               .d-grid.gap-2.mb-3
@@ -214,7 +215,6 @@
                   = link_to choose_outgoing_link_organization_goal_goal_links_path(@organization, @goal, goal_type: 'stepping_stone_activity', return_url: request.url, return_text: 'Goal'), class: "btn btn-outline-secondary btn-sm w-100" do
                     %i.bi.bi-node-plus-fill.me-2
                     Create/associate new child goal
-
 
   %section#relationships.mb-5
     = render 'shared/section_header',

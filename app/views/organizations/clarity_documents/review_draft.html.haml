@@ -11,7 +11,7 @@
 - if @draft_conflict || params[:force_available].present?
   .alert.alert-warning.mb-3{role: "status"}
     %strong Published content changed while drafting.
-    Publishing now will overwrite those published changes (last write wins).
+    Publishing now will overwrite those published changes for accepted items (last write wins).
 
 .mb-3
   %p.small.text-muted.mb-2{role: "status", data: {clarity_draft_attribution: true}}
@@ -19,41 +19,78 @@
     by #{@draft_author_name}
     %span.mx-1 ·
     last edited #{format_time_in_user_timezone(@draft.updated_at)}
-  %p.text-muted.mb-0
-    Compare the published document (left / red) with this draft (right / green). Publishing makes the draft what readers see.
+  %p.text-muted.mb-2
+    Compare the published document (left / red) with this draft (right / green). Accept or reject each change, then publish.
+  .alert.alert-light.border.mb-0{role: "note"}
+    %strong If accepting or rejecting isn’t ideal:
+    after this is published, create a new draft with the changes you want and publish that version.
 
-.clarity-draft-diff.maap-proposal-diff
-  - @field_diffs.each do |diff|
-    .card.border.mb-3
-      .card-header.d-flex.align-items-center.justify-content-between
-        %h2.h6.mb-0= diff.label
-        - if diff.changed
-          %span.badge.text-bg-warning Changed
-        - else
-          %span.badge.text-bg-secondary Unchanged
-      .card-body
-        - if diff.changed
-          = diff.html.html_safe
-        - else
-          %pre.mb-0.small.text-muted{style: "white-space: pre-wrap;"}= diff.after.presence || "(empty)"
+- publish_disabled = !@can_publish
+- publish_title = publish_disabled ? "One of the admins of this document has to publish this" : nil
+- force_param = (@draft_conflict || params[:force_available].present?) ? { force: "1" } : {}
+- publish_path = publish_organization_clarity_document_draft_path(@organization, @document, @draft)
+- changes = @adopt_changes || []
 
-.d-flex.flex-wrap.align-items-center.gap-2.mt-3
-  - publish_disabled = !@can_publish
-  - publish_title = publish_disabled ? "One of the admins of this document has to publish this" : nil
-  - force_param = (@draft_conflict || params[:force_available].present?) ? { force: "1" } : {}
-  - publish_path = publish_organization_clarity_document_draft_path(@organization, @document, @draft)
-  - if publish_disabled
+- if @can_publish
+  = form_with url: publish_path, method: :post, local: true, html: { data: { controller: "clarity-draft-adopt" } } do
+    - force_param.each do |key, value|
+      = hidden_field_tag key, value
+    .d-flex.flex-wrap.align-items-center.gap-2.mb-3
+      %button.btn.btn-outline-success.btn-sm{type: "button", data: { action: "clarity-draft-adopt#acceptAll" }}
+        Accept all
+      %button.btn.btn-outline-danger.btn-sm{type: "button", data: { action: "clarity-draft-adopt#rejectAll" }}
+        Reject all
+      %span.small.text-muted Defaults to Accept for each changed item.
+
+    .clarity-draft-diff.maap-proposal-diff
+      - if changes.empty?
+        .alert.alert-light.border No changed fields or blocks to review.
+      - changes.each do |change|
+        .card.border.mb-3{data: { clarity_adopt_unit: change.key }}
+          .card-header.d-flex.flex-wrap.align-items-center.justify-content-between.gap-2
+            %div
+              %h2.h6.mb-0= change.label
+              %span.badge.text-bg-warning.ms-1= change.change_type.humanize
+            .btn-group.btn-group-sm{role: "group", "aria-label": "Decision for #{change.label}"}
+              - name = change.unit_type == "field" ? "decisions[fields][#{change.key}]" : "decisions[blocks][#{change.block_uuid}]"
+              - accept_id = "decision_#{change.key.parameterize}_accept"
+              - reject_id = "decision_#{change.key.parameterize}_reject"
+              %input.btn-check{type: "radio", name: name, id: accept_id, value: "accept", checked: true, data: { clarity_draft_adopt_target: "decision" }}
+              %label.btn.btn-outline-success{for: accept_id} Accept
+              %input.btn-check{type: "radio", name: name, id: reject_id, value: "reject", data: { clarity_draft_adopt_target: "decision" }}
+              %label.btn.btn-outline-danger{for: reject_id} Reject
+          .card-body
+            = change.html.html_safe
+
+    .d-flex.flex-wrap.align-items-center.gap-2.mt-3
+      = button_tag "Publish without re-verifying", type: "submit", name: "publish_mode", value: "keep_verified", class: "btn btn-primary", data: { turbo_confirm: (@draft_conflict || params[:force_available].present? ? "Overwrite published content with the accepted changes?" : nil) }
+      = button_tag "Publish and re-verify", type: "submit", name: "publish_mode", value: "reverify", class: "btn btn-outline-primary", data: { turbo_confirm: (@draft_conflict || params[:force_available].present? ? "Overwrite published content with the accepted changes and mark re-verified?" : nil) }
+      = link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
+      - if @draft.company_teammate_id == current_company_teammate&.id
+        = link_to "Back to editor", edit_organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
+      - if @can_discard
+        = link_to "Discard draft", discard_organization_clarity_document_draft_path(@organization, @document, @draft), data: { turbo_method: :delete, turbo_confirm: "Discard this private draft? Readers still see the last published version." }, class: "btn btn-outline-danger"
+- else
+  .clarity-draft-diff.maap-proposal-diff
+    - if changes.empty?
+      .alert.alert-light.border No changed fields or blocks to review.
+    - changes.each do |change|
+      .card.border.mb-3
+        .card-header.d-flex.align-items-center.justify-content-between
+          %h2.h6.mb-0= change.label
+          %span.badge.text-bg-warning= change.change_type.humanize
+        .card-body
+          = change.html.html_safe
+
+  .d-flex.flex-wrap.align-items-center.gap-2.mt-3
     .d-flex.align-items-center.gap-2
       %button.btn.btn-primary{type: "button", disabled: true}
         Publish without re-verifying
       %button.btn.btn-outline-primary{type: "button", disabled: true}
         Publish and re-verify
       %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": publish_title, "aria-label": publish_title}
-  - else
-    = button_to "Publish without re-verifying", publish_path, method: :post, params: { publish_mode: "keep_verified" }.merge(force_param), class: "btn btn-primary", form: { data: { turbo_confirm: (@draft_conflict || params[:force_available].present? ? "Overwrite the currently published version with this draft?" : nil) } }
-    = button_to "Publish and re-verify", publish_path, method: :post, params: { publish_mode: "reverify" }.merge(force_param), class: "btn btn-outline-primary", form: { data: { turbo_confirm: (@draft_conflict || params[:force_available].present? ? "Overwrite the currently published version with this draft and mark it re-verified?" : nil) } }
-  = link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
-  - if @draft.company_teammate_id == current_company_teammate&.id
-    = link_to "Back to editor", edit_organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
-  - if @can_discard
-    = link_to "Discard draft", discard_organization_clarity_document_draft_path(@organization, @document, @draft), data: { turbo_method: :delete, turbo_confirm: "Discard this private draft? Readers still see the last published version." }, class: "btn btn-outline-danger"
+    = link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
+    - if @draft.company_teammate_id == current_company_teammate&.id
+      = link_to "Back to editor", edit_organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"
+    - if @can_discard
+      = link_to "Discard draft", discard_organization_clarity_document_draft_path(@organization, @document, @draft), data: { turbo_method: :delete, turbo_confirm: "Discard this private draft? Readers still see the last published version." }, class: "btn btn-outline-danger"

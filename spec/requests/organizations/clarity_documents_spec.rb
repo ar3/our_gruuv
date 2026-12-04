@@ -416,8 +416,12 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
         publish_mode: "keep_verified"
       }
 
-      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
       document.reload
+      outcome = document.document_draft_adopt_outcomes.newest_first.first
+      expect(outcome).to be_present
+      expect(response).to redirect_to(
+        organization_clarity_document_draft_adopt_outcome_path(organization, document, outcome)
+      )
       expect(document.blocks.count).to eq(2)
       expect(document.blocks.map(&:block_type)).to eq(%w[heading paragraph])
       expect(document.blocks.map(&:content).join).to include("Updated heading").and include("Updated body")

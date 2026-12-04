@@ -86,6 +86,7 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       expect(response.body).to include("last edited")
       expect(response.body).to include("Publish without re-verifying")
       expect(response.body).to include("One of the admins of this document has to publish this")
+      expect(response.body).to include("If accepting or rejecting")
     end
   end
 
@@ -118,7 +119,10 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       get review_organization_clarity_document_draft_path(organization, document, draft)
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Publish and re-verify")
-      expect(response.body).to include("Changed")
+      expect(response.body).to include("Accept all")
+      expect(response.body).to include("Reject all")
+      expect(response.body).to include("If accepting or rejecting")
+      expect(response.body).to include("Accept")
 
       expect {
         post publish_organization_clarity_document_draft_path(organization, document, draft),
@@ -126,7 +130,11 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       }.to change { document.document_drafts.count }.by(-1)
 
       document.reload
-      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
+      outcome = document.document_draft_adopt_outcomes.newest_first.first
+      expect(outcome).to be_present
+      expect(response).to redirect_to(
+        organization_clarity_document_draft_adopt_outcome_path(organization, document, outcome)
+      )
       expect(document.title).to eq("Escalation Guide v2")
       expect(document.blocks.map(&:content).join).to include("Published from draft")
       expect(document.rendered_html).to include("Published from draft")
@@ -136,9 +144,10 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       expect(response.body).to include("Published from draft")
       expect(response.body).not_to include("Published body")
       expect(response.body).to include("Archive document")
+      expect(response.body).to include("Recent draft reviews")
     end
 
-    it "lets an owner review and publish someone else's dirty draft" do
+    it "lets an owner selectively accept and reject changes from someone else's draft" do
       document = create(
         :document,
         :with_text_block,
@@ -167,10 +176,27 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       expect(response.body).not_to include("One of the admins of this document has to publish this")
 
       post publish_organization_clarity_document_draft_path(organization, document, draft),
-           params: { publish_mode: "keep_verified" }
+           params: {
+             publish_mode: "keep_verified",
+             decisions: {
+               fields: { title: "reject" },
+               blocks: { "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" => "accept" }
+             }
+           }
+      expect(response).to be_redirect, -> { "expected redirect, got #{response.status}: #{response.body[0..500]}" }
       document.reload
-      expect(response).to redirect_to(organization_clarity_document_path(organization, document))
-      expect(document.title).to eq("Suggested title")
+      outcome = document.document_draft_adopt_outcomes.newest_first.first
+      expect(outcome).to be_present, -> { "missing outcome; flash=#{flash.to_hash}; location=#{response.redirect_url}" }
+      expect(response).to redirect_to(
+        organization_clarity_document_draft_adopt_outcome_path(organization, document, outcome)
+      )
+      expect(document.title).to eq("Escalation Guide")
+      expect(document.blocks.map(&:content).join).to include("Suggested body")
+
+      get organization_clarity_document_draft_adopt_outcome_path(organization, document, outcome)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Accepted")
+      expect(response.body).to include("Rejected")
     end
   end
 

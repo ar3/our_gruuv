@@ -68,6 +68,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
                              .dirty_only
                              .includes(company_teammate: :person)
                              .order(:created_at, :id)
+    @adopt_outcomes = visible_adopt_outcomes_for_show
     @freshness = @document.freshness_result
     @latest_reaction_by_me = @document.document_reactions
                                       .where(company_teammate: current_company_teammate)
@@ -172,13 +173,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     end
 
     reverify = params[:publish_mode].to_s == "reverify" ||
-               ActiveModel::Type::Boolean.new.cast(params[:reverify])
+               ActiveModel::Type::Boolean.new.cast(params[:reverify]) == true
     result = ClarityLibrary::PublishDraft.call(
       document: @document,
       draft: draft,
       actor: current_company_teammate,
       reverify: reverify,
-      force: ActiveModel::Type::Boolean.new.cast(params[:force])
+      force: ActiveModel::Type::Boolean.new.cast(params[:force]) == true
     )
     notice =
       if reverify
@@ -347,7 +348,12 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     draft ||= current_draft
 
     if result.ok
-      redirect_to organization_clarity_document_path(@organization, @document), notice: notice
+      if result.respond_to?(:outcome) && result.outcome
+        redirect_to organization_clarity_document_draft_adopt_outcome_path(@organization, @document, result.outcome),
+                    notice: notice
+      else
+        redirect_to organization_clarity_document_path(@organization, @document), notice: notice
+      end
     elsif result.conflict
       redirect_to draft_review_path(draft, force_available: 1),
                   alert: "Someone published while you were editing. Review the diff, then publish again to overwrite (last write wins), or discard."
@@ -368,6 +374,19 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def clarity_index_param(value, allowed, default)
     text = value.to_s
     allowed.include?(text) ? text : default
+  end
+
+  def visible_adopt_outcomes_for_show
+    scope = @document.document_draft_adopt_outcomes
+                     .newest_first
+                     .includes(author_teammate: :person, publisher_teammate: :person)
+                     .limit(5)
+    return scope if policy(@document).publish?
+
+    scope.where(
+      "author_teammate_id = :id OR publisher_teammate_id = :id",
+      id: current_company_teammate.id
+    )
   end
 
   def preload_document_owner_for_show!
