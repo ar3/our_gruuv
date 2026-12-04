@@ -283,6 +283,24 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(owner_pos).to be < advanced_pos
     end
 
+    it 'does not list parent/child links or unlink controls on edit' do
+      parent_goal = create(:goal, creator: teammate, owner: teammate, title: 'Edit Parent Goal', started_at: 1.week.ago)
+      child_goal = create(:goal, creator: teammate, owner: teammate, title: 'Edit Child Goal', started_at: 1.week.ago)
+      parent_link = create(:goal_link, parent: parent_goal, child: goal)
+      child_link = create(:goal_link, parent: goal, child: child_goal)
+
+      get edit_organization_goal_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Parent and child relationships are managed on the')
+      expect(response.body).to include(organization_goal_path(organization, goal))
+      expect(response.body).not_to include('Parent / Child Goals')
+      expect(response.body).not_to include('Edit Parent Goal')
+      expect(response.body).not_to include('Edit Child Goal')
+      expect(response.body).not_to include(organization_goal_goal_link_path(organization, goal, parent_link))
+      expect(response.body).not_to include(organization_goal_goal_link_path(organization, goal, child_link))
+    end
+
     it 'updates goal preserving Organization owner when owner_id is Company_ID' do
       company_goal = create(:goal, creator: teammate, owner: organization, title: 'Company Goal', started_at: 1.week.ago, privacy_level: 'everyone_in_company')
       patch organization_goal_path(organization, company_goal), params: {
@@ -386,6 +404,8 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('id="actions"')
       expect(response.body).to include('href="#actions"')
       expect(response.body).to include('id="relationships"')
+      expect(response.body).to include('Parents')
+      expect(response.body).to include('Children')
       expect(response.body).to include('id="descendant-impact"')
       expect(response.body).to include('Descendant Confidence')
       expect(response.body).to include('Child for rollup')
@@ -463,6 +483,33 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Active Child Goal')
       expect(response.body).not_to include('Archived Child Goal')
+    end
+
+    it 'shows unlink controls for parent and child goals on the show page' do
+      parent_goal = create(:goal, creator: teammate, owner: teammate, title: 'Direct Parent Goal', started_at: 1.week.ago)
+      child_goal = create(:goal, creator: teammate, owner: teammate, title: 'Direct Child Goal', started_at: 1.week.ago)
+      parent_link = create(:goal_link, parent: parent_goal, child: goal)
+      child_link = create(:goal_link, parent: goal, child: child_goal)
+
+      get organization_goal_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Direct Parent Goal')
+      expect(response.body).to include('Direct Child Goal')
+      expect(response.body).to include('Parent Goals')
+      expect(response.body).to include(organization_goal_goal_link_path(organization, goal, parent_link))
+      expect(response.body).to include(organization_goal_goal_link_path(organization, goal, child_link))
+    end
+
+    it 'renders goal description as markdown' do
+      goal.update!(description: '**Bold description** with a [link](https://example.com)')
+
+      get organization_goal_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('markdown-content')
+      expect(response.body).to include('<strong>Bold description</strong>')
+      expect(response.body).to include('href="https://example.com"')
     end
 
     it 'displays Create/associate new child goal button in Actions card when user can update goal' do

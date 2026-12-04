@@ -313,11 +313,9 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     # Preload check-ins for linked goals (for displaying check-in info and status icons)
     # Load linked goals explicitly to include completed/deleted goals
     linked_goal_ids = (@goal.outgoing_links.pluck(:child_id) + @goal.incoming_links.pluck(:parent_id)).uniq
-    parent_hierarchy_goal_ids = parent_hierarchy_ids_for(@goal)
-    hierarchy_goal_ids = (linked_goal_ids + parent_hierarchy_goal_ids).uniq
-    if hierarchy_goal_ids.any?
+    if linked_goal_ids.any?
       # Load all linked goals including completed and deleted
-      @linked_goals = Goal.where(id: hierarchy_goal_ids).index_by(&:id)
+      @linked_goals = Goal.where(id: linked_goal_ids).index_by(&:id)
       
       # Preload check-ins for linked goals
       @goal.outgoing_links.includes(child: :goal_check_ins).load
@@ -332,7 +330,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       end
       
       @linked_goal_check_ins = GoalCheckIn
-        .where(goal_id: hierarchy_goal_ids)
+        .where(goal_id: linked_goal_ids)
         .includes(:confidence_reporter, :goal)
         .recent
         .group_by(&:goal_id)
@@ -341,8 +339,6 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       @linked_goals = {}
       @linked_goal_check_ins = {}
     end
-
-    @parent_hierarchy_goals = Goal.where(id: parent_hierarchy_goal_ids).where(deleted_at: nil)
 
     # Load prompt and MAAP associations for display
     @prompt_goals = @goal.prompt_goals.includes(:prompt, prompt: :prompt_template).order(created_at: :desc)
@@ -603,35 +599,6 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     @form = GoalForm.new(@goal)
     @form.current_person = current_person
     @form.current_teammate = current_company_teammate
-
-    # Preload linked goals for display (read-only on edit page)
-    linked_goal_ids = (@goal.outgoing_links.pluck(:child_id) + @goal.incoming_links.pluck(:parent_id)).uniq
-    if linked_goal_ids.any?
-      # Load all linked goals including completed and deleted
-      @linked_goals = Goal.where(id: linked_goal_ids).index_by(&:id)
-      
-      # Preload check-ins for linked goals
-      @goal.outgoing_links.includes(child: :goal_check_ins).load
-      @goal.incoming_links.includes(parent: :goal_check_ins).load
-      
-      # Reload associations to use the explicitly loaded goals
-      @goal.outgoing_links.each do |link|
-        link.association(:child).target = @linked_goals[link.child_id] if @linked_goals[link.child_id]
-      end
-      @goal.incoming_links.each do |link|
-        link.association(:parent).target = @linked_goals[link.parent_id] if @linked_goals[link.parent_id]
-      end
-      
-      @linked_goal_check_ins = GoalCheckIn
-        .where(goal_id: linked_goal_ids)
-        .includes(:confidence_reporter, :goal)
-        .recent
-        .group_by(&:goal_id)
-        .transform_values { |check_ins| check_ins.first }
-    else
-      @linked_goals = {}
-      @linked_goal_check_ins = {}
-    end
   end
   
   def update
@@ -1074,21 +1041,6 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
         params.except(:controller, :action, :goal_check_ins, :authenticity_token, :commit, :return_url, :return_text).permit!.to_h
       )
     end
-  end
-
-  def parent_hierarchy_ids_for(goal)
-    all_ids = []
-    frontier = goal.incoming_links.pluck(:parent_id).compact
-
-    while frontier.any?
-      batch_ids = frontier - all_ids
-      break if batch_ids.empty?
-
-      all_ids.concat(batch_ids)
-      frontier = GoalLink.where(child_id: batch_ids).pluck(:parent_id).compact
-    end
-
-    all_ids.uniq
   end
 
   def descendant_hierarchy_ids_for(goal)

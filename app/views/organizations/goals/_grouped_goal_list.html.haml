@@ -30,11 +30,11 @@
   - if links_for_type.any?
     - sorted_links = links_for_type.sort_by do |link|
       - linked_goal = linked_goals[link.child_id] || linked_goals[link.parent_id] || link.child || link.parent
-      - parent_goal = linked_goals[link.parent_id] || link.parent
-      - parent_goal_title = parent_goal&.title&.downcase || ''
+      - sort_parent = linked_goals[link.parent_id] || link.parent
+      - sort_parent_title = sort_parent&.title&.downcase || ''
       - date_day = linked_goal&.most_likely_target_date&.day || 99
       - goal_title = linked_goal&.title&.downcase || ''
-      - [parent_goal_title, date_day, goal_title]
+      - [sort_parent_title, date_day, goal_title]
     .mb-4
       %h6.mb-2
         = goal_type_labels[goal_type]

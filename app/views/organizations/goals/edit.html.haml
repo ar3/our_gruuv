@@ -170,60 +170,8 @@
               = link_to 'Cancel', organization_goal_path(@organization, @goal), class: 'btn btn-outline-secondary ms-2'
     
     .col-12
-      / Goal Links Section (Read-Only)
-      - if @goal.outgoing_links.any? || @goal.incoming_links.any?
-        .card.mt-4
-          .card-header.d-flex.justify-content-between.align-items-center
-            %h5.mb-0
-              %i.bi.bi-link-45deg.me-2
-              Parent / Child Goals
-          .card-body
-            .row
-              - if @goal.incoming_links.any?
-                .col-md-6
-                  %h6.mb-3
-                    %i.bi.bi-arrow-left-circle.me-2
-                    Parent Goals
-                  = render 'grouped_goal_list', 
-                      links: @goal.incoming_links.includes(:parent), 
-                      linked_goals: @linked_goals, 
-                      linked_goal_check_ins: @linked_goal_check_ins, 
-                      organization: @organization, 
-                      show_unlink: true,
-                      parent_goal: @goal,
-                      return_url: request.url,
-                      return_text: 'Edit Goal'
-              - else
-                .col-md-6
-                  %h6.mb-3
-                    %i.bi.bi-arrow-left-circle.me-2
-                    Parent Goals
-                  %em.text-muted No linked parent goals yet.
-      
-              - if @goal.outgoing_links.any?
-                .col-md-6
-                  %h6.mb-3
-                    %i.bi.bi-arrow-right-circle.me-2
-                    Child Goals
-                  = render 'grouped_goal_list', 
-                      links: @goal.outgoing_links.includes(:child), 
-                      linked_goals: @linked_goals, 
-                      linked_goal_check_ins: @linked_goal_check_ins, 
-                      organization: @organization, 
-                      show_unlink: true,
-                      parent_goal: @goal,
-                      return_url: request.url,
-                      return_text: 'Edit Goal',
-                      display_children_goal_hierarchy: true
-              - else
-                .col-md-6
-                  %h6.mb-3
-                    %i.bi.bi-arrow-right-circle.me-2
-                    Child Goals
-                  %em.text-muted No linked child goals yet.
-              
-      / Goal Links Info
       .alert.alert-info.mt-4
         %i.bi.bi-info-circle.me-2
-        You can add other parent and children goals after you save this goal
-
+        Parent and child relationships are managed on the
+        = link_to 'goal page', organization_goal_path(@organization, @goal), class: 'alert-link'
+        \.
