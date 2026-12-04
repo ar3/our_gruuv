@@ -2507,6 +2507,40 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('Stale')
       expect(response.body).not_to match(/badge[^>]*>On Track</)
     end
+
+    it 'honors title sort for children and shows shared stubs under non-primary parents' do
+      parent_a = create(:goal, creator: teammate, owner: teammate, title: 'Parent A',
+                               started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+      parent_b = create(:goal, creator: teammate, owner: teammate, title: 'Parent B',
+                               started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+      shared = create(:goal, creator: teammate, owner: teammate, title: 'Shared Child',
+                             started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+      sibling_z = create(:goal, creator: teammate, owner: teammate, title: 'Zulu Sibling',
+                                started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+      sibling_a = create(:goal, creator: teammate, owner: teammate, title: 'Alpha Sibling',
+                                started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+      create(:goal_link, parent: parent_a, child: shared)
+      create(:goal_link, parent: parent_b, child: shared)
+      create(:goal_link, parent: parent_a, child: sibling_z)
+      create(:goal_link, parent: parent_a, child: sibling_a)
+
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'confidence_hierarchy',
+                                  sort: 'title',
+                                  direction: 'asc')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('shared ×2')
+      expect(response.body).to include('shown under')
+      expect(response.body).to include('confidence-hierarchy-node--reference')
+
+      alpha_idx = response.body.index('Alpha Sibling')
+      zulu_idx = response.body.index('Zulu Sibling')
+      expect(alpha_idx).to be_present
+      expect(zulu_idx).to be_present
+      expect(alpha_idx).to be < zulu_idx
+    end
   end
 end
 

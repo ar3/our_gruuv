@@ -2,20 +2,22 @@
 - goal = local_assigns[:goal]
 - depth = local_assigns[:depth].to_i
 - section_root = local_assigns.fetch(:section_root, false)
+- reference = local_assigns.fetch(:reference, false)
 - can_check_in_goals = local_assigns[:can_check_in_goals] || []
 - current_week_check_ins = local_assigns[:current_week_check_ins] || {}
-- row = hierarchy.row_for(goal, depth: depth, section_root: section_root)
-- children = hierarchy.children_of(goal)
+- row = hierarchy.row_for(goal, depth: depth, section_root: section_root, reference: reference)
+- display_children = reference ? [] : hierarchy.display_children_of(goal)
 - children_id = "confidence-children-#{goal.id}"
 - indent = depth * 1.25
 - track_status = confidence_track_status(goal, row.latest_check_in)
 - track_title = confidence_track_title(goal, row.latest_check_in, track_status)
+- shown_under = row.shown_under
 
-.confidence-hierarchy-node
+.confidence-hierarchy-node{class: ("confidence-hierarchy-node--reference" if reference)}
   %details.confidence-hierarchy-details
-    %summary.confidence-hierarchy-row{id: "confidence-goal-#{goal.id}"}
+    %summary.confidence-hierarchy-row{id: ("confidence-goal-#{goal.id}" unless reference)}
       .confidence-hierarchy-row__goal{style: "padding-left: #{indent}rem;"}
-        - if children.any?
+        - if display_children.any?
           %button.confidence-hierarchy-row__twisty.is-branch{type: "button", "aria-expanded": "true", "aria-controls": children_id, "data-bs-target": "##{children_id}", "data-action": "click->confidence-hierarchy#toggleChildren", title: "Show or hide child goals"}
             %i.bi.bi-chevron-up.toggle-icon
         - else
@@ -25,6 +27,13 @@
         %span.confidence-hierarchy-row__title{title: goal.title}= goal.title
         - if row.parent_count > 1
           %span.badge.text-bg-light.border.ms-1 shared ×#{row.parent_count}
+        - if reference && shown_under
+          %span.badge.text-bg-light.border.ms-1
+            = link_to "shown under #{shown_under.title}",
+                      "#confidence-goal-#{goal.id}",
+                      class: "text-decoration-none text-muted",
+                      title: "Jump to where this goal is nested under its primary parent"
+
       .text-end.confidence-hierarchy-track
         - if track_status == :draft
           %span.badge.rounded-pill.bg-secondary{title: track_title, "data-bs-toggle" => "tooltip"} Draft
@@ -44,26 +53,32 @@
           %span{class: confidence_arrow_class(row.arrow), tabindex: 0, data: { bs_toggle: "tooltip", bs_title: confidence_check_travel_title(row) }}
             = confidence_arrow_glyph(row.arrow)
       .text-center
-        %span.confidence-hierarchy-tree{class: confidence_agreement_class(row.agreement.state), tabindex: 0, data: { bs_toggle: "tooltip", bs_title: confidence_agreement_title(row.agreement), bs_placement: "left" }}
-          = confidence_agreement_glyph(row.agreement.state)
-    .px-2.pb-2
-      = render "organizations/goals/customize_view/styles/confidence_hierarchy_expand",
-        goal: goal,
-        most_recent_check_in: row.latest_check_in,
-        current_week_check_in: current_week_check_ins[goal.id],
-        can_check_in: can_check_in_goals.include?(goal.id),
-        descendants_count: row.descendants_count,
-        direct_children_count: row.direct_children_count,
-        active_descendants_count: row.active_descendants_count,
-        active_direct_children_count: row.active_direct_children_count
+        - if reference
+          %span.confidence-hierarchy-tree.text-muted{tabindex: 0, data: { bs_toggle: "tooltip", bs_title: "Linked here too — full tree lives under the primary parent", bs_placement: "left" }}
+            %i.bi.bi-link-45deg
+        - else
+          %span.confidence-hierarchy-tree{class: confidence_agreement_class(row.agreement.state), tabindex: 0, data: { bs_toggle: "tooltip", bs_title: confidence_agreement_title(row.agreement), bs_placement: "left" }}
+            = confidence_agreement_glyph(row.agreement.state)
+    - unless reference
+      .px-2.pb-2
+        = render "organizations/goals/customize_view/styles/confidence_hierarchy_expand",
+          goal: goal,
+          most_recent_check_in: row.latest_check_in,
+          current_week_check_in: current_week_check_ins[goal.id],
+          can_check_in: can_check_in_goals.include?(goal.id),
+          descendants_count: row.descendants_count,
+          direct_children_count: row.direct_children_count,
+          active_descendants_count: row.active_descendants_count,
+          active_direct_children_count: row.active_direct_children_count
 
-  - if children.any?
+  - if display_children.any?
     .collapse.show{id: children_id}
-      - children.each do |child|
+      - display_children.each do |entry|
         = render "organizations/goals/customize_view/styles/confidence_hierarchy_node",
           hierarchy: hierarchy,
-          goal: child,
+          goal: entry.goal,
           depth: depth + 1,
           section_root: false,
+          reference: entry.reference,
           can_check_in_goals: can_check_in_goals,
           current_week_check_ins: current_week_check_ins

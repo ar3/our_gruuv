@@ -17,7 +17,11 @@ module Organizations
         return
       end
 
-      @confidence_hierarchy = Goals::ConfidenceHierarchy.new(goals: goals)
+      @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
+        goals: goals,
+        sort: params[:sort].presence || "most_likely_target_date",
+        direction: params[:direction]
+      )
       @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
 
       hierarchy = Goals::HierarchyWithCheckInsQuery.new(

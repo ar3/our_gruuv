@@ -102,12 +102,21 @@ RSpec.describe Goals::ConfidenceHierarchy do
       expect(service.primary_parent(shared)).to eq(primary)
     end
 
-    it "renders the shared subtree only under the primary parent" do
+    it "nests the shared subtree under the primary parent and stubs the non-primary" do
+      primary, other = [root_a, root_b].minmax_by(&:id)
       rows = service.tree_rows
       shared_rows = rows.select { |r| r.goal.id == shared.id }
-      expect(shared_rows.size).to eq(1)
-      expect(shared_rows.first.depth).to eq(1)
+      expect(shared_rows.size).to eq(2)
+
+      primary_row = shared_rows.find { |r| !r.reference }
+      reference_row = shared_rows.find(&:reference)
+      expect(primary_row.depth).to eq(1)
+      expect(reference_row.depth).to eq(1)
+      expect(reference_row.shown_under).to eq(primary)
+      expect(service.children_of(other)).to be_empty
+      expect(service.display_children_of(other).map { |e| [e.goal, e.reference] }).to eq([[shared, true]])
       expect(rows.count { |r| r.goal.id == under_shared.id }).to eq(1)
+      expect(rows.find { |r| r.goal.id == under_shared.id }.reference).to be(false)
     end
 
     it "exposes descendant and active counts on rows" do
@@ -117,6 +126,29 @@ RSpec.describe Goals::ConfidenceHierarchy do
       expect(row.direct_children_count).to eq(1)
       expect(row.active_descendants_count).to eq(2)
       expect(row.active_direct_children_count).to eq(1)
+    end
+  end
+
+  describe "sort ordering" do
+    let!(:root) { make_goal(title: "Root") }
+    let!(:child_z) { make_goal(title: "Zulu child", parent: root) }
+    let!(:child_a) { make_goal(title: "Alpha child", parent: root) }
+    let!(:child_m) { make_goal(title: "Mike child", parent: root) }
+    let!(:other_root) { make_goal(title: "Bravo root") }
+
+    it "sorts roots and children by title when requested" do
+      service = described_class.new(
+        goals: [root, child_z, child_a, child_m, other_root],
+        as_of: as_of,
+        sort: "title",
+        direction: "asc"
+      )
+
+      expect(service.root_goals.map(&:title)).to eq(["Bravo root", "Root"])
+      expect(service.children_of(root).map(&:title)).to eq(["Alpha child", "Mike child", "Zulu child"])
+      expect(service.display_children_of(root).map { |e| e.goal.title }).to eq(
+        ["Alpha child", "Mike child", "Zulu child"]
+      )
     end
   end
 

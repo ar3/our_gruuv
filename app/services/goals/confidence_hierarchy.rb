@@ -3,6 +3,8 @@
 module Goals
   # Confidence overview aggregates + confidence hierarchy tree rows for a filtered
   # goal set. Primary parent = lowest parent id among parents in the set.
+  # Multi-parent children nest fully under the primary parent; non-primary parents
+  # get a reference stub (no duplicated subtree) so the link is still visible.
   class ConfidenceHierarchy
     TOLERANCE = 5
     Agreement = Data.define(:state, :child_avg, :child_min, :child_max, :child_count, :own)
@@ -36,15 +38,21 @@ module Goals
       :descendants_count,
       :direct_children_count,
       :active_descendants_count,
-      :active_direct_children_count
+      :active_direct_children_count,
+      :reference,
+      :shown_under
     )
 
-    def initialize(goals:, as_of: Date.current, root_goal_ids: nil)
+    DisplayChild = Data.define(:goal, :reference)
+
+    def initialize(goals:, as_of: Date.current, root_goal_ids: nil, sort: "most_likely_target_date", direction: "asc")
       @goals = goals.to_a
       @goals_by_id = @goals.index_by(&:id)
       @goal_ids = @goals_by_id.keys.to_set
       @as_of = as_of
       @forced_root_ids = Array(root_goal_ids).map(&:to_i).presence
+      @sort = sort.presence || "most_likely_target_date"
+      @direction = direction
       preload_links_and_check_ins!
     end
 
@@ -97,7 +105,7 @@ module Goals
       if @forced_root_ids
         @forced_root_ids.filter_map { |id| @goals_by_id[id] }
       else
-        @goals.select { |g| parents_in_set(g).empty? }.sort_by(&:id)
+        sort_goals(@goals.select { |g| parents_in_set(g).empty? })
       end
     end
 
@@ -192,17 +200,38 @@ module Goals
       parents_in_set(goal).first
     end
 
+    # Primary placement only — used for agreement, descendant counts, and full nesting.
     def children_of(goal)
-      (@children_by_parent[goal.id] || []).filter_map { |id| @goals_by_id[id] }
-        .select { |child| primary_parent(child)&.id == goal.id || parents_in_set(child).empty? }
-        .sort_by(&:id)
+      sort_goals(
+        linked_children_of(goal).select do |child|
+          primary_parent(child)&.id == goal.id || parents_in_set(child).empty?
+        end
+      )
     end
 
-    def row_for(goal, depth:, section_root: false)
-      build_row(goal, depth: depth, section_root: section_root)
+    # Primary children plus reference stubs for multi-parent links under non-primary parents.
+    def display_children_of(goal)
+      entries = linked_children_of(goal).map do |child|
+        primary = primary_parent(child)
+        DisplayChild.new(goal: child, reference: primary.present? && primary.id != goal.id)
+      end
+      by_id = entries.index_by { |entry| entry.goal.id }
+      sort_goals(entries.map(&:goal)).filter_map { |sorted| by_id[sorted.id] }
+    end
+
+    def row_for(goal, depth:, section_root: false, reference: false)
+      build_row(goal, depth: depth, section_root: section_root, reference: reference)
     end
 
     private
+
+    def sort_goals(goals)
+      CollectionSorter.call(goals, sort: @sort, direction: @direction)
+    end
+
+    def linked_children_of(goal)
+      (@children_by_parent[goal.id] || []).filter_map { |id| @goals_by_id[id] }
+    end
 
     def active_goal?(goal)
       goal.started_at.present? && goal.completed_at.blank? && goal.deleted_at.blank?
@@ -261,26 +290,29 @@ module Goals
     end
 
     def append_children_rows(rows, parent, depth:)
-      kids = children_of(parent)
-      kids.each do |child|
-        rows << build_row(child, depth: depth, section_root: false)
-        append_children_rows(rows, child, depth: depth + 1)
+      display_children_of(parent).each do |entry|
+        rows << build_row(entry.goal, depth: depth, section_root: false, reference: entry.reference)
+        next if entry.reference
+
+        append_children_rows(rows, entry.goal, depth: depth + 1)
       end
     end
 
-    def build_row(goal, depth:, section_root:)
+    def build_row(goal, depth:, section_root:, reference: false)
       kids = children_of(goal)
       descendants_count = 0
       active_descendants = 0
-      walk_descendants(goal, Set.new) do |descendant|
-        descendants_count += 1
-        active_descendants += 1 if active_goal?(descendant)
+      unless reference
+        walk_descendants(goal, Set.new) do |descendant|
+          descendants_count += 1
+          active_descendants += 1 if active_goal?(descendant)
+        end
       end
 
       TreeRow.new(
         goal: goal,
         depth: depth,
-        leaf: kids.empty?,
+        leaf: reference || kids.empty?,
         parent_count: parents_in_set(goal).size,
         own_percentage: own(goal),
         arrow: arrow(goal),
@@ -290,10 +322,12 @@ module Goals
         first_check_in: first_check_in(goal),
         latest_check_in: latest_check_in(goal),
         section_root: section_root,
-        descendants_count: descendants_count,
-        direct_children_count: kids.size,
-        active_descendants_count: active_descendants,
-        active_direct_children_count: kids.count { |child| active_goal?(child) }
+        descendants_count: reference ? 0 : descendants_count,
+        direct_children_count: reference ? 0 : kids.size,
+        active_descendants_count: reference ? 0 : active_descendants,
+        active_direct_children_count: reference ? 0 : kids.count { |child| active_goal?(child) },
+        reference: reference,
+        shown_under: reference ? primary_parent(goal) : nil
       )
     end
   end

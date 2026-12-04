@@ -206,7 +206,11 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     end
 
     if spotlight_param == 'confidence_overview' || @view_style == 'confidence_hierarchy'
-      @confidence_hierarchy = Goals::ConfidenceHierarchy.new(goals: @goals.to_a)
+      @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
+        goals: @goals.to_a,
+        sort: @goal_child_sort,
+        direction: @goal_child_sort_direction
+      )
       @confidence_overview_aggregates = @confidence_hierarchy.aggregates if spotlight_param == 'confidence_overview'
       if @view_style == 'confidence_hierarchy'
         @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
@@ -278,7 +282,9 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
 
     @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
       goals: goals,
-      root_goal_ids: [@goal.id]
+      root_goal_ids: [@goal.id],
+      sort: params[:sort].presence || 'most_likely_target_date',
+      direction: params[:direction]
     )
     @confidence_overview_aggregates = @confidence_hierarchy.aggregates
     @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
