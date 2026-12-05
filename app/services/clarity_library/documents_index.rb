@@ -53,7 +53,7 @@ module ClarityLibrary
       docs = docs.publishable_by(@teammate).with_dirty_drafts if draft_filter == "publishable"
       docs = docs.where(kind: selected_kinds) if selected_kinds.any?
 
-      docs = docs.includes(:owner, :blocks)
+      docs = docs.includes(:owner, :viewer, :blocks)
       docs = docs.includes(document_drafts: { company_teammate: :person }) if view_style == "drafts" || spotlight == "drafts"
 
       Result.new(

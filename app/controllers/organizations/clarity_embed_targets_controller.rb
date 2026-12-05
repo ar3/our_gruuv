@@ -9,7 +9,8 @@ class Organizations::ClarityEmbedTargetsController < Organizations::Organization
 
     results = ClarityLibrary::EmbedTargetsSearch.call(
       organization: @organization,
-      query: params[:q]
+      query: params[:q],
+      teammate: current_company_teammate
     )
 
     render json: {

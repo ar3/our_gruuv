@@ -1,5 +1,7 @@
 - create_library_key = @create_library_co_owners_key
 - selected_owner_key = params.dig(:document, :owner_key).presence || document.owner_key_value
+- selected_viewer_key = params.dig(:document, :viewer_key).presence || document.viewer_key_value
+- viewer_select_options = options_for_select([@viewer_not_set_option], selected_viewer_key) + grouped_options_for_select(@viewer_options, selected_viewer_key)
 - create_selected = selected_owner_key == create_library_key
 - special_owner_options = [["Create new Library co-owners team…", create_library_key]]
 - owner_select_options = options_for_select(special_owner_options, selected_owner_key) + grouped_options_for_select(@owner_options, selected_owner_key)
@@ -14,7 +16,7 @@
 - initial_blocks = @editor_initial_blocks.presence || (editing_existing ? document.block_note_initial_content : [{ "type" => "paragraph", "content" => [] }])
 - preview_html = (@editor_preview_html.presence || document.rendered_html).to_s
 - draft_dirty = local_assigns.fetch(:draft_dirty) { @draft_dirty }
-- form_data = { controller: "select-reveal prefixed-name-from-title", select_reveal_value_value: create_library_key, prefixed_name_from_title_suffix_value: " Library Doc Owners", clarity_autosave_url: autosave_url, clarity_can_publish: (can_publish ? "true" : "false"), clarity_draft_dirty: (draft_dirty ? "true" : "false") }
+- form_data = { controller: "select-reveal prefixed-name-from-title clarity-viewer-acl", select_reveal_value_value: create_library_key, prefixed_name_from_title_suffix_value: " Library Doc Owners", clarity_autosave_url: autosave_url, clarity_can_publish: (can_publish ? "true" : "false"), clarity_draft_dirty: (draft_dirty ? "true" : "false") }
 
 = form_with model: document, url: form_url, method: form_method, local: true, html: { id: "clarity-document-form" }, data: form_data do |f|
   - if document.errors.any?
@@ -75,6 +77,26 @@
                    name_caption: "This team/group of people can be quickly chosen to co-own other documents in the future... so pick a name you'll remember. But if this unique group of people only own this single doc, that is okay too.",
                    show_toolbar_save: false,
                    name_field_data: { prefixed_name_from_title_target: "name", action: "input->prefixed-name-from-title#markManual" }
+
+  .mb-3
+    = label_tag "document_viewer_key", class: "form-label" do
+      Who can view
+      %i.bi.bi-info-circle.ms-1.text-muted{"aria-hidden" => "true",
+        "data-bs-toggle" => "tooltip",
+        "data-bs-placement" => "top",
+        title: "Viewing is separate from Owner. New documents start as --Not Set Yet-- until an owner publishes who can view."}
+    = select_tag "document[viewer_key]",
+                 viewer_select_options,
+                 class: "form-select",
+                 required: true,
+                 id: "document_viewer_key",
+                 data: { clarity_autosave_field: true, clarity_viewer_acl_target: "select", action: "change->clarity-viewer-acl#sync" }
+    .form-text
+      %span --Not Set Yet--
+      means viewing is still unset and must be changed before this is a shared published doc.
+      %span.ms-1 ✓ includes you.
+    .alert.alert-warning.mt-2.d-none{role: "status", data: { clarity_viewer_acl_target: "warning" }}
+      This choice does not include you. After it is published you will lose view access unless you remain an owner or a Clarity Library Admin.
 
   .mb-3
     = label_tag "clarity-blocknote-editor", "Content", class: "form-label"

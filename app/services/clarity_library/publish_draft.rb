@@ -93,7 +93,7 @@ module ClarityLibrary
       return {} unless raw.is_a?(Hash)
 
       # When top-level keys are title/kind/owner (legacy flat), use them.
-      if raw.key?("title") || raw.key?("kind") || raw.key?("owner") || raw.key?("blocks")
+      if raw.key?("title") || raw.key?("kind") || raw.key?("owner") || raw.key?("viewer") || raw.key?("blocks")
         raw.except("blocks").stringify_keys
       else
         raw.stringify_keys
@@ -126,6 +126,10 @@ module ClarityLibrary
 
       if field_changed?("owner") && decision_for_field("owner") == "accept" && @draft.owner_key.present?
         @document.assign_owner_from_key!(@draft.owner_key)
+      end
+
+      if field_changed?("viewer") && decision_for_field("viewer") == "accept" && @draft.viewer_key.present?
+        @document.assign_viewer_from_key!(@draft.viewer_key)
       end
     end
 

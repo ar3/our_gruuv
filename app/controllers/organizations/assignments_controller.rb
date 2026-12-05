@@ -223,7 +223,9 @@ class Organizations::AssignmentsController < ApplicationController
       scope: policy_scope(Assignment).where(company: @organization)
     )
 
-    @clarity_documents = @assignment.clarity_documents.unarchived.ordered.includes(:owner, :blocks)
+    linked_clarity = @assignment.clarity_documents.unarchived.ordered.includes(:owner, :blocks).to_a
+    @clarity_documents = linked_clarity.select { |document| policy(document).show? }
+    @restricted_clarity_document_count = linked_clarity.size - @clarity_documents.size
     @can_create_clarity_documents = DocumentPolicy.new(
       pundit_user,
       Document.new(organization: @organization)

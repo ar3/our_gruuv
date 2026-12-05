@@ -10,10 +10,13 @@ class DocumentPolicy < ApplicationPolicy
 
   def show?
     return true if admin_bypass?
-    return false unless viewing_teammate
     return false unless record&.organization_id
+    return true if record.publicly_viewable?
+    return false unless viewing_teammate
+    return false unless same_organization_for_record?
+    return true if library_admin_sees_all?
 
-    same_organization_for_record?
+    record.viewable_by?(viewing_teammate)
   end
 
   def create?
@@ -34,23 +37,27 @@ class DocumentPolicy < ApplicationPolicy
   end
 
   # Anyone who can view can open the editor and autosave a private draft.
+  # Anonymous public readers cannot draft.
   def edit?
+    return false unless viewing_teammate
+
     show?
   end
 
   def autosave_draft?
-    show?
+    edit?
   end
 
   def discard_draft?
-    show?
+    edit?
   end
 
   def review_draft?
-    show?
+    edit?
   end
 
   # Only owners / Library co-owners / Clarity Library Admins publish to readers.
+  # ACL edits publish with the rest of the draft.
   def publish?
     update?
   end
@@ -74,7 +81,16 @@ class DocumentPolicy < ApplicationPolicy
   end
 
   def react?
-    show?
+    return true if admin_bypass?
+    return false unless viewing_teammate
+    return false unless record
+
+    if record.persisted?
+      show?
+    else
+      org_id = record.organization_id || record.organization&.id
+      viewing_teammate.organization_id == org_id
+    end
   end
 
   # Documents are archived, never destroyed.
@@ -84,7 +100,7 @@ class DocumentPolicy < ApplicationPolicy
 
   # Open linking: anyone who can see the doc can manage its links (object visibility checked per link).
   def manage_links?
-    show?
+    edit?
   end
 
   # Legacy name used by older views/specs — same as manage_links?.
@@ -100,7 +116,10 @@ class DocumentPolicy < ApplicationPolicy
       base = scope.unarchived
       return base if person.admin? || person.og_admin?
 
-      base.where(organization_id: viewing_teammate.organization_id)
+      org_docs = base.where(organization_id: viewing_teammate.organization_id)
+      return org_docs if viewing_teammate.can_manage_clarity_library?
+
+      org_docs.viewable_by(viewing_teammate)
     end
   end
 
@@ -126,6 +145,12 @@ class DocumentPolicy < ApplicationPolicy
 
   def clarity_library_admin?
     viewing_teammate.can_manage_clarity_library?
+  end
+
+  def library_admin_sees_all?
+    viewing_teammate&.person&.admin? ||
+      viewing_teammate&.person&.og_admin? ||
+      clarity_library_admin?
   end
 
   def owner_editor?

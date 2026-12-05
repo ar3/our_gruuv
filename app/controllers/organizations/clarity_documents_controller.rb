@@ -3,13 +3,22 @@
 class Organizations::ClarityDocumentsController < Organizations::OrganizationNamespaceBaseController
   CREATE_LIBRARY_CO_OWNERS_KEY = "__create_library_co_owners_team__".freeze
 
-  before_action :authenticate_person!
+  include ClarityLibraryDocumentGate
+
+  before_action :authenticate_person!, except: %i[show blocks]
+  before_action :set_organization, if: :cross_org_or_anonymous_clarity_read?
   before_action :set_document, only: %i[
+    show edit update archive unarchive reverify unlink_assignment manage_links blocks
+    autosave_draft review_draft publish discard_draft
+  ]
+  before_action :gate_clarity_document_access!, only: %i[
     show edit update archive unarchive reverify unlink_assignment manage_links blocks
     autosave_draft review_draft publish discard_draft
   ]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
+
+  helper_method :public_clarity_view?
 
   def index
     authorize Document
@@ -53,32 +62,47 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def show
     authorize @document
+    @public_clarity_view = public_clarity_visitor?
     @blocks = @document.blocks.to_a
-    @linked_assignments = @document.linked_assignments.ordered.includes(:department)
-    @linked_teams = @document.linked_teams.active.ordered.includes(:department)
-    @can_edit = policy(@document).edit?
-    @can_publish = policy(@document).publish?
-    @can_manage_links = policy(@document).manage_links?
-    @can_manage_assignment_links = @can_manage_links
-    @can_reverify = policy(@document).reverify?
-    @can_react = policy(@document).react?
-    @viewer_draft = current_draft
-    @draft_dirty = @viewer_draft&.dirty?
-    @dirty_drafts = @document.document_drafts
-                             .dirty_only
-                             .includes(company_teammate: :person)
-                             .order(:created_at, :id)
-    @adopt_outcomes = visible_adopt_outcomes_for_show
     @freshness = @document.freshness_result
-    @latest_reaction_by_me = @document.document_reactions
-                                      .where(company_teammate: current_company_teammate)
-                                      .newest_first
-                                      .first
+    if @public_clarity_view
+      @can_edit = false
+      @can_publish = false
+      @can_manage_links = false
+      @can_manage_assignment_links = false
+      @can_reverify = false
+      @can_react = false
+      @viewer_draft = nil
+      @draft_dirty = false
+      @dirty_drafts = []
+      @adopt_outcomes = []
+      @linked_assignments = []
+      @linked_teams = []
+      @latest_reaction_by_me = nil
+    else
+      @linked_assignments = @document.linked_assignments.ordered.includes(:department)
+      @linked_teams = @document.linked_teams.active.ordered.includes(:department)
+      @can_edit = policy(@document).edit?
+      @can_publish = policy(@document).publish?
+      @can_manage_links = policy(@document).manage_links?
+      @can_manage_assignment_links = @can_manage_links
+      @can_reverify = policy(@document).reverify?
+      @can_react = policy(@document).react?
+      @viewer_draft = current_draft
+      @draft_dirty = @viewer_draft&.dirty?
+      @dirty_drafts = visible_dirty_drafts_for_show
+      @adopt_outcomes = visible_adopt_outcomes_for_show
+      @latest_reaction_by_me = @document.document_reactions
+                                        .where(company_teammate: current_company_teammate)
+                                        .newest_first
+                                        .first
+    end
     preload_document_owner_for_show!
   end
 
   def blocks
     authorize @document, :show?
+    @public_clarity_view = public_clarity_visitor?
     @blocks = @document.blocks.to_a
   end
 
@@ -90,6 +114,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       owner_type: "CompanyTeammate",
       owner_id: current_company_teammate.id
     )
+    @document.assign_viewer_from_key!(Document::VIEWER_OWNER_ONLY_KEY)
     authorize @document
     prefill_from_linkable
     @document.kind = "playbook" if @prefill_assignment
@@ -97,10 +122,12 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   end
 
   def create
-    @document = Document.new(organization: @organization)
+    @document = Document.new(organization: @organization, author_teammate: current_company_teammate)
     assign_document_attributes(@document)
     apply_create_linkable_link(@document)
     ensure_creator_owner_unless_admin!(@document) unless @document.errors.any?
+    apply_create_viewer!(@document) unless @document.errors.any?
+    ensure_create_viewer_includes_creator!(@document) unless @document.errors.any?
     authorize @document
 
     if @document.errors.none? && @document.save
@@ -287,6 +314,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
         title: @document.title,
         kind: @document.kind,
         owner_key: @document.owner_key_value,
+        viewer_key: @document.viewer_key_value,
         blocks_json: @document.block_note_initial_content,
         rendered_html: @document.rendered_html
       }
@@ -304,6 +332,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @document.title = draft.title if draft.title.present?
     @document.kind = draft.kind if draft.kind.present?
     @document.assign_owner_from_key!(draft.owner_key) if draft.owner_key.present?
+    @document.assign_viewer_from_key!(draft.viewer_key) if draft.viewer_key.present?
     @editor_initial_blocks = draft.blocks_array.presence || @document.block_note_initial_content
     @editor_preview_html = draft.rendered_html.to_s.presence || @document.rendered_html.to_s
     @document.blocks_json = @editor_initial_blocks.to_json
@@ -313,12 +342,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
   def draft_attributes_from_params
     permitted = params.fetch(:document, {}).permit(
-      :title, :kind, :owner_key, :blocks_json, :rendered_html
+      :title, :kind, :owner_key, :viewer_key, :blocks_json, :rendered_html
     )
     {
       title: permitted[:title],
       kind: permitted[:kind],
       owner_key: permitted[:owner_key],
+      viewer_key: permitted[:viewer_key],
       blocks_json: permitted[:blocks_json],
       rendered_html: permitted[:rendered_html]
     }.compact
@@ -406,7 +436,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       :body,
       :blocks_json,
       :rendered_html,
-      :owner_key
+      :owner_key,
+      :viewer_key
     )
   end
 
@@ -439,6 +470,19 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     elsif permitted[:owner_key].present?
       document.assign_owner_from_key!(permitted[:owner_key])
     end
+
+    document.assign_viewer_from_key!(permitted[:viewer_key]) if permitted[:viewer_key].present?
+  end
+
+  def apply_create_viewer!(document)
+    key = params.dig(:document, :viewer_key).presence || Document::VIEWER_OWNER_ONLY_KEY
+    document.assign_viewer_from_key!(key)
+  end
+
+  def ensure_create_viewer_includes_creator!(document)
+    return if document.viewer_includes_teammate?(current_company_teammate)
+
+    document.errors.add(:base, "Who can view must include you.")
   end
 
   def create_library_co_owners_requested?(owner_key = nil)
@@ -537,6 +581,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def load_form_collections
     @create_library_co_owners_key = CREATE_LIBRARY_CO_OWNERS_KEY
     @owner_options = clarity_document_owner_options
+    load_viewer_select_options
     @clarity_library_admin = clarity_library_admin?
     @library_co_owners_member_candidates = CompanyTeammate.employed
       .where(organization: @organization)
@@ -548,6 +593,136 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       organization: @organization,
       base: "#{title_for_default} Library Doc Owners"
     )
+  end
+
+  def determine_layout
+    return "public_maap" if public_clarity_view?
+
+    super
+  end
+
+  def skip_organization_setup?
+    cross_org_or_anonymous_clarity_read?
+  end
+
+  def cross_org_or_anonymous_clarity_read?
+    return false unless action_name.in?(%w[show blocks])
+
+    teammate = current_company_teammate
+    teammate.nil? || (organization.present? && teammate.organization_id != organization.id)
+  end
+
+  def public_clarity_view?
+    @public_clarity_view == true
+  end
+
+  def public_clarity_visitor?
+    return false unless @document&.publicly_viewable?
+
+    teammate = current_company_teammate
+    teammate.nil? || teammate.organization_id != @document.organization_id
+  end
+
+  def visible_dirty_drafts_for_show
+    scope = @document.document_drafts
+                     .dirty_only
+                     .includes(company_teammate: :person)
+                     .order(:created_at, :id)
+    return scope if policy(@document).publish?
+
+    scope.where(company_teammate: current_company_teammate)
+  end
+
+  def load_viewer_select_options
+    creating = !@document.persisted?
+    teammate = current_company_teammate
+    owner_label = @document.owner_display_name.presence || "Owner"
+    owner_key = @document.owner_key_value
+
+    @viewer_not_set_option = viewer_select_option(
+      "--Not Set Yet--",
+      Document::VIEWER_OWNER_ONLY_KEY,
+      @document.owner_includes_teammate?(teammate)
+    )
+
+    access = [
+      viewer_select_option("Everyone at #{@organization.display_name}", "Organization_#{@organization.id}", true),
+      viewer_select_option("Everyone everywhere", Document::VIEWER_PUBLIC_KEY, true)
+    ]
+    if owner_key.present?
+      access << viewer_select_option("Owner (#{owner_label})", owner_key, @document.owner_includes_teammate?(teammate))
+    end
+    grouped = [["Access", access]]
+
+    all_teams = @organization.teams.active.includes(:department).to_a
+    grouped.concat(viewer_team_optgroups(all_teams.select(&:library_co_owners?), owner_key, "Library co-owners teams", creating: creating))
+    grouped.concat(viewer_team_optgroups(all_teams.select(&:general?), owner_key, "General teams", creating: creating))
+    grouped.concat(viewer_team_optgroups(all_teams.select(&:maap_maintainers?), owner_key, "MAAP Maintainers teams", creating: creating))
+
+    departments = @organization.departments.filter_map do |department|
+      key = "Department_#{department.id}"
+      next if key == owner_key
+
+      includes_you = teammate.department_member?(department)
+      next if creating && !includes_you
+
+      viewer_select_option(department.display_name, key, includes_you)
+    end.sort_by { |label, _| label.to_s.sub(/\A✓ /, "").downcase }
+    grouped << ["Departments", departments] if departments.any?
+
+    grouped << ["Teammates", viewer_teammate_options(creating: creating, owner_key: owner_key)]
+    @viewer_options = grouped
+  end
+
+  def viewer_team_optgroups(teams, owner_key, prefix, creating:)
+    teammate = current_company_teammate
+    member_ids = teammate.team_ids
+    options = Array(teams).filter_map do |team|
+      key = "Team_#{team.id}"
+      next if key == owner_key
+
+      includes_you = member_ids.include?(team.id)
+      next if creating && !includes_you
+
+      viewer_select_option(team.display_name_with_department, key, includes_you)
+    end.sort_by { |label, _| label.to_s.sub(/\A✓ /, "").downcase }
+    return [] if options.empty?
+
+    [[prefix, options]]
+  end
+
+  def viewer_teammate_options(creating:, owner_key:)
+    teammate = current_company_teammate
+    me_key = "CompanyTeammate_#{teammate.id}"
+    me_label = teammate.person&.display_name.presence || teammate.person&.full_name.presence || "Me"
+    options = []
+    options << viewer_select_option("Me (#{me_label})", me_key, true) unless me_key == owner_key
+
+    unless creating
+      if clarity_library_admin?
+        @organization.company_teammates.includes(:person).each do |other|
+          key = "CompanyTeammate_#{other.id}"
+          next if key == owner_key || key == me_key
+
+          name = other.person&.display_name.presence || other.person&.full_name.presence || "Teammate ##{other.id}"
+          options << viewer_select_option(name, key, other.id == teammate.id)
+        end
+      elsif @document.viewer_type == "CompanyTeammate" && @document.viewer_id.present?
+        current_key = "CompanyTeammate_#{@document.viewer_id}"
+        if current_key != me_key && current_key != owner_key
+          other = @document.viewer
+          name = other&.person&.display_name.presence || other&.person&.full_name.presence || "Current viewer"
+          options << viewer_select_option(name, current_key, false)
+        end
+      end
+    end
+
+    options.sort_by { |label, _| label.to_s.sub(/\A✓ /, "").downcase }
+  end
+
+  def viewer_select_option(label, key, includes_you)
+    text = includes_you ? "✓ #{label}" : label.to_s
+    [text, key, { data: { includes_you: includes_you ? "true" : "false" } }]
   end
 
   def clarity_document_owner_options

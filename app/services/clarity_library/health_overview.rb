@@ -4,12 +4,15 @@ module ClarityLibrary
   class HealthOverview
     Row = Struct.new(:document, :result, keyword_init: true)
 
-    def initialize(organization:)
+    def initialize(organization:, documents: nil)
       @organization = organization
+      @documents = documents
     end
 
     def call
-      docs = Document.unarchived.for_organization(@organization).ordered.includes(:owner, :document_reactions)
+      docs = (@documents || Document.unarchived.for_organization(@organization))
+               .for_organization(@organization)
+               .ordered.includes(:owner, :document_reactions)
       rows = docs.map { |doc| Row.new(document: doc, result: FreshnessStatus.call(doc)) }
 
       {

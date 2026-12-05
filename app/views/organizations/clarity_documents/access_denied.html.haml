@@ -1,0 +1,26 @@
+- content_for :title, "No access"
+- page_help_id = "clarityLibraryAccessDeniedPageHelp"
+
+- content_for :header do
+  %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+    No access
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "This Clarity Library document is restricted. Click for details."
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-3
+      Tell you that this URL is a Clarity Library document you cannot open.
+
+    %h3.fw-semibold.mb-2 Context
+    = render "shared/maap/definition"
+
+    %h3.fw-semibold.mb-2 Specifics of this page
+    %ul.mb-0
+      %li The address stays the same so a teammate who can share access can still send you the link.
+      %li Title, owner, and body stay hidden until you have view access.
+
+.alert.alert-light.border{role: "status"}
+  %p.mb-0 You don’t have access to this document.

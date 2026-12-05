@@ -27,14 +27,15 @@ module ClarityLibrary
 
     Result = Struct.new(:type, :type_label, :id, :label, :url, keyword_init: true)
 
-    def self.call(organization:, query:, limit_per_type: 8)
-      new(organization: organization, query: query, limit_per_type: limit_per_type).call
+    def self.call(organization:, query:, limit_per_type: 8, teammate: nil)
+      new(organization: organization, query: query, limit_per_type: limit_per_type, teammate: teammate).call
     end
 
-    def initialize(organization:, query:, limit_per_type: 8)
+    def initialize(organization:, query:, limit_per_type: 8, teammate: nil)
       @organization = organization
       @query = query.to_s.strip
       @limit_per_type = limit_per_type
+      @teammate = teammate
     end
 
     def call
@@ -46,11 +47,18 @@ module ClarityLibrary
 
     private
 
+    def document_scope
+      scope = Document.for_organization(@organization).unarchived
+      return scope if @teammate.blank?
+
+      scope.viewable_by(@teammate)
+    end
+
     def search_type(type)
       rows =
         case type
         when "document"
-          Document.for_organization(@organization).unarchived
+          document_scope
                   .where("title ILIKE ?", like)
                   .ordered.limit(@limit_per_type)
                   .map { |doc| result(type, doc.id, doc.title, organization_clarity_document_url(doc)) }

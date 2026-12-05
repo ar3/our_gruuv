@@ -2,13 +2,17 @@
 
 module ClarityLibrary
   class InsightsAnalytics
-    def initialize(organization:, chart_range:)
+    def initialize(organization:, chart_range:, documents: nil)
       @organization = organization
       @chart_range = chart_range
+      @documents = documents
     end
 
     def call
-      docs = Document.unarchived.for_organization(@organization).includes(:document_reactions).to_a
+      docs = (@documents || Document.unarchived.for_organization(@organization))
+               .for_organization(@organization)
+               .includes(:document_reactions)
+               .to_a
       {
         kind_distribution: kind_distribution(docs),
         status_over_time: status_over_time(docs)

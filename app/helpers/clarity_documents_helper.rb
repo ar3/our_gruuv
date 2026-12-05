@@ -40,6 +40,13 @@ module ClarityDocumentsHelper
   end
 
   def document_audit_created_meta(document)
+    if document.author_teammate
+      name = document.author_teammate.person&.casual_name.presence ||
+             document.author_teammate.person&.display_name.presence ||
+             "Teammate ##{document.author_teammate.id}"
+      return [name, document.created_at]
+    end
+
     first_version = document.versions.reorder(created_at: :asc, id: :asc).first
     [
       paper_trail_whodunnit_casual_name(first_version),

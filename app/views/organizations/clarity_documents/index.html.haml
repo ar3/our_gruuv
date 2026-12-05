@@ -99,6 +99,8 @@
                   = document.kind_label
                   %span.mx-1 ·
                   Owned by #{document.owner_display_name}
+                  %span.mx-1 ·
+                  Viewable by #{document.viewer_display_name}
                 - if @view_style == "drafts"
                   - dirty_count = clarity_document_dirty_draft_count(document)
                   .small.mt-1

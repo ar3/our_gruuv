@@ -28,12 +28,14 @@ module ClarityLibrary
       draft.title = @attributes[:title] if @attributes.key?(:title)
       draft.kind = @attributes[:kind] if @attributes.key?(:kind)
       draft.owner_key = @attributes[:owner_key] if @attributes.key?(:owner_key)
+      draft.viewer_key = @attributes[:viewer_key] if @attributes.key?(:viewer_key)
       draft.blocks_json = parse_blocks(@attributes[:blocks_json]) if @attributes.key?(:blocks_json)
       draft.rendered_html = @attributes[:rendered_html] if @attributes.key?(:rendered_html)
 
       draft.title = @document.title if draft.title.blank?
       draft.kind = @document.kind if draft.kind.blank?
       draft.owner_key = @document.owner_key_value if draft.owner_key.blank?
+      draft.viewer_key = @document.viewer_key_value if draft.viewer_key.blank?
       draft.blocks_json = @document.block_note_initial_content if draft.blocks_json.blank?
 
       draft.save!

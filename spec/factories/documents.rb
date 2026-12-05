@@ -8,6 +8,10 @@ FactoryBot.define do
     published_at { Time.current }
 
     after(:build) do |document|
+      if document.viewer_key.blank? && document.viewer.blank? && !document.viewer_public?
+        document.assign_viewer_from_key!("Organization_#{document.organization_id}") if document.organization_id.present?
+      end
+
       if document.owner.blank?
         teammate = create(:teammate, :unassigned_employee, organization: document.organization)
         document.owner = teammate
@@ -20,6 +24,22 @@ FactoryBot.define do
         document.owner_type = "Department"
       elsif document.owner.is_a?(Organization)
         document.owner_type = "Organization"
+      end
+
+      if document.author_teammate.blank?
+        document.author_teammate = document.owner if document.owner.is_a?(CompanyTeammate)
+      end
+    end
+
+    trait :owner_only do
+      after(:build) do |document|
+        document.assign_viewer_from_key!(Document::VIEWER_OWNER_ONLY_KEY)
+      end
+    end
+
+    trait :public_everywhere do
+      after(:build) do |document|
+        document.assign_viewer_from_key!(Document::VIEWER_PUBLIC_KEY)
       end
     end
 

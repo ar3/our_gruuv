@@ -39,7 +39,8 @@ module ClarityLibrary
           Document.kind_label(@document.kind),
           Document.kind_label(@draft.kind.presence || @document.kind)
         ),
-        field_change("owner", "Owner", @document.owner_display_name.to_s, draft_owner_label)
+        field_change("owner", "Owner", @document.owner_display_name.to_s, draft_owner_label),
+        field_change("viewer", "Who can view", @document.viewer_display_name.to_s, draft_viewer_label)
       ].compact
     end
 
@@ -155,5 +156,31 @@ module ClarityLibrary
         key.to_s
       end
     end
+
+    def draft_viewer_label
+      key = @draft.viewer_key.presence || @document.viewer_key_value
+      return @document.viewer_display_name.to_s if key.blank? || key == @document.viewer_key_value
+      return "Owners only" if key == Document::VIEWER_OWNER_ONLY_KEY
+      return "Everyone everywhere" if key == Document::VIEWER_PUBLIC_KEY
+
+      type, id = Document.parse_owner_key(key)
+      return key.to_s if type.blank?
+
+      case type
+      when "CompanyTeammate"
+        teammate = CompanyTeammate.find_by(id: id)
+        teammate&.person&.display_name.presence || teammate&.person&.full_name.presence || key.to_s
+      when "Team"
+        Team.find_by(id: id)&.display_name_with_department.presence || key.to_s
+      when "Department"
+        Department.find_by(id: id)&.display_name.presence || key.to_s
+      when "Organization"
+        org = Organization.find_by(id: id)
+        org ? "Everyone at #{org.display_name}" : key.to_s
+      else
+        key.to_s
+      end
+    end
   end
 end
+

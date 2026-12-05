@@ -69,6 +69,37 @@ RSpec.describe Document, type: :model do
     end
   end
 
+  describe "view ACL" do
+    let(:other) { create(:teammate, :unassigned_employee, organization: organization) }
+
+    it "does not let the owner view a document whose explicit viewer is someone else" do
+      document = create(:document, organization: organization, owner: teammate)
+      document.assign_viewer_from_key!("CompanyTeammate_#{other.id}")
+      document.save!
+
+      expect(document.viewable_by?(teammate)).to eq(false)
+      expect(document.viewable_by?(other)).to eq(true)
+      expect(Document.viewable_by(teammate)).not_to include(document)
+      expect(Document.viewable_by(other)).to include(document)
+    end
+
+    it "lets a descendant-department teammate view a parent-department document" do
+      parent = create(:department, company: organization, name: "Customer Experience")
+      child = create(:department, company: organization, name: "Support", parent_department: parent)
+      tenure = create(:employment_tenure, company_teammate: teammate, company: organization)
+      tenure.position.title.update!(department: child)
+
+      document = create(:document, organization: organization, owner: other)
+      document.assign_viewer_from_key!("Department_#{parent.id}")
+      document.save!
+
+      expect(teammate.department_member_directly?(child)).to eq(true)
+      expect(teammate.department_member_indirectly?(parent)).to eq(true)
+      expect(document.viewable_by?(teammate)).to eq(true)
+      expect(Document.viewable_by(teammate)).to include(document)
+    end
+  end
+
   describe "#to_markdown" do
     it "includes title and block markers" do
       document = create(:document, organization: organization, owner: teammate, title: "Onboarding", body: "Do the thing")

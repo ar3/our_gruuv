@@ -305,12 +305,17 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     @maintained_assignments = memberships.select { |m| m.maintainable_type == "Assignment" }.map(&:maintainable).compact.sort_by { |a| a.title.to_s.downcase }
     @maintained_positions = memberships.select { |m| m.maintainable_type == "Position" }.map(&:maintainable).compact
     @maintained_abilities = memberships.select { |m| m.maintainable_type == "Ability" }.map(&:maintainable).compact.sort_by { |a| a.display_name.to_s.downcase }
-    @owned_clarity_documents = Document.for_organization(@organization)
+    owned_clarity = Document.for_organization(@organization)
       .where(owner_type: "Team", owner_id: @team.id)
       .unarchived
       .ordered
       .includes(:blocks)
-    @linked_clarity_documents = @team.clarity_documents.unarchived.ordered.includes(:owner, :blocks)
+      .to_a
+    linked_clarity = @team.clarity_documents.unarchived.ordered.includes(:owner, :blocks).to_a
+    @owned_clarity_documents = owned_clarity.select { |document| policy(document).show? }
+    @linked_clarity_documents = linked_clarity.select { |document| policy(document).show? }
+    @restricted_owned_clarity_document_count = owned_clarity.size - @owned_clarity_documents.size
+    @restricted_linked_clarity_document_count = linked_clarity.size - @linked_clarity_documents.size
     @can_link_clarity_documents = policy(@team).show?
     @can_create_clarity_documents = DocumentPolicy.new(
       pundit_user,

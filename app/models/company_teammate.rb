@@ -215,6 +215,70 @@ class CompanyTeammate < ApplicationRecord
     employment_tenures.active.exists?(company: organization)
   end
 
+  def direct_department_ids
+    employment_tenures.active
+      .joins(position: :title)
+      .where.not(titles: { department_id: nil })
+      .distinct
+      .pluck("titles.department_id")
+  end
+
+  # Departments this teammate belongs to directly, plus ancestor departments.
+  def department_ids_with_ancestors
+    Department.where(id: direct_department_ids).flat_map { |department| department.self_and_ancestors.map(&:id) }.uniq
+  end
+
+  def department_member_directly?(department)
+    return false if department.blank?
+
+    direct_department_ids.include?(department.id)
+  end
+
+  def department_member_indirectly?(department)
+    return false if department.blank?
+    return false if department_member_directly?(department)
+
+    descendant_ids = department.descendants.map(&:id)
+    (direct_department_ids & descendant_ids).any?
+  end
+
+  def department_member?(department)
+    department_member_directly?(department) || department_member_indirectly?(department)
+  end
+
+  scope :directly_in_department, ->(department) {
+    department_id = department.respond_to?(:id) ? department.id : department
+    joins(employment_tenures: { position: :title })
+      .where(employment_tenures: { ended_at: nil })
+      .where(titles: { department_id: department_id })
+      .distinct
+  }
+
+  scope :indirectly_in_department, ->(department) {
+    record = department.is_a?(Department) ? department : Department.find_by(id: department)
+    return none if record.blank?
+
+    descendant_ids = record.descendants.map(&:id)
+    return none if descendant_ids.empty?
+
+    joins(employment_tenures: { position: :title })
+      .where(employment_tenures: { ended_at: nil })
+      .where(titles: { department_id: descendant_ids })
+      .where.not(id: directly_in_department(record).select(:id))
+      .distinct
+  }
+
+  scope :in_department, ->(department) {
+    record = department.is_a?(Department) ? department : Department.find_by(id: department)
+    return none if record.blank?
+
+    ids = record.self_and_descendants.map(&:id)
+    joins(employment_tenures: { position: :title })
+      .where(employment_tenures: { ended_at: nil })
+      .where(titles: { department_id: ids })
+      .distinct
+  }
+
   # TeammateIdentity helper methods
   def slack_identity
     teammate_identities.slack.first

@@ -121,5 +121,33 @@ RSpec.describe CompanyTeammate, type: :model do
       expect(result.pluck(:id)).to contain_exactly(manager_teammate.id, report_teammate.id, report2_teammate.id)
     end
   end
+
+  describe "department membership" do
+    it "treats descendant-department teammates as indirect members of the parent" do
+      parent = create(:department, company: company, name: "Customer Experience")
+      child = create(:department, company: company, name: "Support", parent_department: parent)
+      parent_teammate = create(:teammate, :unassigned_employee, organization: company)
+      child_teammate = create(:teammate, :unassigned_employee, organization: company)
+      outsider = create(:teammate, :unassigned_employee, organization: company)
+
+      parent_tenure = create(:employment_tenure, company_teammate: parent_teammate, company: company)
+      parent_tenure.position.title.update!(department: parent)
+      child_tenure = create(:employment_tenure, company_teammate: child_teammate, company: company)
+      child_tenure.position.title.update!(department: child)
+
+      expect(parent_teammate.department_member_directly?(parent)).to eq(true)
+      expect(parent_teammate.department_member?(child)).to eq(false)
+      expect(child_teammate.department_member_directly?(child)).to eq(true)
+      expect(child_teammate.department_member_indirectly?(parent)).to eq(true)
+      expect(child_teammate.department_member?(parent)).to eq(true)
+      expect(outsider.department_member?(parent)).to eq(false)
+
+      expect(described_class.directly_in_department(parent)).to include(parent_teammate)
+      expect(described_class.directly_in_department(parent)).not_to include(child_teammate)
+      expect(described_class.indirectly_in_department(parent)).to include(child_teammate)
+      expect(described_class.in_department(parent)).to include(parent_teammate, child_teammate)
+      expect(described_class.in_department(parent)).not_to include(outsider)
+    end
+  end
 end
 

@@ -8,9 +8,10 @@
       %span.badge.fs-6{class: document_freshness_badge_class(@freshness.status)}= document_freshness_label(@freshness.status)
       - if @draft_dirty
         %span.badge.fs-6.text-bg-warning Unpublished draft
-      = render "shared/page_help/header_info_button",
-               collapse_id: page_help_id,
-               tooltip: "Read this Clarity Library document. Click for details."
+      - unless public_clarity_view?
+        = render "shared/page_help/header_info_button",
+                 collapse_id: page_help_id,
+                 tooltip: "Read this Clarity Library document. Click for details."
       - if @draft_dirty && @viewer_draft
         = link_to review_organization_clarity_document_draft_path(@organization, @document, @viewer_draft),
                   class: "btn btn-primary",
@@ -36,10 +37,16 @@
                   data: { "bs-toggle" => "tooltip" } do
           %i.bi.bi-pencil
 
-- content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: nil }])
+- unless public_clarity_view?
+  - content_for :go_back_link do
+    = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: nil }])
 
-- unless embed_mode?
+- if @document.owner_only_visibility? && !public_clarity_view?
+  .alert.alert-warning.mb-3{role: "status"}
+    %strong Owners only.
+    Until who can view is widened, this published document is essentially a private draft.
+
+- unless embed_mode? || public_clarity_view?
   .collapse.mb-4{id: page_help_id}
     = render "organizations/clarity_documents/page_help_show"
 
@@ -54,7 +61,7 @@
 
 .mb-4
   = render "organizations/clarity_documents/body", document: @document
-  - unless embed_mode?
+  - unless embed_mode? || public_clarity_view?
     = render "organizations/clarity_documents/reaction_bar",
              document: @document,
              organization: @organization,
@@ -62,7 +69,7 @@
              latest_reaction_by_me: @latest_reaction_by_me,
              compact: false
 
-- unless embed_mode?
+- unless embed_mode? || public_clarity_view?
   .row.justify-content-center.mt-4
     .col-12
       .row.g-4.mb-4.align-items-start

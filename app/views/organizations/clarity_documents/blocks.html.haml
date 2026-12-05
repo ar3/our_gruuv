@@ -9,8 +9,9 @@
                collapse_id: page_help_id,
                tooltip: "How this document is stored as ordered blocks. Click for details."
 
-- content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Blocks", url: nil }])
+- unless public_clarity_view?
+  - content_for :go_back_link do
+    = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Blocks", url: nil }])
 
 .collapse.mb-4{id: page_help_id}
   .alert.alert-light.border

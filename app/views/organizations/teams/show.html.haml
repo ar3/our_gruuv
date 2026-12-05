@@ -217,6 +217,10 @@
                    latest_reaction_by_me: @latest_clarity_reactions_by_document_id[document.id]
       - else
         %p.small.text-muted.mb-0 No Clarity docs linked yet.
+      - if @restricted_linked_clarity_document_count.to_i.positive?
+        %p.small.text-muted.mb-0.mt-2
+          = pluralize(@restricted_linked_clarity_document_count, "restricted Clarity document")
+          you cannot view.
 
       .d-flex.align-items-center.justify-content-between.gap-2.flex-wrap.border-top.pt-2.mt-3
         %p.small.text-muted.mb-0
@@ -279,6 +283,10 @@
         - else
           %p.text-muted.mb-0
             No Clarity Library documents owned by this team yet.
+        - if @restricted_owned_clarity_document_count.to_i.positive?
+          %p.small.text-muted.mb-0.mt-2
+            = pluralize(@restricted_owned_clarity_document_count, "restricted Clarity document")
+            you cannot view.
 
     .card.mb-4
       .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap

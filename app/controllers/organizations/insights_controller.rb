@@ -171,7 +171,8 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
     @chart_title_period = insights_chart_title_period(@timeframe, range, chart_range)
     analytics = ClarityLibrary::InsightsAnalytics.new(
       organization: company,
-      chart_range: chart_range
+      chart_range: chart_range,
+      documents: policy_scope(Document)
     ).call
     @kind_distribution = analytics[:kind_distribution]
     @status_over_time = analytics[:status_over_time]

@@ -2,7 +2,11 @@
 
 class DocumentDraftPolicy < ApplicationPolicy
   def review?
-    document_policy.show?
+    return false unless document_policy.show?
+    return true if document_policy.publish?
+    return false unless viewing_teammate
+
+    record.company_teammate_id == viewing_teammate.id
   end
 
   def publish?

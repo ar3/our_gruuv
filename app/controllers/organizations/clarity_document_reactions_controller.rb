@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 class Organizations::ClarityDocumentReactionsController < Organizations::OrganizationNamespaceBaseController
+  include ClarityLibraryDocumentGate
+
   before_action :authenticate_person!
   before_action :set_document
+  before_action :gate_clarity_document_access!
   after_action :verify_authorized
 
   def create

@@ -478,7 +478,7 @@ function ClarityBlockNoteEditor({
         // still allow title/owner marked fields + kind radios
       }
       if (
-        event.target.matches("[data-clarity-autosave-field], [name='document[kind]'], [name='document[title]'], [name='document[owner_key]']") ||
+        event.target.matches("[data-clarity-autosave-field], [name='document[kind]'], [name='document[title]'], [name='document[owner_key]'], [name='document[viewer_key]']") ||
         event.target.closest("[data-clarity-autosave-field]")
       ) {
         queueAutosave()

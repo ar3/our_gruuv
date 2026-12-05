@@ -6,7 +6,10 @@ class Organizations::ClarityLibraryHealthController < Organizations::Organizatio
 
   def index
     authorize @organization, :clarity_library_health?
-    overview = ClarityLibrary::HealthOverview.new(organization: @organization).call
+    overview = ClarityLibrary::HealthOverview.new(
+      organization: @organization,
+      documents: policy_scope(Document)
+    ).call
     @spotlight_stats = overview.slice(
       :total_count,
       :healthy_count,

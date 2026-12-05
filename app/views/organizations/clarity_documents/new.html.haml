@@ -6,6 +6,11 @@
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: "New", url: nil }])
 
+- if @document.owner_only_visibility?
+  .alert.alert-warning.mb-3{role: "status"}
+    %strong Owners only.
+    Until you widen who can view, published content is essentially a private draft.
+
 - if @prefill_assignment
   .alert.alert-info.border.mb-3{role: "status"}
     .d-flex.align-items-start.gap-2

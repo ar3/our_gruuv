@@ -4,6 +4,9 @@ class Document < ApplicationRecord
   has_paper_trail
 
   OWNER_TYPES = %w[CompanyTeammate Team Department Organization].freeze
+  VIEWER_TYPES = OWNER_TYPES
+  VIEWER_OWNER_ONLY_KEY = "owner_only"
+  VIEWER_PUBLIC_KEY = "public"
 
   # Closed vocabulary: one primary kind per document. Announcement + training_record
   # are historical / dated and exempt from the future staleness meter.
@@ -88,6 +91,8 @@ class Document < ApplicationRecord
 
   belongs_to :organization
   belongs_to :owner, polymorphic: true
+  belongs_to :viewer, polymorphic: true, optional: true
+  belongs_to :author_teammate, class_name: "CompanyTeammate", optional: true
 
   has_many :all_blocks, class_name: "Block", dependent: :restrict_with_exception, inverse_of: :document
   has_many :blocks, -> { kept.order(:position, :id) }, class_name: "Block", inverse_of: :document
@@ -107,6 +112,7 @@ class Document < ApplicationRecord
   accepts_nested_attributes_for :blocks, allow_destroy: false
 
   before_validation :normalize_owner_type
+  before_validation :normalize_viewer_acl
   before_validation :ensure_published_at
   before_validation :ensure_verified_at
 
@@ -114,7 +120,9 @@ class Document < ApplicationRecord
   validates :kind, presence: true, inclusion: { in: KINDS }
   validates :owner_type, presence: true, inclusion: { in: OWNER_TYPES }
   validates :owner, presence: true
+  validates :viewer_type, inclusion: { in: VIEWER_TYPES }, allow_nil: true
   validate :owner_belongs_to_organization
+  validate :viewer_belongs_to_organization
 
   scope :for_organization, ->(organization) { where(organization: organization) }
   scope :ordered, -> { order(:title) }
@@ -122,6 +130,39 @@ class Document < ApplicationRecord
   scope :archived, -> { where.not(deleted_at: nil) }
   scope :with_dirty_drafts, -> {
     where(id: DocumentDraft.dirty_only.select(:document_id))
+  }
+
+  # Docs this teammate may read. Library / platform admins see every org doc.
+  scope :viewable_by, ->(teammate) {
+    if teammate.blank?
+      none
+    elsif teammate.person&.admin? || teammate.person&.og_admin? || teammate.can_manage_clarity_library?
+      all
+    else
+      team_ids = teammate.team_ids.presence || [0]
+      dept_ids = department_ids_for_teammate(teammate).presence || [0]
+      where(
+        <<~SQL.squish,
+          viewer_public = TRUE
+          OR (viewer_type = 'Organization' AND viewer_id = :org_id)
+          OR (viewer_type = 'CompanyTeammate' AND viewer_id = :teammate_id)
+          OR (viewer_type = 'Team' AND viewer_id IN (:team_ids))
+          OR (viewer_type = 'Department' AND viewer_id IN (:dept_ids))
+          OR (
+            viewer_public = FALSE AND viewer_type IS NULL AND (
+              (owner_type = 'CompanyTeammate' AND owner_id = :teammate_id)
+              OR (owner_type = 'Team' AND owner_id IN (:team_ids))
+              OR (owner_type = 'Department' AND owner_id IN (:dept_ids))
+              OR (owner_type = 'Organization' AND owner_id = :org_id)
+            )
+          )
+        SQL
+        org_id: teammate.organization_id,
+        teammate_id: teammate.id,
+        team_ids: team_ids,
+        dept_ids: dept_ids
+      )
+    end
   }
 
   # Docs the teammate can publish (owner person, member of owner team, or Clarity Library Admin).
@@ -144,6 +185,7 @@ class Document < ApplicationRecord
   attr_accessor :body
   attr_accessor :blocks_json
   attr_accessor :owner_key
+  attr_accessor :viewer_key
   attr_accessor :assignment_ids_to_link
 
   after_initialize :hydrate_body_from_blocks, if: :persisted?
@@ -255,6 +297,111 @@ class Document < ApplicationRecord
     [match[1], match[2].to_i]
   end
 
+  def owner_only_visibility?
+    !viewer_public? && viewer_type.blank?
+  end
+
+  def publicly_viewable?
+    viewer_public?
+  end
+
+  def viewer_key_value
+    return viewer_key if viewer_key.present?
+    return VIEWER_PUBLIC_KEY if viewer_public?
+    return VIEWER_OWNER_ONLY_KEY if viewer_type.blank? || viewer_id.blank?
+
+    "#{viewer_type}_#{viewer_id}"
+  end
+
+  def assign_viewer_from_key!(key)
+    self.viewer_key = key
+    apply_viewer_key!(key)
+  end
+
+  def viewer_display_name
+    return "Everyone everywhere" if publicly_viewable?
+    return "Owners only" if owner_only_visibility?
+
+    case viewer
+    when CompanyTeammate
+      viewer.person&.display_name.presence || viewer.person&.full_name.presence || "Teammate ##{viewer.id}"
+    when Team
+      viewer.display_name_with_department
+    when Department
+      viewer.display_name
+    when Organization
+      "Everyone at #{viewer.display_name}"
+    else
+      "#{viewer_type} ##{viewer_id}"
+    end
+  end
+
+  def viewable_by?(teammate)
+    return true if publicly_viewable?
+    return false if teammate.blank?
+    return false unless teammate.organization_id == organization_id
+    return true if teammate.person&.admin? || teammate.person&.og_admin? || teammate.can_manage_clarity_library?
+
+    if owner_only_visibility?
+      return owner_includes_teammate?(teammate)
+    end
+
+    case viewer
+    when Organization
+      viewer.id == organization_id
+    when CompanyTeammate
+      viewer.id == teammate.id
+    when Team
+      teammate.team_ids.include?(viewer.id)
+    when Department
+      teammate.department_member?(viewer)
+    else
+      false
+    end
+  end
+
+  def viewer_includes_teammate?(teammate)
+    return false if teammate.blank?
+    return true if publicly_viewable?
+    return owner_includes_teammate?(teammate) if owner_only_visibility?
+
+    case viewer
+    when Organization
+      teammate.organization_id == viewer.id
+    when CompanyTeammate
+      viewer.id == teammate.id
+    when Team
+      teammate.team_ids.include?(viewer.id)
+    when Department
+      teammate.department_member?(viewer)
+    else
+      false
+    end
+  end
+
+  def owner_includes_teammate?(teammate)
+    return false if teammate.blank?
+
+    case owner
+    when CompanyTeammate
+      owner.id == teammate.id
+    when Team
+      teammate.team_ids.include?(owner.id)
+    when Department
+      teammate.department_member?(owner)
+    when Organization
+      teammate.organization_id == owner.id
+    else
+      false
+    end
+  end
+
+  def self.department_ids_for_teammate(teammate)
+    return [] if teammate.blank?
+
+    teammate.department_ids_with_ancestors
+  end
+
   def primary_text_block
     blocks.detect { |block| block.block_type == "text" } || blocks.first
   end
@@ -269,6 +416,49 @@ class Document < ApplicationRecord
 
   def normalize_owner_type
     assign_owner_from_key!(owner_key) if owner_key.present?
+  end
+
+  def normalize_viewer_acl
+    apply_viewer_key!(viewer_key) if viewer_key.present?
+    if viewer_public?
+      self.viewer_type = nil
+      self.viewer_id = nil
+    end
+  end
+
+  def apply_viewer_key!(key)
+    case key.to_s
+    when VIEWER_OWNER_ONLY_KEY, ""
+      self.viewer_public = false
+      self.viewer_type = nil
+      self.viewer_id = nil
+    when VIEWER_PUBLIC_KEY
+      self.viewer_public = true
+      self.viewer_type = nil
+      self.viewer_id = nil
+    else
+      type, id = self.class.parse_owner_key(key)
+      self.viewer_public = false
+      self.viewer_type = type
+      self.viewer_id = id
+    end
+  end
+
+  def viewer_belongs_to_organization
+    return if viewer.blank? || organization.blank?
+
+    viewer_org_id = case viewer
+                    when CompanyTeammate
+                      viewer.organization_id
+                    when Organization
+                      viewer.id
+                    when Department, Team
+                      viewer.company_id
+                    end
+
+    return if viewer_org_id == organization_id
+
+    errors.add(:viewer, "must belong to the same organization")
   end
 
   def ensure_published_at

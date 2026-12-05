@@ -38,6 +38,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("clarityLibraryIndexPageHelp")
       expect(response.body).to include("Goal of this page")
       expect(response.body).to include("Shared Process")
+      expect(response.body).to include("Owned by")
+      expect(response.body).to include("Viewable by Everyone at #{organization.display_name}")
       expect(response.body).to include("Add new Document")
       expect(response.body).to include("Spotlight")
       expect(response.body).to include("Customize View")
@@ -318,6 +320,25 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response).to redirect_to(organization_clarity_document_path(organization, document))
       expect(document.linked_assignments).to be_empty
       expect(document.kind).to eq("faq_reference")
+      expect(document.owner_only_visibility?).to eq(true)
+      expect(document.author_teammate).to eq(person_teammate)
+    end
+
+    it "rejects create when Who can view does not include the creator" do
+      expect {
+        post organization_clarity_documents_path(organization), params: {
+          document: {
+            title: "Shared With Other",
+            kind: "how_to",
+            body: "Creator still needs this.",
+            owner_key: "CompanyTeammate_#{person_teammate.id}",
+            viewer_key: "CompanyTeammate_#{other_teammate.id}"
+          }
+        }
+      }.not_to change(Document, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("Who can view must include you.")
     end
 
     it "creates a Library co-owners team from Owner and assigns it as owner" do
@@ -517,6 +538,17 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
     end
 
     it "shows kinds with descriptions and owner help" do
+      library_team = create(:team, :library_co_owners, company: organization, name: "Doc Owners Guild")
+      general_team = create(:team, company: organization, name: "Company Ops")
+      maap_team = create(:team, :maap_maintainers, company: organization, name: "Assignment Stewards")
+      create(:team, company: organization, name: "Other Ops")
+      department = create(:department, company: organization, name: "Support")
+      create(:team_member, team: library_team, company_teammate: person_teammate)
+      create(:team_member, team: general_team, company_teammate: person_teammate)
+      create(:team_member, team: maap_team, company_teammate: person_teammate)
+      tenure = create(:employment_tenure, company_teammate: person_teammate, company: organization)
+      tenure.position.title.update!(department: department)
+
       get new_organization_clarity_document_path(organization)
 
       expect(response).to have_http_status(:success)
@@ -545,6 +577,62 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("<optgroup label=\"Me\">")
       expect(response.body).to include("can edit")
       expect(response.body).to include("must periodically re-verify")
+      expect(response.body).to include("Who can view")
+      expect(response.body).to include("--Not Set Yet--")
+      expect(response.body).to include("Everyone at #{organization.display_name}")
+      expect(response.body).to include("Everyone everywhere")
+      expect(response.body).to include("Until you widen who can view")
+      expect(response.body).to include('value="owner_only">✓ --Not Set Yet--</option>')
+      expect(response.body).to include('<optgroup label="Access">')
+      expect(response.body).to include('<optgroup label="Library co-owners teams">')
+      expect(response.body).to include('<optgroup label="General teams">')
+      expect(response.body).to include('<optgroup label="MAAP Maintainers teams">')
+      expect(response.body).to include('<optgroup label="Departments">')
+      expect(response.body).to include('<optgroup label="Teammates">')
+      viewer_html = response.body[/<select name="document\[viewer_key\]".*?<\/select>/m]
+      expect(viewer_html).to be_present
+      not_set_idx = viewer_html.index("--Not Set Yet--")
+      access_idx = viewer_html.index('<optgroup label="Access">')
+      library_idx = viewer_html.index('<optgroup label="Library co-owners teams">')
+      general_idx = viewer_html.index('<optgroup label="General teams">')
+      maap_idx = viewer_html.index('<optgroup label="MAAP Maintainers teams">')
+      dept_idx = viewer_html.index('<optgroup label="Departments">')
+      teammates_idx = viewer_html.index('<optgroup label="Teammates">')
+      expect(viewer_html).to start_with('<select name="document[viewer_key]"')
+      expect(viewer_html).to include("✓ --Not Set Yet--")
+      expect(viewer_html).to include("✓ Everyone at #{organization.display_name}")
+      expect(viewer_html).to include("Doc Owners Guild")
+      expect(viewer_html).to include("Company Ops")
+      expect(viewer_html).to include("Assignment Stewards")
+      expect(viewer_html).to include("Support")
+      expect(viewer_html).not_to include("Other Ops")
+      expect(viewer_html).to include("Owner (")
+      expect(viewer_html).not_to include(other_teammate.person.display_name)
+      expect(response.body).to include("✓ includes you.")
+      expect(not_set_idx).to be < access_idx
+      expect(access_idx).to be < library_idx
+      expect(library_idx).to be < general_idx
+      expect(general_idx).to be < maap_idx
+      expect(maap_idx).to be < dept_idx
+      expect(dept_idx).to be < teammates_idx
+    end
+
+    it "lists edit viewer teams the editor is not on and marks membership with a check" do
+      mine = create(:team, company: organization, name: "My Ops")
+      theirs = create(:team, company: organization, name: "Their Ops")
+      create(:team_member, team: mine, company_teammate: person_teammate)
+      document = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Editable ACL")
+
+      get edit_organization_clarity_document_path(organization, document)
+
+      expect(response).to have_http_status(:success)
+      viewer_html = response.body[/<select name="document\[viewer_key\]".*?<\/select>/m]
+      expect(viewer_html).to include("✓ Company-wide · My Ops")
+      expect(viewer_html).to include("Company-wide · Their Ops")
+      expect(viewer_html).not_to include("✓ Company-wide · Their Ops")
+      expect(viewer_html).to include("Owner (")
+      expect(viewer_html).not_to include(other_teammate.person.display_name)
+      expect(response.body).to include("This choice does not include you.")
     end
   end
 end

@@ -39,6 +39,7 @@ class DocumentDraft < ApplicationRecord
     return true if title.present? && title != document.title
     return true if kind.present? && kind != document.kind
     return true if owner_key.present? && owner_key != document.owner_key_value
+    return true if viewer_key.present? && viewer_key != document.viewer_key_value
 
     normalize_blocks(blocks_array) != normalize_blocks(document.block_note_initial_content)
   end
