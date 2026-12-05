@@ -55,4 +55,15 @@
           = link_to @prefill_ability.name, organization_ability_path(@organization, @prefill_ability), class: "fw-semibold text-decoration-none"
           when you save. Linking is separate from ownership.
 
+- if @prefill_goal
+  .alert.alert-info.border.mb-3{role: "status"}
+    .d-flex.align-items-start.gap-2
+      %i.bi.bi-link-45deg.fs-5
+      %div
+        %div.fw-semibold Will link to Goal
+        %div
+          This document will be linked to
+          = link_to @prefill_goal.title, organization_goal_path(@organization, @prefill_goal), class: "fw-semibold text-decoration-none"
+          when you save. Linking is separate from ownership.
+
 = render "form", document: @document, submit_label: "Create document"

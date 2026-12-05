@@ -101,6 +101,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       @linked_teams = []
       @linked_teammates = []
       @linked_abilities = []
+      @linked_goals = []
       @document_albums = []
       @latest_reaction_by_me = nil
     else
@@ -108,6 +109,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       @linked_teams = @document.linked_teams.active.ordered.includes(:department)
       @linked_teammates = @document.linked_teammates.includes(:person).select { |teammate| policy(teammate).internal? }
       @linked_abilities = @document.linked_abilities.ordered.select { |ability| policy(ability).show? }
+      @linked_goals = @document.linked_goals.order(:title).select { |goal| policy(goal).show? }
       @document_albums = @document.clarity_albums.active.ordered
       @can_edit = policy(@document).edit?
       @can_publish = policy(@document).publish?
@@ -172,6 +174,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       apply_create_team_link!(@document)
       apply_create_teammate_link!(@document)
       apply_create_ability_link!(@document)
+      apply_create_goal_link!(@document)
       redirect_after_create(@document)
     else
       prefill_from_linkable
@@ -324,6 +327,11 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
         linkable_type: "Ability",
         linkable_ids: params[:ability_ids]
       )
+      ClarityLibrary::SyncLinks.call(
+        document: @document,
+        linkable_type: "Goal",
+        linkable_ids: params[:goal_ids]
+      )
       redirect_to manage_links_organization_clarity_document_path(@organization, @document),
                   notice: "Links updated."
       return
@@ -350,6 +358,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       dept = ability.department
       [dept ? 1 : 0, dept&.display_name.to_s.downcase, ability.name.to_s.downcase]
     end.select { |ability| policy(ability).show? }
+    @selected_goal_ids = @document.linked_goals.pluck(:id).to_set
+    @candidate_goals = Goal.where(company_id: @organization.id, deleted_at: nil).order(:title).select { |goal| policy(goal).show? }
     @coming_soon_types = DocumentLink::COMING_SOON_LINKABLE_TYPES
     @latest_document_link = @document.document_links.order(updated_at: :desc, id: :desc).first
   end
@@ -599,6 +609,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     prefill_from_team
     prefill_from_teammate
     prefill_from_ability
+    prefill_from_goal
   end
 
   def prefill_from_assignment
@@ -627,6 +638,14 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return unless ability
 
     @prefill_ability = ability
+  end
+
+  def prefill_from_goal
+    goal = goal_from_param
+    return unless goal
+    return unless policy(goal).show?
+
+    @prefill_goal = goal
   end
 
   def apply_create_linkable_link(document)
@@ -658,9 +677,18 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     document.document_links.find_or_create_by!(linkable: ability)
   end
 
+  def apply_create_goal_link!(document)
+    goal = @prefill_goal || goal_from_param
+    return unless goal
+    return unless policy(goal).show?
+
+    document.document_links.find_or_create_by!(linkable: goal)
+  end
+
   def redirect_after_create(document)
     assignment = @prefill_assignment || assignment_from_param
     team = @prefill_team || team_from_param
+    goal = @prefill_goal || goal_from_param
     if assignment
       redirect_to organization_assignment_path(@organization, assignment),
                   notice: "Document linked to #{assignment.title}."
@@ -673,6 +701,9 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     elsif (ability = @prefill_ability || ability_from_param)
       redirect_to organization_ability_path(@organization, ability),
                   notice: "Document linked to #{ability.name}."
+    elsif goal.present? && policy(goal).show?
+      redirect_to organization_goal_path(@organization, goal),
+                  notice: "Document linked to #{goal.title}."
     else
       redirect_to organization_clarity_document_path(@organization, document),
                   notice: "Document created in the OG Clarity Library."
@@ -705,6 +736,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return if ability_id.blank?
 
     Ability.for_company(@organization).find_by(id: ability_id)
+  end
+
+  def goal_from_param
+    goal_id = params[:goal_id].presence
+    return if goal_id.blank?
+
+    Goal.find_by(id: goal_id, company_id: @organization.id)
   end
 
   def load_form_collections

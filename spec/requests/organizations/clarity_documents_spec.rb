@@ -186,6 +186,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Linked Assignments")
       expect(response.body).to include("Linked Teammates")
       expect(response.body).to include("Linked Abilities")
+      expect(response.body).to include("Linked Goals")
       expect(response.body).to include("Manage links")
       expect(response.body).to include("Troubleshooting")
       expect(response.body).to include("View full change history")
@@ -420,6 +421,28 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(document.linked_abilities).to contain_exactly(ability)
     end
 
+    it "creates a document and links when started from a Goal" do
+      goal = create(:goal, creator: person_teammate, owner: person_teammate, title: "Ship Support Playbook", privacy_level: "everyone_in_company")
+
+      expect {
+        post organization_clarity_documents_path(organization), params: {
+          goal_id: goal.id,
+          document: {
+            title: "How we ship support",
+            kind: "how_to",
+            body: "Follow the support playbook.",
+            owner_key: "CompanyTeammate_#{person_teammate.id}"
+          }
+        }
+      }.to change(Document, :count).by(1)
+        .and change(DocumentLink, :count).by(1)
+
+      document = Document.order(:id).last
+      expect(response).to redirect_to(organization_goal_path(organization, goal))
+      expect(document.owner).to eq(person_teammate)
+      expect(document.linked_goals).to contain_exactly(goal)
+    end
+
     it "creates a standalone document without assignment links" do
       expect {
         post organization_clarity_documents_path(organization), params: {
@@ -618,6 +641,17 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Will link to Teammate")
       expect(response.body).to include(%(name="company_teammate_id"))
       expect(response.body).to match(/id="document_kind_profile"[^>]*checked/)
+    end
+
+    it "keeps the default kind when started from a Goal" do
+      goal = create(:goal, creator: person_teammate, owner: person_teammate, title: "Ship Support Playbook", privacy_level: "everyone_in_company")
+      get new_organization_clarity_document_path(organization, goal_id: goal.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Will link to Goal")
+      expect(response.body).to include(%(name="goal_id"))
+      expect(response.body).to include('id="document_kind_how_to"')
+      expect(response.body).to match(/id="document_kind_how_to"[^>]*checked/)
     end
 
     it "defaults kind to Playbook / Handbook when started from an Ability" do

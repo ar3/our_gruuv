@@ -1,0 +1,17 @@
+-# locals: goal, organization
+- add_more_path = @can_link_clarity_documents ? choose_clarity_document_organization_goal_path(organization, goal) : nil
+%section#clarity-docs.mb-5
+  = render 'shared/section_header',
+           title: 'Clarity docs',
+           icon: 'bi-journal-bookmark',
+           description: goal.title,
+           include_top_header_margin: false
+  = render "organizations/shared/linked_clarity_documents_preview",
+           documents: @linked_clarity_documents,
+           restricted_count: @restricted_linked_clarity_document_count,
+           organization: organization,
+           heading: "Clarity docs linked to #{goal.title}",
+           can_react: @can_react_to_clarity_documents,
+           latest_reaction_by_me: @latest_clarity_reactions_by_document_id,
+           add_more_path: add_more_path,
+           add_more_label: "Add Document"

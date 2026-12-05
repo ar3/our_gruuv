@@ -41,6 +41,8 @@ module ClarityLibrary
         CompanyTeammate.where(organization_id: org.id, id: @linkable_ids).pluck(:id)
       when "Ability"
         Ability.for_company(org).where(id: @linkable_ids).pluck(:id)
+      when "Goal"
+        Goal.where(company_id: org.id, id: @linkable_ids).pluck(:id)
       else
         []
       end

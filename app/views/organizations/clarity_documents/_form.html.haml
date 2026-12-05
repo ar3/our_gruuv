@@ -39,6 +39,8 @@
     = hidden_field_tag :company_teammate_id, @prefill_teammate.id
   - if !document.persisted? && @prefill_ability
     = hidden_field_tag :ability_id, @prefill_ability.id
+  - if !document.persisted? && @prefill_goal
+    = hidden_field_tag :goal_id, @prefill_goal.id
 
   .mb-3
     = f.label :title, class: "form-label"

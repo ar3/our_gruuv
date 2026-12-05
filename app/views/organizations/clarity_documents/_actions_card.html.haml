@@ -150,6 +150,15 @@
       - else
         %p.small.text-muted.mb-0 Not linked to an Ability.
 
+      %h6.text-muted.small.mb-1.mt-2 Linked Goals
+      - if @linked_goals.any?
+        %ul.list-unstyled.mb-0
+          - @linked_goals.each do |goal|
+            %li.mb-2
+              = link_to goal.title, organization_goal_path(@organization, goal), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to a Goal.
+
     %hr.mt-auto.pt-3.mb-2
     %small.text-muted.d-block
       Created by #{created_name} on #{format_time_in_user_timezone(created_at)}

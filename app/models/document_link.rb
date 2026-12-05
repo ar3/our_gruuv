@@ -4,10 +4,9 @@ class DocumentLink < ApplicationRecord
   has_paper_trail
 
   # Live link types. Later phases unlock the rest on Manage links / object surfaces.
-  LIVE_LINKABLE_TYPES = %w[Assignment Team CompanyTeammate Ability].freeze
+  LIVE_LINKABLE_TYPES = %w[Assignment Team CompanyTeammate Ability Goal].freeze
 
   COMING_SOON_LINKABLE_TYPES = [
-    { type: "Goal", label: "Goals" },
     { type: "Position", label: "Positions" },
     { type: "Title", label: "Titles" },
     { type: "Aspiration", label: "Values" },

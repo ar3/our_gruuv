@@ -1,6 +1,8 @@
 class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseController
+  include ClarityLibraryObjectLinking
+
   before_action :authenticate_person!
-  before_action :set_goal, only: [:show, :edit, :update, :destroy, :start, :check_in, :set_timeframe, :undelete, :weekly_update, :showcase]
+  before_action :set_goal, only: [:show, :edit, :update, :destroy, :start, :check_in, :set_timeframe, :undelete, :weekly_update, :showcase, :choose_clarity_document, :link_clarity_documents]
   
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
@@ -290,6 +292,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
     assign_confidence_hierarchy_check_in_maps!(goals)
     @showcase_goal = @goal
+    load_goal_linked_clarity_preview!
   end
 
   def show
@@ -349,6 +352,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     # Load prompt and MAAP associations for display
     @prompt_goals = @goal.prompt_goals.includes(:prompt, prompt: :prompt_template).order(created_at: :desc)
     @goal_associations = @goal.goal_associations.includes(:associable).order(created_at: :desc)
+    load_goal_linked_clarity_preview!
 
     # Progress chart data for Progress card (only when started and has target date; chart shown only when also has check-in)
     @progress_chart_data = Goals::ProgressChartDataBuilder.call(goal: @goal) if @goal.started_at.present? && (@goal.earliest_target_date.present? || @goal.most_likely_target_date.present? || @goal.latest_target_date.present?)
@@ -1030,6 +1034,41 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
   def set_goal
     # Load goal without scoping - policy will handle authorization checks
     @goal = Goal.find(params[:id])
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @goal
+  end
+
+  def clarity_link_return_url
+    organization_goal_path(@organization, @goal)
+  end
+
+  def clarity_link_object_label
+    @goal.title
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_goal_path(@organization, @goal)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, goal_id: @goal.id)
+  end
+
+  def load_goal_linked_clarity_preview!
+    linked = @goal.clarity_documents.unarchived.ordered.includes(:owner, :blocks).to_a
+    @linked_clarity_documents = linked.select { |document| policy(document).show? }
+    @restricted_linked_clarity_document_count = linked.size - @linked_clarity_documents.size
+    @can_link_clarity_documents = policy(@goal).show?
+    @can_react_to_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: @organization, organization_id: @organization.id)
+    ).react?
+    @latest_clarity_reactions_by_document_id = DocumentReaction.latest_by_document_for(
+      company_teammate: current_company_teammate,
+      document_ids: @linked_clarity_documents.map(&:id)
+    )
   end
 
   # Always return to the goal check-in anchor after submitting a check-in.

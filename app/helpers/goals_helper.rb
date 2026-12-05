@@ -1597,7 +1597,8 @@ module GoalsHelper
     links = [
       { id: "what-is-this-goal", label: "What is this goal?", icon: "bi-info-circle", primary: true },
       { id: "actions", label: "Actions", icon: "bi-gear", primary: true },
-      { id: "relationships", label: "Parent & child", icon: "bi-diagram-3", primary: true }
+      { id: "relationships", label: "Parent & child", icon: "bi-diagram-3", primary: true },
+      { id: "clarity-docs", label: "Clarity docs", icon: "bi-journal-bookmark", primary: true }
     ]
     if show_observations
       links << { id: "observations", label: "Observations", icon: "bi-eye", primary: true }

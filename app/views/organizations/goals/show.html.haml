@@ -311,6 +311,8 @@
         - else
           %em.text-muted No child goals linked yet.
 
+  = render "organizations/goals/clarity_docs", goal: @goal, organization: @organization
+
   - if @show_goal_observations_section
     %section#observations.mb-5
       = render 'shared/section_header',

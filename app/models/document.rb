@@ -118,6 +118,10 @@ class Document < ApplicationRecord
            through: :document_links,
            source: :linkable,
            source_type: "Ability"
+  has_many :linked_goals,
+           through: :document_links,
+           source: :linkable,
+           source_type: "Goal"
 
   accepts_nested_attributes_for :blocks, allow_destroy: false
 

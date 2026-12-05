@@ -16,3 +16,7 @@
 .row.justify-content-center
   .col-lg-12
     = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
+
+.row.justify-content-center.mt-4
+  .col-lg-12
+    = render "organizations/goals/clarity_docs", goal: @showcase_goal, organization: @organization

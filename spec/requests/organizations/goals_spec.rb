@@ -2536,6 +2536,35 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('confidence-hierarchy#collapseAll')
     end
 
+    it 'places linked Clarity docs after Parent & child and offers the chooser' do
+      document = create(:document, :with_text_block, organization: organization, owner: teammate, title: "Goal Playbook")
+      document.document_links.create!(linkable: goal)
+
+      get organization_goal_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("goalShowPageHelp")
+      expect(response.body).to include("Clarity docs linked to #{goal.title}")
+      expect(response.body).to include("Goal Playbook")
+      expect(response.body).to include("Add Document")
+      expect(response.body).to include(choose_clarity_document_organization_goal_path(organization, goal))
+      expect(response.body.index("Parent and Child Relationships")).to be < response.body.index("Clarity docs linked to #{goal.title}")
+    end
+
+    it 'shows linked Clarity docs on Showcase below the hierarchy and omits the chooser' do
+      document = create(:document, :with_text_block, organization: organization, owner: teammate, title: "Showcase Goal Notes")
+      document.document_links.create!(linkable: goal)
+
+      get showcase_organization_goal_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Clarity docs linked to #{goal.title}")
+      expect(response.body).to include("Showcase Goal Notes")
+      expect(response.body).to include("Add Document")
+      expect(response.body).to include(choose_clarity_document_organization_goal_path(organization, goal))
+      expect(response.body.index("confidence-hierarchy")).to be < response.body.index("Showcase Goal Notes")
+    end
+
     it 'links Showcase this goal from the goal show page' do
       get organization_goal_path(organization, root)
       expect(response).to have_http_status(:success)

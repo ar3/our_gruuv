@@ -997,6 +997,9 @@ Rails.application.routes.draw do
         patch :undelete
         get :weekly_update
         get :showcase
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resources :goal_links, only: [:create, :destroy] do
         collection do
