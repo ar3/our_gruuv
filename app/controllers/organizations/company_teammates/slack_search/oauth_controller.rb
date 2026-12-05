@@ -10,7 +10,7 @@ class Organizations::CompanyTeammates::SlackSearch::OauthController < Applicatio
   before_action :ensure_own_teammate!, only: [:authorize, :disconnect]
 
   PROVIDER = "slack_search"
-  DEFAULT_USER_SCOPE = "search:read"
+  DEFAULT_USER_SCOPE = "search:read,lists:read,lists:write,files:read"
 
   def authorize
     client_id = ENV["SLACK_CLIENT_ID"]

@@ -9,6 +9,10 @@ class GoalLinkedWorkPolicy < ApplicationPolicy
     create?
   end
 
+  def slack?
+    create?
+  end
+
   def interest?
     create?
   end

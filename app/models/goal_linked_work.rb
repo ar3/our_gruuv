@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class GoalLinkedWork < ApplicationRecord
-  SOURCES = %w[asana].freeze
+  SOURCES = %w[asana slack].freeze
   OBJECT_TYPES = %w[task project].freeze
 
   belongs_to :goal
@@ -17,6 +17,10 @@ class GoalLinkedWork < ApplicationRecord
 
   def asana?
     source == "asana"
+  end
+
+  def slack?
+    source == "slack"
   end
 
   def task?
@@ -38,6 +42,7 @@ class GoalLinkedWork < ApplicationRecord
       assignee_name: snapshot[:assignee_name],
       due_on: snapshot[:due_on],
       completed: snapshot[:completed],
+      parent_external_id: snapshot[:parent_external_id],
       last_synced_at: Time.current,
       last_sync_error: nil
     )

@@ -19,7 +19,7 @@ RSpec.describe Organizations::CompanyTeammates::SlackSearch::OauthController, ty
     allow(ENV).to receive(:[]).with("SLACK_CLIENT_ID").and_return("slack-client-id")
     allow(ENV).to receive(:[]).with("SLACK_CLIENT_SECRET").and_return("slack-client-secret")
     allow(ENV).to receive(:fetch).and_call_original
-    allow(ENV).to receive(:fetch).with("SLACK_SEARCH_USER_SCOPE", "search:read").and_return("search:read")
+    allow(ENV).to receive(:fetch).with("SLACK_SEARCH_USER_SCOPE", "search:read,lists:read,lists:write,files:read").and_return("search:read,lists:read,lists:write,files:read")
   end
 
   describe "GET #authorize" do
@@ -34,6 +34,8 @@ RSpec.describe Organizations::CompanyTeammates::SlackSearch::OauthController, ty
       expect(response.location).to include("slack.com/oauth/v2/authorize")
       expect(response.location).to include("user_scope=")
       expect(response.location).to include("search")
+      expect(response.location).to include("lists")
+      expect(response.location).to include("files")
       expect(response.location).to include("sourceFromSlack")
     end
 

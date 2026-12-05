@@ -354,6 +354,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     @goal_associations = @goal.goal_associations.includes(:associable).order(created_at: :desc)
     @goal_linked_works = @goal.goal_linked_works.ordered
     @asana_connected_for_linked_work = AsanaService.new(current_company_teammate).authenticated?
+    @slack_lists_ready_for_linked_work = LinkedWork::SlackConnection.new(current_company_teammate).lists_ready?
     load_goal_linked_clarity_preview!
 
     # Progress chart data for Progress card (only when started and has target date; chart shown only when also has check-in)

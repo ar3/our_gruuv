@@ -17,6 +17,11 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
     load_attach_page
   end
 
+  def slack
+    authorize GoalLinkedWork.new(goal: @goal), :slack?
+    load_slack_attach_page
+  end
+
   def interest
     authorize GoalLinkedWork.new(goal: @goal), :interest?
 
@@ -39,21 +44,20 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
   def create
     authorize GoalLinkedWork.new(goal: @goal)
 
-    result = LinkedWork::AttachAsana.new(
-      goal: @goal,
-      teammate: current_company_teammate,
-      url: params[:url],
-      object_type: params[:object_type],
-      external_id: params[:external_id]
-    ).call
+    result = attach_linked_work
 
     if result.success?
-      notice = result.already_linked ? "That Asana work is already linked. Status was refreshed." : "Linked Work attached."
+      notice = result.already_linked ? "That work is already linked. Status was refreshed." : "Linked Work attached."
       redirect_to organization_goal_path(@organization, @goal, anchor: "linked-work"), notice: notice
     else
       flash.now[:alert] = result.error
-      load_attach_page
-      render :asana, status: :unprocessable_content
+      if slack_attach?
+        load_slack_attach_page
+        render :slack, status: :unprocessable_content
+      else
+        load_attach_page
+        render :asana, status: :unprocessable_content
+      end
     end
   end
 
@@ -114,6 +118,42 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
     @query = params[:q].to_s.strip
     @catalog = if @asana_connected
       LinkedWork::AsanaCatalog.new(teammate: current_company_teammate, query: @query).call
+    end
+  end
+
+  def load_slack_attach_page
+    connection = LinkedWork::SlackConnection.new(current_company_teammate)
+    @slack_connected = connection.connected?
+    @slack_lists_ready = connection.lists_ready?
+    @slack_needs_reconnect = connection.needs_reconnect?
+    @query = params[:q].to_s.strip
+    @catalog = if @slack_lists_ready
+      LinkedWork::SlackCatalog.new(teammate: current_company_teammate, query: @query).call
+    end
+  end
+
+  def slack_attach?
+    params[:source].to_s == "slack" || params[:url].to_s.include?("slack.com")
+  end
+
+  def attach_linked_work
+    if slack_attach?
+      LinkedWork::AttachSlack.new(
+        goal: @goal,
+        teammate: current_company_teammate,
+        url: params[:url],
+        object_type: params[:object_type],
+        external_id: params[:external_id],
+        parent_external_id: params[:parent_external_id]
+      ).call
+    else
+      LinkedWork::AttachAsana.new(
+        goal: @goal,
+        teammate: current_company_teammate,
+        url: params[:url],
+        object_type: params[:object_type],
+        external_id: params[:external_id]
+      ).call
     end
   end
 end

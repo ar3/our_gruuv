@@ -1,5 +1,7 @@
 - linked_works = local_assigns.fetch(:linked_works) { goal.goal_linked_works.ordered }
 - asana_connected = local_assigns.fetch(:asana_connected) { false }
+- slack_lists_ready = local_assigns.fetch(:slack_lists_ready) { false }
+- can_refresh_linked_work = asana_connected || slack_lists_ready
 - can_edit_linked_work = policy(goal).update?
 
 %section#linked-work.mb-5
@@ -15,7 +17,7 @@
         Linked Work
       - if can_edit_linked_work
         .d-flex.flex-wrap.align-items-center.gap-2
-          - if asana_connected && linked_works.any?
+          - if can_refresh_linked_work && linked_works.any?
             = button_to refresh_all_organization_goal_goal_linked_works_path(organization, goal), method: :post, class: "btn btn-sm btn-outline-secondary" do
               %i.bi.bi-arrow-clockwise.me-1
               Refresh
@@ -48,7 +50,7 @@
                     %small.text-danger.d-block= linked_work.last_sync_error
                 - if can_edit_linked_work
                   .d-flex.flex-wrap.gap-2
-                    - if asana_connected
+                    - if can_refresh_linked_work
                       = button_to refresh_organization_goal_goal_linked_work_path(organization, goal, linked_work), method: :post, class: "btn btn-sm btn-outline-secondary" do
                         Refresh
                     = button_to organization_goal_goal_linked_work_path(organization, goal, linked_work), method: :delete, class: "btn btn-sm btn-outline-danger", data: { confirm: "Unlink this work from the goal?" } do

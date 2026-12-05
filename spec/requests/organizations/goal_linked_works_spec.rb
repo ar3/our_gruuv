@@ -73,8 +73,10 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Where does this work live?")
       expect(response.body).to include(asana_organization_goal_goal_linked_works_path(organization, goal))
+      expect(response.body).to include(slack_organization_goal_goal_linked_works_path(organization, goal))
       expect(response.body).to include("Coming soon")
       expect(response.body).to include("Slack")
+      expect(response.body).to include("Attach an existing Slack List or List item")
       expect(response.body).to include("OG Tasks")
       expect(response.body).to include("Need a simple list of tasks without a new software... Give OG Tasks a try")
       expect(response.body).to include("Jira")
@@ -121,7 +123,123 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
     end
   end
 
+  describe "GET Slack attach page" do
+    it "prompts to connect Slack when there is no user token" do
+      get slack_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Connect Slack to attach Linked Work")
+      expect(response.body).to include("Connect Slack")
+    end
+
+    it "prompts to reconnect when the Slack token is missing List scopes" do
+      create(:teammate_identity, :slack_search, teammate: teammate)
+
+      get slack_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Reconnect Slack to link Lists")
+      expect(response.body).to include("Reconnect Slack")
+    end
+
+    it "renders paste URL and Slack List picker results" do
+      create(
+        :teammate_identity,
+        :slack_search,
+        teammate: teammate,
+        raw_data: {
+          "credentials" => {
+            "token" => "xoxp-test",
+            "scope" => "search:read,lists:read,lists:write,files:read",
+            "token_type" => "user",
+            "team_id" => "T123"
+          }
+        }
+      )
+      catalog = LinkedWork::SlackCatalog::Result.new(
+        success: true,
+        lists: [{ "id" => "F111", "title" => "Launch List" }],
+        items: [{ "id" => "Rec222", "title" => "Write launch note", "list_id" => "F111", "list_name" => "Launch List" }]
+      )
+      allow(LinkedWork::SlackCatalog).to receive(:new).and_return(instance_double(LinkedWork::SlackCatalog, call: catalog))
+
+      get slack_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Attach Slack Linked Work")
+      expect(response.body).to include("Slack List URL")
+      expect(response.body).to include("Launch List")
+      expect(response.body).to include("Write launch note")
+    end
+  end
+
+  describe "POST Slack attach" do
+    before do
+      create(
+        :teammate_identity,
+        :slack_search,
+        teammate: teammate,
+        raw_data: {
+          "credentials" => {
+            "token" => "xoxp-test",
+            "scope" => "search:read,lists:read,lists:write,files:read",
+            "token_type" => "user",
+            "team_id" => "T123"
+          }
+        }
+      )
+    end
+
+    it "attaches a Slack List by URL" do
+      service = instance_double(SlackListsService, lists_ready?: true)
+      allow(SlackListsService).to receive(:new).and_return(service)
+      allow(service).to receive(:fetch_list).with("F111").and_return(
+        success: true,
+        list: { "id" => "F111", "title" => "Launch List", "permalink" => "https://app.slack.com/lists/T123/F111" }
+      )
+
+      expect {
+        post organization_goal_goal_linked_works_path(organization, goal),
+             params: { source: "slack", url: "https://ourgruuv.slack.com/lists/T123/F111" }
+      }.to change(GoalLinkedWork, :count).by(1)
+
+      linked_work = goal.goal_linked_works.last
+      expect(linked_work.source).to eq("slack")
+      expect(linked_work.object_type).to eq("project")
+      expect(linked_work.title).to eq("Launch List")
+      expect(response).to redirect_to(organization_goal_path(organization, goal, anchor: "linked-work"))
+    end
+
+    it "attaches a Slack List item by URL" do
+      service = instance_double(SlackListsService, lists_ready?: true)
+      allow(SlackListsService).to receive(:new).and_return(service)
+      allow(service).to receive(:fetch_item).with("F111", "Rec222").and_return(
+        success: true,
+        item: {
+          "id" => "Rec222",
+          "list_id" => "F111",
+          "archived" => false,
+          "fields" => [{ "key" => "Title", "text" => "Write launch note" }, { "key" => "Status", "text" => "Open" }]
+        },
+        list: { "id" => "F111", "title" => "Launch List", "permalink" => "https://app.slack.com/lists/T123/F111" }
+      )
+
+      expect {
+        post organization_goal_goal_linked_works_path(organization, goal),
+             params: { source: "slack", url: "https://ourgruuv.slack.com/lists/T123/F111?record_id=Rec222" }
+      }.to change(GoalLinkedWork, :count).by(1)
+
+      linked_work = goal.goal_linked_works.last
+      expect(linked_work.source).to eq("slack")
+      expect(linked_work.object_type).to eq("task")
+      expect(linked_work.parent_external_id).to eq("F111")
+      expect(linked_work.title).to eq("Write launch note")
+      expect(response).to redirect_to(organization_goal_path(organization, goal, anchor: "linked-work"))
+    end
+  end
+
   describe "GET attach page" do
+
     it "renders paste URL and Asana picker results" do
       catalog = LinkedWork::AsanaCatalog::Result.new(
         success: true,
@@ -196,6 +314,47 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
 
   describe "refresh and unlink" do
     let!(:linked_work) { create(:goal_linked_work, goal: goal, external_id: "222", title: "Old title", completed: false) }
+
+    it "refreshes cached status from Slack Lists" do
+      linked_work.update!(
+        source: "slack",
+        object_type: "task",
+        external_id: "Rec222",
+        parent_external_id: "F111",
+        title: "Old Slack title"
+      )
+      create(
+        :teammate_identity,
+        :slack_search,
+        teammate: teammate,
+        raw_data: {
+          "credentials" => {
+            "token" => "xoxp-test",
+            "scope" => "search:read,lists:read,lists:write,files:read",
+            "token_type" => "user",
+            "team_id" => "T123"
+          }
+        }
+      )
+      service = instance_double(SlackListsService, lists_ready?: true)
+      allow(SlackListsService).to receive(:new).and_return(service)
+      allow(service).to receive(:fetch_item).with("F111", "Rec222").and_return(
+        success: true,
+        item: {
+          "id" => "Rec222",
+          "list_id" => "F111",
+          "archived" => true,
+          "fields" => [{ "key" => "Title", "text" => "Updated Slack title" }]
+        },
+        list: { "id" => "F111", "title" => "Launch List", "permalink" => "https://app.slack.com/lists/T123/F111" }
+      )
+
+      post refresh_organization_goal_goal_linked_work_path(organization, goal, linked_work)
+
+      expect(response).to redirect_to(organization_goal_path(organization, goal, anchor: "linked-work"))
+      expect(linked_work.reload.title).to eq("Updated Slack title")
+      expect(linked_work).to be_completed
+    end
 
     it "refreshes cached status from Asana" do
       allow(asana_service).to receive(:fetch_task_details).with("222").and_return(

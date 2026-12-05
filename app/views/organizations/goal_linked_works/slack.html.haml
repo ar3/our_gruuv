@@ -1,0 +1,64 @@
+- content_for :title, "Attach Slack Linked Work"
+
+- content_for :header do
+  %h1.mb-0 Attach Slack Linked Work
+  %p.text-muted.mb-0= @goal.title
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: @goal.title, url: organization_goal_path(@organization, @goal) }, { label: "Choose a work system", url: new_organization_goal_goal_linked_work_path(@organization, @goal) }, { label: "Slack", url: nil }])
+
+- connect_slack_path = organization_company_teammate_slack_search_oauth_authorize_path(@organization, current_company_teammate, return_to: slack_organization_goal_goal_linked_works_path(@organization, @goal))
+
+.card.mb-4
+  .card-body
+    %p.text-muted
+      Paste a Slack List or List item URL, or search Lists you can see. Linked Work is cached here and stays owned by Slack.
+
+    - if !@slack_connected
+      .alert.alert-light.border
+        %p.mb-2 Connect Slack to attach Linked Work to this goal.
+        = link_to "Connect Slack", connect_slack_path, class: "btn btn-primary"
+    - elsif @slack_needs_reconnect
+      .alert.alert-light.border
+        %p.mb-2 Reconnect Slack to link Lists. Your existing Slack connection does not include List access yet.
+        = link_to "Reconnect Slack", connect_slack_path, class: "btn btn-primary"
+    - else
+      = form_with url: organization_goal_goal_linked_works_path(@organization, @goal), method: :post, local: true, class: "mb-4" do
+        = hidden_field_tag :source, "slack"
+        = label_tag :url, "Slack List URL", class: "form-label"
+        .input-group
+          = url_field_tag :url, params[:url], class: "form-control", placeholder: "https://your-team.slack.com/lists/T123/F456", required: true
+          = submit_tag "Attach URL", class: "btn btn-primary"
+
+      = form_with url: slack_organization_goal_goal_linked_works_path(@organization, @goal), method: :get, local: true, class: "mb-4" do
+        = label_tag :q, "Search Slack Lists", class: "form-label"
+        .input-group
+          = text_field_tag :q, @query, class: "form-control", placeholder: "List or item name"
+          = submit_tag "Search", class: "btn btn-outline-primary"
+
+      - if @catalog && !@catalog.success?
+        .alert.alert-warning= @catalog.error
+      - elsif @catalog
+        .row.g-4
+          .col-lg-6
+            %h2.h5 Lists
+            - if @catalog.lists.any?
+              .list-group
+                - @catalog.lists.each do |list|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span= list["title"].presence || list["name"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { source: "slack", object_type: "project", external_id: list["id"] }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Slack Lists found.
+          .col-lg-6
+            %h2.h5 List items
+            - if @catalog.items.any?
+              .list-group
+                - @catalog.items.each do |item|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span
+                      = item["title"]
+                      %small.text-muted.d-block= item["list_name"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { source: "slack", object_type: "task", external_id: item["id"], parent_external_id: item["list_id"] }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Slack List items found.

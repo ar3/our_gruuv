@@ -1026,6 +1026,7 @@ Rails.application.routes.draw do
         collection do
           post :refresh_all
           get :asana
+          get :slack
           post :interest
         end
       end

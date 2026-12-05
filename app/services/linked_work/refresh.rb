@@ -11,14 +11,10 @@ module LinkedWork
     def initialize(linked_work:, teammate:)
       @linked_work = linked_work
       @teammate = teammate
-      @service = AsanaService.new(teammate)
     end
 
     def call
-      return failure("Connect Asana to refresh Linked Work.") unless @service.authenticated?
-      return failure("Only Asana Linked Work can be refreshed in this phase.") unless @linked_work.asana?
-
-      snapshot = fetch_snapshot
+      snapshot = @linked_work.slack? ? fetch_slack_snapshot : fetch_asana_snapshot
       if snapshot[:error]
         @linked_work.mark_sync_error!(snapshot[:error])
         return failure(snapshot[:error])
@@ -30,17 +26,41 @@ module LinkedWork
 
     private
 
-    def fetch_snapshot
+    def fetch_asana_snapshot
+      service = AsanaService.new(@teammate)
+      return { error: "Connect Asana to refresh Linked Work." } unless service.authenticated?
+
       if @linked_work.task?
-        result = @service.fetch_task_details(@linked_work.external_id)
+        result = service.fetch_task_details(@linked_work.external_id)
         return { error: result[:message] || "Could not refresh that Asana task." } unless result[:success] && result[:task]
 
         { snapshot: AsanaSnapshot.from_task(result[:task]) }
       else
-        result = @service.fetch_project_details(@linked_work.external_id)
+        result = service.fetch_project_details(@linked_work.external_id)
         return { error: result[:message] || "Could not refresh that Asana project." } unless result[:success] && result[:project]
 
         { snapshot: AsanaSnapshot.from_project(result[:project]) }
+      end
+    end
+
+    def fetch_slack_snapshot
+      connection = SlackConnection.new(@teammate)
+      return { error: "Connect Slack to refresh Linked Work." } unless connection.connected?
+      return { error: "Reconnect Slack to link Lists." } unless connection.lists_ready?
+
+      service = SlackListsService.new(@teammate)
+      if @linked_work.task?
+        return { error: "That Slack List item is missing its List." } if @linked_work.parent_external_id.blank?
+
+        result = service.fetch_item(@linked_work.parent_external_id, @linked_work.external_id)
+        return { error: result[:message] || "Could not refresh that Slack List item." } unless result[:success] && result[:item]
+
+        { snapshot: SlackSnapshot.from_item(result[:item], list: result[:list], team_id: connection.team_id) }
+      else
+        result = service.fetch_list(@linked_work.external_id)
+        return { error: result[:message] || "Could not refresh that Slack List." } unless result[:success] && result[:list]
+
+        { snapshot: SlackSnapshot.from_list(result[:list], team_id: connection.team_id) }
       end
     end
 

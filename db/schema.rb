@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_05_170000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_05_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -929,10 +929,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_05_170000) do
     t.bigint "linked_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "parent_external_id"
     t.index ["goal_id", "source", "object_type", "external_id"], name: "index_goal_linked_works_on_goal_and_external_object", unique: true
     t.index ["goal_id"], name: "index_goal_linked_works_on_goal_id"
     t.index ["linked_by_id"], name: "index_goal_linked_works_on_linked_by_id"
     t.index ["source", "external_id"], name: "index_goal_linked_works_on_source_and_external_id"
+    t.index ["source", "parent_external_id"], name: "index_goal_linked_works_on_source_and_parent_external_id"
   end
 
   create_table "goal_links", force: :cascade do |t|
