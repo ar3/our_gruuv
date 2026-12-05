@@ -1456,13 +1456,11 @@ module GoalsHelper
 
   GOAL_INDEX_CONFIDENCE_HIERARCHY_VIEWS = %w[
     confidence_hierarchy
-    confidence_hierarchy_scaled
   ].freeze
 
   GOAL_INDEX_VIEW_STYLES = (%w[
     confidence_hierarchy
     hierarchical-collapsible-hidden-checks
-    confidence_hierarchy_scaled
     table cards list network tree nested timeline
     hierarchical-indented hierarchical-collapsible
   ] + Goals::HighchartsVizData::CHART_KINDS).freeze
@@ -1479,7 +1477,6 @@ module GoalsHelper
     "hierarchical-collapsible" => "Hierarchical collapsible (with checks)",
     "hierarchical-collapsible-hidden-checks" => "Hierarchical collapsible (hidden checks)",
     "confidence_hierarchy" => "Confidence hierarchy",
-    "confidence_hierarchy_scaled" => "Confidence hierarchy (sized)",
     "hc-networkgraph" => "HC Network graph",
     "hc-treegraph" => "HC Treegraph",
     "hc-treegraph-boxes" => "HC Treegraph (boxes)",
@@ -1507,7 +1504,6 @@ module GoalsHelper
       hierarchical-collapsible-hidden-checks
     ]
     classic = %w[
-      confidence_hierarchy_scaled
       table cards list network tree nested timeline
       hierarchical-indented hierarchical-collapsible
     ]

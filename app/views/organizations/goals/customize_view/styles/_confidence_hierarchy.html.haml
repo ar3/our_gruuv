@@ -3,12 +3,11 @@
 - can_check_in_goals = @can_check_in_goals || []
 - current_week_check_ins = @current_week_check_ins_by_goal || {}
 - roots = hierarchy&.root_goals || []
-- scale_by_depth = local_assigns.fetch(:scale_by_depth, false)
 
 :css
   .confidence-hierarchy-row { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem 5.5rem 2.5rem; gap: 0.5rem; align-items: center; padding: 0.35rem 0.25rem; border-bottom: 1px solid #f1f3f5; }
   .confidence-hierarchy-row__goal { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
-  .confidence-hierarchy-row__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
+  .confidence-hierarchy-row__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; font-weight: 400; }
   .confidence-hierarchy-row__owner { flex: 0 0 auto; line-height: 0; }
   .confidence-hierarchy-row__owner img,
   .confidence-hierarchy-row__owner .rounded-circle { width: 20px !important; height: 20px !important; }
@@ -23,20 +22,19 @@
   .confidence-travel-popover .popover-body { white-space: pre-line; }
   .confidence-hierarchy-goal-popover { max-width: 22rem; }
   .confidence-hierarchy-goal-popover .popover-body { white-space: normal; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-row__title { font-weight: 400; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-node--objective .confidence-hierarchy-row__title { font-weight: 700; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="0"] .confidence-hierarchy-row__title { font-size: 1.35rem; line-height: 1.25; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="1"] .confidence-hierarchy-row__title { font-size: 1.15rem; line-height: 1.3; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="2"] .confidence-hierarchy-row__title { font-size: 1rem; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="3"] .confidence-hierarchy-row__title { font-size: 0.9375rem; }
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="4"] .confidence-hierarchy-row__title,
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="5"] .confidence-hierarchy-row__title,
-  .confidence-hierarchy--scaled .confidence-hierarchy-node[data-depth="6"] .confidence-hierarchy-row__title { font-size: 0.875rem; color: #495057; }
+  .confidence-hierarchy-node--objective .confidence-hierarchy-row__title { font-weight: 700; }
+  .confidence-hierarchy-node[data-depth="0"] .confidence-hierarchy-row__title { font-size: 1.35rem; line-height: 1.25; }
+  .confidence-hierarchy-node[data-depth="1"] .confidence-hierarchy-row__title { font-size: 1.15rem; line-height: 1.3; }
+  .confidence-hierarchy-node[data-depth="2"] .confidence-hierarchy-row__title { font-size: 1rem; }
+  .confidence-hierarchy-node[data-depth="3"] .confidence-hierarchy-row__title { font-size: 0.9375rem; }
+  .confidence-hierarchy-node[data-depth="4"] .confidence-hierarchy-row__title,
+  .confidence-hierarchy-node[data-depth="5"] .confidence-hierarchy-row__title,
+  .confidence-hierarchy-node[data-depth="6"] .confidence-hierarchy-row__title { font-size: 0.875rem; color: #495057; }
 
 - if roots.empty? && rows.empty?
   %p.text-muted.mb-0 No goals to show in this hierarchy.
 - else
-  .confidence-hierarchy{class: ("confidence-hierarchy--scaled" if scale_by_depth), data: { controller: "confirm-leave confidence-hierarchy", confirm_leave_single_active_form_value: true, action: "input->confirm-leave#markDirty change->confirm-leave#markDirty" }}
+  .confidence-hierarchy{data: { controller: "confirm-leave confidence-hierarchy", confirm_leave_single_active_form_value: true, action: "input->confirm-leave#markDirty change->confirm-leave#markDirty" }}
     .d-flex.align-items-center.justify-content-end.gap-2.mb-2
       %button.btn.btn-outline-secondary.btn-sm{type: "button", data: { action: "click->confidence-hierarchy#expandAll" }}
         %i.bi.bi-arrows-expand.me-1

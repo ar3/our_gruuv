@@ -15,7 +15,7 @@
 
 - node_classes = []
 - node_classes << "confidence-hierarchy-node--reference" if reference
-- node_classes << "confidence-hierarchy-node--objective" if goal.objective?
+- node_classes << "confidence-hierarchy-node--objective" if goal.inspirational_objective?
 .confidence-hierarchy-node{class: node_classes.presence, data: { depth: depth }}
   %details.confidence-hierarchy-details
     %summary.confidence-hierarchy-row{id: ("confidence-goal-#{goal.id}" unless reference)}

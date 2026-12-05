@@ -1199,6 +1199,8 @@ RSpec.describe 'Organizations::Goals', type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include('confidence-hierarchy-node--objective')
+      expect(response.body).to include('font-size: 1.35rem')
       expect(response.body).to include('Default View Goal')
       expect(response.body).to include('No evidence yet').or include('Least confident')
       expect(response.body).to include('Track')
@@ -2527,6 +2529,7 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('Showcase this goal').or include('Showcase')
       expect(response.body).to include('Root Intent')
       expect(response.body).to include('Child Goal')
+      expect(response.body).to include('font-size: 1.35rem')
       expect(response.body).to include('Expand All')
       expect(response.body).to include('Collapse All')
       expect(response.body).to include('confidence-hierarchy#expandAll')
@@ -2583,28 +2586,50 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(alpha_idx).to be < zulu_idx
     end
 
-    it 'renders the sized confidence hierarchy variant with depth styling and bolds only objectives' do
+    it 'sizes the confidence hierarchy by depth and bolds inspirational objectives including visions' do
+      vision = create(:goal, creator: teammate, owner: teammate, title: 'Vision Without Date',
+                             started_at: 8.weeks.ago, privacy_level: 'everyone_in_company',
+                             most_likely_target_date: nil, earliest_target_date: nil, latest_target_date: nil)
       kr = create(:goal, :quantitative_key_result, creator: teammate, owner: teammate,
                           title: 'Key Result Stone', started_at: 8.weeks.ago,
                           privacy_level: 'everyone_in_company')
+      create(:goal_link, parent: root, child: vision)
       create(:goal_link, parent: root, child: kr)
 
       get organization_goals_path(organization,
                                   owner_id: 'everyone_in_company',
-                                  view: 'confidence_hierarchy_scaled')
+                                  view: 'confidence_hierarchy')
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('confidence-hierarchy--scaled')
       expect(response.body).to include('data-depth="0"')
-      expect(response.body).to include('confidence-hierarchy-node--objective')
-      expect(response.body).to include('Child Goal')
-      expect(response.body).to include('Key Result Stone')
+      expect(response.body).to include('font-size: 1.35rem')
       expect(response.body).to include('font-weight: 400')
       expect(response.body).to include('confidence-hierarchy-node--objective .confidence-hierarchy-row__title { font-weight: 700; }')
       expect(response.body).to include('Expand All')
       expect(response.body).to include('Collapse All')
       expect(response.body).to include('confidence-hierarchy#expandAll')
       expect(response.body).to include('confidence-hierarchy#collapseAll')
+
+      doc = Nokogiri::HTML(response.body)
+      vision_node = doc.at_css("#confidence-goal-#{vision.id}")&.ancestors('.confidence-hierarchy-node')&.first
+      kr_node = doc.at_css("#confidence-goal-#{kr.id}")&.ancestors('.confidence-hierarchy-node')&.first
+      root_node = doc.at_css("#confidence-goal-#{root.id}")&.ancestors('.confidence-hierarchy-node')&.first
+
+      expect(root_node['class']).to include('confidence-hierarchy-node--objective')
+      expect(vision_node['class']).to include('confidence-hierarchy-node--objective')
+      expect(kr_node['class']).not_to include('confidence-hierarchy-node--objective')
+    end
+
+    it 'falls back to the default confidence hierarchy when the retired sized view is requested' do
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'confidence_hierarchy_scaled')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include('Root Intent')
+      expect(response.body).not_to include('confidence-hierarchy--scaled')
+      expect(response.body).not_to include('Confidence hierarchy (sized)')
     end
   end
 
@@ -2615,13 +2640,12 @@ RSpec.describe 'Organizations::Goals', type: :request do
 
       confidence_idx = response.body.index('view_confidence_hierarchy')
       hidden_idx = response.body.index('view_hierarchical_collapsible_hidden_checks')
-      sized_idx = response.body.index('view_confidence_hierarchy_scaled')
       table_idx = response.body.index('view_table')
 
       expect(confidence_idx).to be < hidden_idx
-      expect(hidden_idx).to be < sized_idx
-      expect(sized_idx).to be < table_idx
-      expect(response.body).to include('Confidence hierarchy (sized)')
+      expect(hidden_idx).to be < table_idx
+      expect(response.body).not_to include('view_confidence_hierarchy_scaled')
+      expect(response.body).not_to include('Confidence hierarchy (sized)')
     end
   end
 end

@@ -419,6 +419,8 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include('font-size: 1.35rem')
+      expect(response.body).to include('confidence-hierarchy-node--objective')
       expect(response.body).to include('confidence-hierarchy#toggleChildren')
       expect(response.body).to include('confidence-hierarchy#expandAll')
       expect(response.body).to include('confidence-hierarchy#collapseAll')

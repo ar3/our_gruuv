@@ -173,7 +173,8 @@ RSpec.describe GoalsHelper, type: :helper do
     it 'returns friendly labels for classic and Highcharts styles' do
       expect(helper.goal_index_view_style_label('hc-networkgraph')).to eq('HC Network graph')
       expect(helper.goal_index_view_style_label('hierarchical-collapsible-hidden-checks')).to include('hidden checks')
-      expect(helper.goal_index_view_style_label('confidence_hierarchy_scaled')).to eq('Confidence hierarchy (sized)')
+      expect(helper.goal_index_view_style_label('confidence_hierarchy')).to eq('Confidence hierarchy')
+      expect(helper.goal_index_view_style_valid?('confidence_hierarchy_scaled')).to be false
     end
   end
 
@@ -186,9 +187,9 @@ RSpec.describe GoalsHelper, type: :helper do
       expect(featured.first).to be_nil
       expect(featured.last).to eq(%w[confidence_hierarchy hierarchical-collapsible-hidden-checks])
       expect(more.first).to eq('More views')
-      expect(more.last.first).to eq('confidence_hierarchy_scaled')
+      expect(more.last.first).to eq('table')
       expect(more.last).to include('table', 'hierarchical-collapsible')
-      expect(more.last).not_to include('confidence_hierarchy', 'hierarchical-collapsible-hidden-checks')
+      expect(more.last).not_to include('confidence_hierarchy', 'confidence_hierarchy_scaled', 'hierarchical-collapsible-hidden-checks')
     end
   end
 

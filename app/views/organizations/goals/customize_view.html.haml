@@ -138,11 +138,6 @@
           %hr.my-3
 
           .form-check
-            = radio_button_tag 'view', 'confidence_hierarchy_scaled', @current_view == 'confidence_hierarchy_scaled', class: 'form-check-input', id: 'view_confidence_hierarchy_scaled'
-            = label_tag 'view_confidence_hierarchy_scaled', class: 'form-check-label' do
-              %i.bi.bi-type-h1.me-2
-              Confidence hierarchy (sized)
-          .form-check
             = radio_button_tag 'view', 'table', @current_view == 'table', class: 'form-check-input', id: 'view_table'
             = label_tag 'view_table', class: 'form-check-label' do
               %i.bi.bi-table.me-2
