@@ -1415,6 +1415,8 @@ Rails.application.routes.draw do
   get '/solutions', to: 'pages#solutions', as: :solutions
   get '/flow-state', to: 'pages#flow_state', as: :flow_state
   get '/og3-goals', to: 'pages#og3_goals', as: :og3_goals
+  get '/eos', to: 'pages#eos', as: :eos
+  get '/in-the-gruuv', to: 'pages#in_the_gruuv', as: :in_the_gruuv
   get '/pricing', to: 'pages#pricing', as: :pricing
   get '/start-free', to: 'pages#start_free', as: :start_free
   get '/about', to: 'pages#about', as: :about

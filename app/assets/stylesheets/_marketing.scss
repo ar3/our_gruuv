@@ -145,6 +145,40 @@ $mkt-grey-50: #f8fafc;
   margin-bottom: 0.5rem;
 }
 
+.marketing-compare {
+  background: #fff;
+  border: 1px solid $mkt-grey-200;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.marketing-compare table {
+  margin-bottom: 0;
+}
+
+.marketing-compare th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $mkt-grey-500;
+  background: $mkt-grey-50;
+}
+
+.marketing-event {
+  background: #fff;
+  border: 1px solid $mkt-grey-200;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  height: 100%;
+}
+
+.marketing-event-price {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: $mkt-blue-deep;
+}
+
 .marketing-tier {
   background: #fff;
   border: 1px solid $mkt-grey-200;

@@ -17,6 +17,29 @@ RSpec.describe 'Public marketing pages', type: :request do
       expect(response.body).not_to include('Taste-test')
       expect(response.body).not_to include('Variant')
     end
+
+    it 'redirects logged-in visitors to the app' do
+      person = create(:person)
+      organization = create(:organization)
+      sign_in_as_teammate_for_request(person, organization)
+
+      get root_path
+
+      expect(response).to have_http_status(:redirect)
+    end
+
+    it 'shows the marketing home to logged-in visitors when marketing is present' do
+      person = create(:person)
+      organization = create(:organization)
+      sign_in_as_teammate_for_request(person, organization)
+
+      get root_path(marketing: 1)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Continuous clarity. Unfading growth.')
+      expect(response.body).to include('Start Free')
+      expect(response.body).to include('marketing-body')
+    end
   end
 
   describe 'GET /solutions' do
@@ -66,17 +89,78 @@ RSpec.describe 'Public marketing pages', type: :request do
     end
   end
 
+  describe 'GET /eos' do
+    it 'returns the EOS compare page' do
+      get eos_path
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Keep your L10s. Take seats to every person.')
+      expect(response.body).to include('alternative to the EOS Accountability Chart')
+      expect(response.body).to include('Outcome Chart')
+      expect(response.body).to include('Scorecard')
+      expect(response.body).to include('Keep the scorecard you already trust.')
+      expect(response.body).to include('Keep running Level 10. That meeting stays in EOS.')
+      expect(response.body).to include('Stay with IDS for working through problems.')
+      expect(response.body).to include('Keep your Issues List where the leadership team already works it.')
+      expect(response.body).not_to include('The EOS version is great')
+      expect(response.body).to include(og3_goals_path)
+      expect(response.body).to include('Love EOS? Keep your L10s.')
+      expect(response.body).to include(in_the_gruuv_path)
+      expect(response.body).to include(pricing_path)
+      header_row = response.body[/<tr>\s*<th>EOS tool<\/th>.*?<\/tr>/m]
+      expect(header_row.index('Great until')).to be < header_row.index('OurGruuv version')
+      expect(response.body).to include('colspan="2"')
+      expect(response.body).not_to include('Not replaced')
+    end
+  end
+
+  describe 'GET /in-the-gruuv' do
+    it 'returns the WIN engagement story' do
+      get in_the_gruuv_path
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('In the Gruuv. WIN.')
+      expect(response.body).to include('Where I stand')
+      expect(response.body).to include('Improving daily')
+      expect(response.body).to include('Now grooving')
+      expect(response.body).to include('Why not eNPS')
+      expect(response.body).to include('Love Officevibe? Keep it.')
+      expect(response.body).to include('Live company scores')
+      expect(response.body).to include('CareerPlug')
+      expect(response.body).to include(eos_path)
+      expect(response.body).to include(pricing_path)
+    end
+  end
+
   describe 'GET /pricing' do
-    it 'returns value-based pricing story' do
+    it 'returns live value-event pricing' do
       get pricing_path
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('Pay for value, not empty seats')
-      expect(response.body).to include('$3')
-      expect(response.body).to include('$5')
-      expect(response.body).to include('$10')
-      expect(response.body).to include('No minimum')
+      expect(response.body).to include('Pay for engagement, not empty seats')
+      expect(response.body).to include('$1.00')
+      expect(response.body).to include('$0.50')
+      expect(response.body).to include('$0.25')
+      expect(response.body).to include('Ability milestone')
+      expect(response.body).to include('Consult OG consultation')
+      expect(response.body).to include('Goal confidence check')
+      expect(response.body).to include('PEPM from value delivered')
+      expect(response.body).to include('No minimums')
       expect(response.body).to include('active teammate')
+      expect(response.body).to include(in_the_gruuv_path)
+      expect(response.body).not_to include('$3')
+      expect(response.body).not_to include('PEPM cap')
+    end
+  end
+
+  describe 'marketing footer' do
+    it 'links Work w/ EOS, In the Gruuv, and Pricing' do
+      get pricing_path
+
+      expect(response.body).to include(eos_path)
+      expect(response.body).to include('Work w/ EOS')
+      expect(response.body).to include(in_the_gruuv_path)
+      expect(response.body).to include('In the Gruuv')
     end
   end
 

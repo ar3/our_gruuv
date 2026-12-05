@@ -3,58 +3,66 @@
 %section.marketing-hero
   .container
     %p.marketing-kicker Pricing
-    %h1.mb-3 Pay for value, not empty seats.
+    %h1.mb-3 Pay for engagement, not empty seats.
     %p.lead.mb-4
-      Metered outcomes, capped per active teammate per month ... no minimums. If value isn’t delivered, you don’t pay.
+      OurGruuv meters the events that make someone In the Gruuv, then prices per active teammate per month. If value isn’t delivered, you don’t pay.
 
 %section.marketing-section.marketing-section-alt
   .container
-    %p.marketing-kicker Built for People Team partners
-    %h2.h3.mb-3 We put our money where our mouth is
+    %p.marketing-kicker Value events
+    %h2.h3.mb-3 What we charge for
     %p.text-muted.mb-4
-      Old school HR software charges for seats whether anyone got value. OurGruuv meters
-      %strong value events
-      (the outcomes that actually move clarity and growth), then caps what you pay per
-      %strong active teammate
-      per month. No minimum seat count. No minimum monthly spend. No annual commit required to start.
-
+      Customers pay for engagement they can see: check-ins, recognition, milestones, goal confidence, and Consult OG. Empty seats do not create a bill.
     .row.g-4.mb-5
       .col-md-4
-        .marketing-tier
-          %p.marketing-kicker Tier
-          %p.marketing-tier-price.mb-1
-            $3
-            %small PEPM
-          %p.text-muted.mb-0 Light usage ... continuous clarity without burning budget.
+        .marketing-event
+          %p.marketing-event-price.mb-1 $1.00
+          %p.fw-semibold.mb-1 Ability milestone
+          %p.text-muted.mb-0 Each milestone attained.
       .col-md-4
-        .marketing-tier
-          %p.marketing-kicker Tier
-          %p.marketing-tier-price.mb-1
-            $5
-            %small PEPM
-          %p.text-muted.mb-0 Steady adoption across the People Team, managers, and employees.
+        .marketing-event
+          %p.marketing-event-price.mb-1 $1.00
+          %p.fw-semibold.mb-1 Consult OG consultation
+          %p.text-muted.mb-0 Each completed consultation.
       .col-md-4
-        .marketing-tier
-          %p.marketing-kicker Tier
-          %p.marketing-tier-price.mb-1
-            $10
-            %small PEPM
-          %p.text-muted.mb-0 Heavy value delivery ... still capped, never a blank check.
+        .marketing-event
+          %p.marketing-event-price.mb-1 $0.50
+          %p.fw-semibold.mb-1 Observation received
+          %p.text-muted.mb-0 Each person named as an observee in a published observation.
+      .col-md-4
+        .marketing-event
+          %p.marketing-event-price.mb-1 $0.50
+          %p.fw-semibold.mb-1 Check-in
+          %p.text-muted.mb-0 Each completed aspiration, assignment, or position check-in.
+      .col-md-4
+        .marketing-event
+          %p.marketing-event-price.mb-1 $0.25
+          %p.fw-semibold.mb-1 Goal confidence check
+          %p.text-muted.mb-0 Each confidence check made.
 
-    %h3.h5.mb-3 Guardrails
+    %h3.h5.mb-3 How that becomes a monthly price
     %ul.mb-0
       %li
         %strong Active teammates only
         \... you don’t pay for empty seats.
       %li
-        %strong Value-metered
-        \... if the value-based outcomes aren’t hit, you don’t pay.
+        %strong PEPM from value delivered
+        \... we average value across active teammates, using the prior ~90 days to set the monthly price.
       %li
-        %strong Caps, not surprises
-        \... usage can grow you into a higher tier after a month of overages, or you can cap functionality to stay put.
+        %strong Round down to the nearest $0.50
+        \... until value reaches at least $0.50 per teammate, you pay nothing.
       %li
-        %strong Start Free forever
-        \... the job-description wizard stays free; when you create an org, those results can become real objects in OurGruuv.
+        %strong Never more than value delivered
+        \... invoice totals are capped at the value of the lookback window.
+      %li
+        %strong Cadence discounts
+        \... monthly is full price, quarterly is 5% off, semi-annual is 10% off.
+      %li
+        %strong No minimums
+        \... no minimum seats, no minimum monthly spend, no required annual commit to start.
+      %li
+        %strong Start Free
+        \... try the public start path; when you create an org, real work in OurGruuv is what creates value.
 
 %section.marketing-section
   .container
@@ -62,11 +70,11 @@
     .mb-4
       %h3.h6 What is a “value event”?
       %p.text-muted.mb-0
-        Product outcomes that create billable value in OurGruuv (for example completed billable consultations and related clarity work tracked in Value Billing) ... not logging in, and not seats that never engaged.
+        A billable outcome OurGruuv already tracks: a milestone, a completed Consult OG consultation, an observation received, a check-in, or a goal confidence check. Logging in is not a value event. Seats that never engaged do not create value.
     .mb-4
-      %h3.h6 What happens if we go over the PEPM cap?
+      %h3.h6 How is PEPM calculated?
       %p.text-muted.mb-0
-        One month of overages, then you move up toward the max you averaged last month ... or you decide to cap functionality and stay on your current tier.
+        We add the value of those events, divide by active teammates, and set a per-employee-per-month price. Charges round down to the nearest $0.50. Below $0.50 per teammate, you pay nothing.
     .mb-4
       %h3.h6 Are there minimums?
       %p.text-muted.mb-0
@@ -74,11 +82,11 @@
     .mb-4
       %h3.h6 Who is this for?
       %p.text-muted.mb-0
-        People Team / HR partners at roughly 50–300 person teams who want continuous clarity instead of glorified forms ... and want the business to see talent density rise because of it.
+        Companies of roughly 75 to 200 people that care about clarity, fairness, and growth ... including EOS companies whose chart has outgrown the slide deck, and People Teams who want the business to see talent density rise.
 
     .d-flex.flex-wrap.gap-2.mt-4
       = link_to "Start Free", start_free_path, class: "btn btn-dark btn-lg px-4"
-      = link_to "See Solutions", solutions_path, class: "btn btn-outline-dark btn-lg"
+      = link_to "In the Gruuv", in_the_gruuv_path, class: "btn btn-outline-dark btn-lg"
 
     .mt-5
       = render "shared/marketing/kindred_reading"

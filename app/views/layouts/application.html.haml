@@ -9,7 +9,8 @@
     - if current_person
       %nav.navbar.navbar-expand-lg.navbar-light.bg-light
         .container
-          = link_to "OurGruuv", root_path, class: "navbar-brand"
+          - brand_path = controller.action_name == "new_us" ? root_path(marketing: 1) : root_path
+          = link_to "OurGruuv", brand_path, class: "navbar-brand"
 
           .navbar-nav.ms-auto
             - if current_organization

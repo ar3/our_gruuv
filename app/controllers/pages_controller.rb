@@ -4,10 +4,12 @@ class PagesController < ApplicationController
   MARKETING_ACTIONS = %w[
     home
     solutions flow_state pricing start_free
-    about og3_goals
+    about og3_goals eos in_the_gruuv
   ].freeze
 
   def home
+    return if show_marketing_home?
+
     redirect_logged_in_from_marketing! && return
   end
 
@@ -16,6 +18,8 @@ class PagesController < ApplicationController
   def pricing; end
   def start_free; end
   def og3_goals; end
+  def eos; end
+  def in_the_gruuv; end
 
   # Coming Soon placeholder pages
   def seats_coming_soon
@@ -88,6 +92,10 @@ class PagesController < ApplicationController
     return 'marketing' if MARKETING_ACTIONS.include?(action_name)
 
     determine_layout
+  end
+
+  def show_marketing_home?
+    params[:marketing].present?
   end
 
   def redirect_logged_in_from_marketing!

@@ -1,0 +1,119 @@
+- content_for :title, "In the Gruuv ... OurGruuv"
+
+%section.marketing-hero
+  .container
+    %p.marketing-kicker Engagement you can see
+    %h1.mb-3 In the Gruuv. WIN.
+    %p.lead.mb-4
+      OurGruuv measures engagement by what people actually experience each month: clear on their outcomes, recently checked in with, recognized, and growing.
+    %p.mb-0
+      = link_to "See EOS compare", eos_path, class: "btn btn-dark btn-lg px-4 me-2"
+      = link_to "Pricing", pricing_path, class: "btn btn-outline-dark btn-lg"
+
+%section.marketing-section.marketing-section-alt
+  .container
+    %p.marketing-kicker Why not eNPS
+    %h2.h3.mb-3 Fans are not the same as players
+    .row.g-4
+      .col-md-6
+        %h3.h5 Measures fans, not players
+        %p.text-muted.mb-0
+          eNPS shows who would recommend you. Engagement shows who is playing hard to win.
+      .col-md-6
+        %h3.h5 Not actionable
+        %p.text-muted.mb-0
+          A low score tells a manager something is wrong, without saying what to fix.
+      .col-md-6
+        %h3.h5 The math hides teams
+        %p.text-muted.mb-0
+          Two teams answering very differently can land on the same eNPS. An 11-point scale is harder to answer reliably than a 5 to 7 point one.
+      .col-md-6
+        %h3.h5 Single items are less reliable
+        %p.text-muted.mb-0
+          Multi-item measures predict and explain more than one question. eNPS should not stand alone as a KPI.
+
+%section.marketing-section
+  .container
+    %p.marketing-kicker How others measure it
+    %h2.h3.mb-4 Survey scores, lagging exits, and behavioral signals
+    .marketing-compare.table-responsive
+      %table.table.align-middle.mb-0
+        %thead
+          %tr
+            %th Approach
+            %th What it is
+            %th Strength
+            %th Weakness
+        %tbody
+          %tr
+            %td eNPS
+            %td One “would you recommend” question
+            %td Fast, easy to trend
+            %td Not actionable, noisy for small teams
+          %tr
+            %td Multi-item index
+            %td 3 to 4 agreement questions
+            %td More reliable than one item
+            %td Still a periodic survey
+          %tr
+            %td Gallup Q12
+            %td 12 workplace conditions
+            %td Points managers at what to fix
+            %td Licensed, survey-based, point in time
+          %tr
+            %td Regretted attrition
+            %td Who left that you wanted to keep
+            %td Hard business outcome
+            %td Lagging; too late to act
+          %tr
+            %td Behavioral signals
+            %td 1:1s, recognition, growth activity
+            %td Continuous, no survey fatigue
+            %td Needs a system that captures it
+
+%section.marketing-section.marketing-section-alt
+  .container
+    %p.marketing-kicker The OurGruuv answer
+    %h2.h3.mb-3 A person is In the Gruuv when all three WIN levels are lit
+    %p.text-muted.mb-4
+      Gallup’s research says engagement comes from clear expectations, recognition, regular talks about progress, and chances to grow. OurGruuv already records each of those as it happens, so it can measure the conditions directly. Every person who is In the Gruuv adds to the company winning.
+    .row.g-4.mb-4
+      .col-md-4
+        .marketing-event
+          %p.marketing-kicker W
+          %h3.h5 Where I stand
+          %p.text-muted.mb-0
+            I know what’s expected of me, where I stand with my manager, and that my work is seen. Signals: observations received, observations sent, check-ins up to date.
+      .col-md-4
+        .marketing-event
+          %p.marketing-kicker I
+          %h3.h5 Improving daily
+          %p.text-muted.mb-0
+            I’m building real abilities, one milestone at a time. Signal: progress on ability milestones.
+      .col-md-4
+        .marketing-event
+          %p.marketing-kicker N
+          %h3.h5 Now grooving
+          %p.text-muted.mb-0
+            I own my goals and I’m moving toward what I want from work and life. Signals: an active goal, confidence checks done.
+    %p.text-muted
+      The company score is the percent of people In the Gruuv. Each manager sees which condition is missing for whom, so a low score always points at an action.
+    %p.mb-0
+      %strong Live company scores
+      arrive as companies run on OurGruuv. This page is the measurement story. Showcase numbers, including CareerPlug, come after the score is live in product.
+
+%section.marketing-section
+  .container
+    %p.marketing-kicker Pair it with a pulse survey
+    %h2.h3.mb-3 Love Officevibe? Keep it.
+    %p.text-muted
+      OurGruuv does not build its own survey. Pair In the Gruuv with a pulse tool such as
+      = link_to "Workleap Officevibe", "https://workleap.com/solutions/pulse-survey-tool/", target: "_blank", rel: "noopener"
+      , which sends each employee five questions every week. A pulse survey shows engagement people tell you about. In the Gruuv shows engagement you can see.
+    %p.lead.mb-4
+      It tells you how people feel. OurGruuv shows whether they’re clear, seen, checked in with, and growing.
+    %p.text-muted.mb-4
+      The events that make up the score are the same events OurGruuv charges for. Customers pay for engagement, not for empty seats.
+    .d-flex.flex-wrap.gap-2
+      = link_to "See pricing", pricing_path, class: "btn btn-dark btn-lg px-4"
+      = link_to "Start Free", start_free_path, class: "btn btn-outline-dark btn-lg"
