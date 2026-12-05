@@ -18,6 +18,7 @@ class Goal < ApplicationRecord
   has_many :prompts, through: :prompt_goals
 
   has_many :goal_associations, dependent: :destroy
+  has_many :goal_linked_works, dependent: :destroy
   has_many :observations, dependent: :nullify
   has_many :document_links, as: :linkable, dependent: :destroy
   has_many :clarity_documents, through: :document_links, source: :document

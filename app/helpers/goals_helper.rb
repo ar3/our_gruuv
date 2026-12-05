@@ -1598,6 +1598,7 @@ module GoalsHelper
       { id: "what-is-this-goal", label: "What is this goal?", icon: "bi-info-circle", primary: true },
       { id: "actions", label: "Actions", icon: "bi-gear", primary: true },
       { id: "relationships", label: "Parent & child", icon: "bi-diagram-3", primary: true },
+      { id: "linked-work", label: "Linked Work", icon: "bi-link-45deg", primary: true },
       { id: "clarity-docs", label: "Clarity docs", icon: "bi-journal-bookmark", primary: true }
     ]
     if show_observations

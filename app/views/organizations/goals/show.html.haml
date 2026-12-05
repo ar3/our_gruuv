@@ -311,6 +311,12 @@
         - else
           %em.text-muted No child goals linked yet.
 
+  = render "organizations/goals/linked_work_section",
+           goal: @goal,
+           organization: @organization,
+           linked_works: @goal_linked_works,
+           asana_connected: @asana_connected_for_linked_work
+
   = render "organizations/goals/clarity_docs", goal: @goal, organization: @organization
 
   - if @show_goal_observations_section

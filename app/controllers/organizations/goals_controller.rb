@@ -352,6 +352,8 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     # Load prompt and MAAP associations for display
     @prompt_goals = @goal.prompt_goals.includes(:prompt, prompt: :prompt_template).order(created_at: :desc)
     @goal_associations = @goal.goal_associations.includes(:associable).order(created_at: :desc)
+    @goal_linked_works = @goal.goal_linked_works.ordered
+    @asana_connected_for_linked_work = AsanaService.new(current_company_teammate).authenticated?
     load_goal_linked_clarity_preview!
 
     # Progress chart data for Progress card (only when started and has target date; chart shown only when also has check-in)

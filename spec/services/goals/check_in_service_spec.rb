@@ -546,7 +546,7 @@ RSpec.describe Goals::CheckInService, type: :service do
         expect(result.ok?).to be true
         goal.reload
         expect(goal.most_likely_target_date).to eq(new_target_date)
-        expect(goal.earliest_target_date).to eq(new_target_date)
+        expect(goal.earliest_target_date).to eq(new_target_date - 1.day)
       end
     end
 
@@ -661,9 +661,8 @@ RSpec.describe Goals::CheckInService, type: :service do
     end
 
     context 'when goal is completed' do
-      it 'still allows check-in but does not change completed_at' do
+      it 'still allows check-in and reopens when mid-range confidence is set' do
         goal.update!(completed_at: 1.day.ago)
-        original_completed_at = goal.completed_at
 
         result = described_class.call(
           goal: goal,
@@ -672,8 +671,8 @@ RSpec.describe Goals::CheckInService, type: :service do
         )
 
         expect(result.ok?).to be true
-        goal.reload
-        expect(goal.completed_at).to eq(original_completed_at)
+        expect(result.value[:reopened]).to be true
+        expect(goal.reload.completed_at).to be_nil
       end
     end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_05_160000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_05_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -912,6 +912,27 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_05_160000) do
     t.index ["confidence_reporter_id"], name: "index_goal_check_ins_on_confidence_reporter_id"
     t.index ["goal_id", "check_in_week_start"], name: "index_goal_check_ins_on_goal_and_week", unique: true
     t.index ["goal_id"], name: "index_goal_check_ins_on_goal_id"
+  end
+
+  create_table "goal_linked_works", force: :cascade do |t|
+    t.bigint "goal_id", null: false
+    t.string "source", null: false
+    t.string "object_type", null: false
+    t.string "external_id", null: false
+    t.string "url"
+    t.string "title", null: false
+    t.string "assignee_name"
+    t.date "due_on"
+    t.boolean "completed", default: false, null: false
+    t.datetime "last_synced_at"
+    t.text "last_sync_error"
+    t.bigint "linked_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["goal_id", "source", "object_type", "external_id"], name: "index_goal_linked_works_on_goal_and_external_object", unique: true
+    t.index ["goal_id"], name: "index_goal_linked_works_on_goal_id"
+    t.index ["linked_by_id"], name: "index_goal_linked_works_on_linked_by_id"
+    t.index ["source", "external_id"], name: "index_goal_linked_works_on_source_and_external_id"
   end
 
   create_table "goal_links", force: :cascade do |t|
@@ -2753,6 +2774,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_05_160000) do
   add_foreign_key "goal_associations", "goals"
   add_foreign_key "goal_check_ins", "goals"
   add_foreign_key "goal_check_ins", "people", column: "confidence_reporter_id"
+  add_foreign_key "goal_linked_works", "goals"
+  add_foreign_key "goal_linked_works", "teammates", column: "linked_by_id"
   add_foreign_key "goal_links", "goals", column: "child_id"
   add_foreign_key "goal_links", "goals", column: "parent_id"
   add_foreign_key "goals", "organizations", column: "company_id"

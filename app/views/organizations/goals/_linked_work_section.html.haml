@@ -1,0 +1,71 @@
+- linked_works = local_assigns.fetch(:linked_works) { goal.goal_linked_works.ordered }
+- asana_connected = local_assigns.fetch(:asana_connected) { false }
+- can_edit_linked_work = policy(goal).update?
+- connect_asana_path = organization_company_teammate_asana_oauth_authorize_path(organization, current_company_teammate, return_to: organization_goal_path(organization, goal, anchor: "linked-work"))
+
+%section#linked-work.mb-5
+  = render "shared/section_header",
+           title: "Linked Work",
+           icon: "bi-link-45deg",
+           description: goal.title,
+           include_top_header_margin: false
+  .card.mb-4{ role: "region", "aria-labelledby": "linked-work-heading" }
+    .card-header.d-flex.flex-wrap.justify-content-between.align-items-center.gap-2
+      %h5.mb-0{ id: "linked-work-heading" }
+        %i.bi.bi-link-45deg.me-2
+        Linked Work
+      - if can_edit_linked_work
+        .d-flex.flex-wrap.gap-2
+          - if asana_connected
+            - if linked_works.any?
+              = button_to refresh_all_organization_goal_goal_linked_works_path(organization, goal), method: :post, class: "btn btn-sm btn-outline-secondary" do
+                %i.bi.bi-arrow-clockwise.me-1
+                Refresh
+            = link_to new_organization_goal_goal_linked_work_path(organization, goal), class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-plus.me-1
+              Attach Linked Work
+          - else
+            = link_to connect_asana_path, class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-link-45deg.me-1
+              Connect Asana
+    .card-body
+      %p.text-muted.mb-3
+        Attach existing Asana tasks or projects. Linked Work stays in Asana; this list caches title, assignee, due date, and done/not done.
+      - if linked_works.any?
+        .list-group
+          - linked_works.each do |linked_work|
+            .list-group-item
+              .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2
+                %div
+                  .d-flex.flex-wrap.align-items-center.gap-2.mb-1
+                    %span.badge.bg-light.text-dark.border= linked_work.object_type.humanize
+                    %span.badge{ class: linked_work.completed? ? "bg-success" : "bg-secondary" }= linked_work.status_label
+                    - if linked_work.url.present?
+                      = link_to linked_work.title, linked_work.url, target: "_blank", rel: "noopener noreferrer", class: "fw-semibold text-decoration-none"
+                    - else
+                      %span.fw-semibold= linked_work.title
+                  %small.text-muted.d-block
+                    - bits = []
+                    - bits << "Assignee: #{linked_work.assignee_name}" if linked_work.assignee_name.present?
+                    - bits << "Due #{linked_work.due_on.strftime('%b %-d, %Y')}" if linked_work.due_on.present?
+                    - bits << "Last synced #{format_time_in_user_timezone(linked_work.last_synced_at)}" if linked_work.last_synced_at.present?
+                    = bits.join(" · ")
+                  - if linked_work.last_sync_error.present?
+                    %small.text-danger.d-block= linked_work.last_sync_error
+                - if can_edit_linked_work
+                  .d-flex.flex-wrap.gap-2
+                    - if asana_connected
+                      = button_to refresh_organization_goal_goal_linked_work_path(organization, goal, linked_work), method: :post, class: "btn btn-sm btn-outline-secondary" do
+                        Refresh
+                    = button_to organization_goal_goal_linked_work_path(organization, goal, linked_work), method: :delete, class: "btn btn-sm btn-outline-danger", data: { confirm: "Unlink this work from the goal?" } do
+                      Unlink
+      - elsif can_edit_linked_work && !asana_connected
+        %p.mb-0
+          Connect Asana to attach tasks or projects to this goal.
+          = link_to "Connect Asana", connect_asana_path, class: "ms-1"
+      - elsif can_edit_linked_work
+        %p.mb-0
+          No Linked Work yet.
+          = link_to "Attach an Asana task or project", new_organization_goal_goal_linked_work_path(organization, goal), class: "ms-1"
+      - else
+        %em.text-muted No Linked Work attached yet.

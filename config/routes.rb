@@ -1019,6 +1019,14 @@ Rails.application.routes.draw do
           post :associate_existing_outgoing
         end
       end
+      resources :goal_linked_works, only: [:new, :create, :destroy] do
+        member do
+          post :refresh
+        end
+        collection do
+          post :refresh_all
+        end
+      end
     end
     
     # GIF search

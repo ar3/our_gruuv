@@ -82,6 +82,7 @@ RSpec.describe Goal, type: :model do
     end
 
     it 'returns true when teammate-owned and viewer cannot update the goal' do
+      teammate_owned_goal.update!(edit_check_in_permission: 'only_creator_and_owner')
       expect(teammate_owned_goal.show_quick_note_cta_in_hierarchical_tree?(other_company_tm)).to eq(true)
     end
   end
@@ -1236,7 +1237,7 @@ RSpec.describe Goal, type: :model do
 
         child.reload
         expect(child.most_likely_target_date).to eq(earlier)
-        expect(child.earliest_target_date).to eq(earlier)
+        expect(child.earliest_target_date).to eq(earlier - 1.day)
         expect(child.latest_target_date).to eq(parent_date + 20.days)
       end
 

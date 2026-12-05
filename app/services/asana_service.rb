@@ -69,6 +69,59 @@ class AsanaService
     end
   end
 
+  def fetch_project_details(project_id)
+    result = asana_get(
+      "https://app.asana.com/api/1.0/projects/#{project_id}",
+      params: { opt_fields: "name,archived,completed,due_on,due_date,owner.name,permalink_url,gid" }
+    )
+    return result unless result[:success]
+
+    { success: true, project: result[:data]["data"] }
+  end
+
+  def fetch_workspaces
+    result = asana_get("https://app.asana.com/api/1.0/workspaces", params: { opt_fields: "name,gid" })
+    return result unless result[:success]
+
+    { success: true, workspaces: result[:data]["data"] || [] }
+  end
+
+  def search_typeahead(workspace_gid, resource_type:, query:, count: 20)
+    result = asana_get(
+      "https://app.asana.com/api/1.0/workspaces/#{workspace_gid}/typeahead",
+      params: { resource_type: resource_type, query: query, count: count, opt_fields: "name,gid,permalink_url" }
+    )
+    return result unless result[:success]
+
+    { success: true, results: result[:data]["data"] || [] }
+  end
+
+  def list_projects(workspace_gid, limit: 25)
+    result = asana_get(
+      "https://app.asana.com/api/1.0/projects",
+      params: { workspace: workspace_gid, archived: false, limit: limit, opt_fields: "name,gid,permalink_url,archived,completed,due_on,owner.name" }
+    )
+    return result unless result[:success]
+
+    { success: true, projects: result[:data]["data"] || [] }
+  end
+
+  def list_my_incomplete_tasks(workspace_gid, limit: 25)
+    result = asana_get(
+      "https://app.asana.com/api/1.0/tasks",
+      params: {
+        assignee: "me",
+        workspace: workspace_gid,
+        completed_since: "now",
+        limit: limit,
+        opt_fields: "name,gid,permalink_url,completed,due_on,assignee.name,projects.gid"
+      }
+    )
+    return result unless result[:success]
+
+    { success: true, tasks: result[:data]["data"] || [] }
+  end
+
   def fetch_project_sections(project_id)
     return { success: false, error: 'not_authenticated', message: 'Not authenticated with Asana' } unless authenticated?
     
@@ -239,6 +292,21 @@ class AsanaService
 
   def asana_http
     HTTP.timeout(connect: HTTP_CONNECT_TIMEOUT, read: HTTP_READ_TIMEOUT)
+  end
+
+  def asana_get(url, params: {})
+    return { success: false, error: "not_authenticated", message: "Not authenticated with Asana" } unless authenticated?
+
+    response = asana_http.auth("Bearer #{access_token}").get(url, params: params)
+    result = handle_api_response(response, url)
+    if result[:error] == "retry"
+      response = asana_http.auth("Bearer #{access_token}").get(url, params: params)
+      result = handle_api_response(response, url)
+    end
+    result
+  rescue => e
+    Rails.logger.error "Asana GET #{url} error: #{e.message}"
+    { success: false, error: "network_error", message: "Failed to connect to Asana: #{e.message}" }
   end
 
   def handle_api_response(response, operation = 'API call')

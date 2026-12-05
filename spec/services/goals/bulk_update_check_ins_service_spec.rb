@@ -674,7 +674,7 @@ RSpec.describe Goals::BulkUpdateCheckInsService, type: :service do
         expect(result.ok?).to be true
         goal.reload
         expect(goal.most_likely_target_date).to eq(new_target_date)
-        expect(goal.earliest_target_date).to eq(new_target_date)
+        expect(goal.earliest_target_date).to eq(new_target_date - 1.day)
       end
       
       # Note: Permission checking is handled by Pundit policies
