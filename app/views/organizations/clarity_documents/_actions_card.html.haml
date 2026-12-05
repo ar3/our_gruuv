@@ -132,6 +132,15 @@
       - else
         %p.small.text-muted.mb-0 Not linked to a Team.
 
+      %h6.text-muted.small.mb-1.mt-2 Linked Teammates
+      - if @linked_teammates.any?
+        %ul.list-unstyled.mb-0
+          - @linked_teammates.each do |teammate|
+            %li.mb-2
+              = link_to teammate.person.casual_name, organization_company_teammate_path(@organization, teammate), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to a Teammate.
+
     %hr.mt-auto.pt-3.mb-2
     %small.text-muted.d-block
       Created by #{created_name} on #{format_time_in_user_timezone(created_at)}

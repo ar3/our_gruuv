@@ -6,7 +6,7 @@ module ClarityLibraryObjectLinking
 
   def choose_clarity_document
     set_clarity_link_object!
-    authorize @clarity_link_object, :show?
+    authorize @clarity_link_object, clarity_link_authorize_query
     assign_clarity_link_view_locals!
     @can_create_clarity_document = DocumentPolicy.new(
       pundit_user,
@@ -17,7 +17,7 @@ module ClarityLibraryObjectLinking
 
   def link_clarity_documents
     set_clarity_link_object!
-    authorize @clarity_link_object, :show?
+    authorize @clarity_link_object, clarity_link_authorize_query
 
     if request.get?
       load_link_clarity_documents_form
@@ -44,6 +44,10 @@ module ClarityLibraryObjectLinking
     @clarity_link_object_label = clarity_link_object_label
     @clarity_create_document_path = clarity_create_document_path
     @clarity_link_existing_path = clarity_link_existing_path
+  end
+
+  def clarity_link_authorize_query
+    :show?
   end
 
   def load_link_clarity_documents_form

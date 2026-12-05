@@ -110,6 +110,10 @@ class Document < ApplicationRecord
            through: :document_links,
            source: :linkable,
            source_type: "Team"
+  has_many :linked_teammates,
+           through: :document_links,
+           source: :linkable,
+           source_type: "CompanyTeammate"
 
   accepts_nested_attributes_for :blocks, allow_destroy: false
 

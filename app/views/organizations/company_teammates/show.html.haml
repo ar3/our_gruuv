@@ -28,6 +28,44 @@
   .col-12  
     = render 'people/show/identities'
 
+.card.mb-4{ role: "region", "aria-label": "Clarity docs for this teammate" }
+  .card-body
+    .d-flex.align-items-center.justify-content-between.gap-2.mb-3
+      %h6.text-muted.mb-0 Clarity docs
+      - if @can_link_clarity_documents
+        = link_to choose_clarity_document_organization_company_teammate_path(organization, @teammate),
+                  class: "btn btn-outline-primary btn-sm",
+                  title: "Add Document",
+                  "aria-label": "Add Document",
+                  data: { "bs-toggle": "tooltip" } do
+          %i.bi.bi-plus
+
+    %h6.text-muted.mb-2 Docs this person owns
+    - if @owned_clarity_documents.any?
+      %ul.list-unstyled.mb-3
+        - @owned_clarity_documents.each do |document|
+          %li.mb-2
+            = link_to document.title, organization_clarity_document_path(organization, document), class: "text-decoration-none"
+    - else
+      %p.small.text-muted.mb-3 No Clarity docs owned yet.
+    - if @restricted_owned_clarity_document_count.to_i.positive?
+      %p.small.text-muted.mb-3
+        = pluralize(@restricted_owned_clarity_document_count, "restricted Clarity document")
+        you cannot view.
+
+    %h6.text-muted.mb-2 Docs linked to this person
+    - if @linked_clarity_documents.any?
+      %ul.list-unstyled.mb-0
+        - @linked_clarity_documents.each do |document|
+          %li.mb-2
+            = link_to document.title, organization_clarity_document_path(organization, document), class: "text-decoration-none"
+    - else
+      %p.small.text-muted.mb-0 No Clarity docs linked yet.
+    - if @restricted_linked_clarity_document_count.to_i.positive?
+      %p.small.text-muted.mb-0.mt-2
+        = pluralize(@restricted_linked_clarity_document_count, "restricted Clarity document")
+        you cannot view.
+
 / Organization Permissions Section
 .row
   .col-12

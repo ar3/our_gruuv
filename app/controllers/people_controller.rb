@@ -33,6 +33,8 @@ class PeopleController < ApplicationController
     else
       TeammateMilestone.none
     end
+
+    load_public_linked_clarity_documents
     
     render layout: 'application'
   end
@@ -69,6 +71,22 @@ class PeopleController < ApplicationController
   end
 
   private
+
+  def load_public_linked_clarity_documents
+    teammate_ids = person.teammates.pluck(:id)
+    linked = if teammate_ids.any?
+      Document.unarchived
+        .joins(:document_links)
+        .where(document_links: { linkable_type: "CompanyTeammate", linkable_id: teammate_ids })
+        .ordered
+        .includes(:organization, :owner, :blocks)
+        .distinct
+        .to_a
+    else
+      []
+    end
+    @public_linked_clarity_documents = linked.select(&:publicly_viewable?)
+  end
 
   def identities_redirect_path
     organization_company_teammate_path(current_organization, current_company_teammate)

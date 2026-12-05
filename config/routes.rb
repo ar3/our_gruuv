@@ -649,6 +649,9 @@ Rails.application.routes.draw do
         get :about_me
         get :complete_picture
         get :internal
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
         post :accept_feedback_offer
         get :true_jd_print
         get :permissions

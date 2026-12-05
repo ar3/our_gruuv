@@ -14,6 +14,17 @@
               %i.bi.bi-people.me-2
               View Teammate Profile
 
+  - if @public_linked_clarity_documents.present?
+    .row
+      .col-12
+        .mb-4{ role: "region", "aria-label": "Public Clarity docs linked to this person" }
+          %h6.text-muted.mb-2 Public Clarity docs
+          - @public_linked_clarity_documents.each do |document|
+            = render "organizations/shared/linked_clarity_document",
+                     document: document,
+                     organization: document.organization,
+                     can_react: false
+
   .row
     .col-12
       / Public Observations Section

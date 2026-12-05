@@ -12,7 +12,7 @@ class DocumentLinkPolicy < ApplicationPolicy
     return false unless record&.document && record&.linkable
 
     DocumentPolicy.new(pundit_user, record.document).show? &&
-      Pundit.policy(pundit_user, record.linkable).show?
+      linkable_visible?
   end
 
   def destroy?
@@ -21,5 +21,16 @@ class DocumentLinkPolicy < ApplicationPolicy
 
   def manage?
     create?
+  end
+
+  private
+
+  def linkable_visible?
+    linkable = record.linkable
+    if linkable.is_a?(CompanyTeammate)
+      CompanyTeammatePolicy.new(pundit_user, linkable).internal?
+    else
+      Pundit.policy(pundit_user, linkable)&.show?
+    end
   end
 end

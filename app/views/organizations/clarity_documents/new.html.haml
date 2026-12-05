@@ -33,4 +33,15 @@
           = link_to @prefill_team.name, organization_team_path(@organization, @prefill_team), class: "fw-semibold text-decoration-none"
           when you save. Linking is separate from ownership.
 
+- if @prefill_teammate
+  .alert.alert-info.border.mb-3{role: "status"}
+    .d-flex.align-items-start.gap-2
+      %i.bi.bi-link-45deg.fs-5
+      %div
+        %div.fw-semibold Will link to Teammate
+        %div
+          This document will be linked to
+          = link_to @prefill_teammate.person.casual_name, organization_company_teammate_path(@organization, @prefill_teammate), class: "fw-semibold text-decoration-none"
+          when you save. Linking is separate from ownership.
+
 = render "form", document: @document, submit_label: "Create document"

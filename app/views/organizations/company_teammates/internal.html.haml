@@ -6,6 +6,7 @@
     { id: 'home', label: 'Home', icon: 'bi-house', primary: true },
     { id: 'assignments', label: 'Assignments', icon: 'bi-clipboard-check', primary: true },
     { id: 'teams', label: 'Teams', icon: 'bi-diagram-3', primary: true },
+    { id: 'views', label: "Views for #{casual_name}", icon: 'bi-grid-3x3-gap', primary: true },
     { id: 'ogos-received', label: 'OGOs Received', icon: 'bi-chat-text', primary: true },
     { id: 'ogos-given', label: 'OGOs Given', icon: 'bi-pencil-square', primary: true },
     { id: 'public-goals', label: 'Public goals', icon: 'bi-bullseye', primary: true }
@@ -343,12 +344,16 @@
         - else
           %p.text-muted.mb-0 No active employment tenure in this organization.
 
-        .row.g-3.mt-2
-          .col-12
-            %h5.mb-3
-              %i.bi.bi-grid-3x3-gap.me-2
-              Views for #{casual_name}
-            = render "internal_views_navigation", organization: @current_organization, teammate: @teammate
+  - viewing_own_internal = current_company_teammate.present? && current_company_teammate == @teammate
+  - add_more_docs_path = viewing_own_internal ? choose_clarity_document_organization_company_teammate_path(@current_organization, @teammate) : nil
+  = render "organizations/shared/linked_clarity_documents_preview",
+           documents: @linked_clarity_documents,
+           restricted_count: @restricted_linked_clarity_document_count,
+           organization: @current_organization,
+           heading: "Clarity docs linked to #{casual_name}",
+           can_react: @can_react_to_clarity_documents,
+           latest_reaction_by_me: @latest_clarity_reactions_by_document_id,
+           add_more_path: add_more_docs_path
 
   = render "organizations/company_teammates/ogos/add_ogo_cta",
            organization: @current_organization,
@@ -446,6 +451,15 @@
                 %span.badge.bg-info.ms-2 Organization
         - else
           %p.text-muted No active teams.
+
+  %section#views.mb-4{role: "region", "aria-labelledby": "teammate-views-heading"}
+    .card
+      .card-header
+        %h5.mb-0{ id: "teammate-views-heading" }
+          %i.bi.bi-grid-3x3-gap.me-2
+          Views for #{casual_name}
+      .card-body
+        = render "internal_views_navigation", organization: @current_organization, teammate: @teammate
 
   %section#ogos-received.mb-4{role: "region", "aria-labelledby": "teammate-ogos-received-heading"}
     .card

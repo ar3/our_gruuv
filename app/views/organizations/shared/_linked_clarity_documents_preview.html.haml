@@ -1,0 +1,33 @@
+-# Locals: documents, restricted_count, organization, heading, can_react, latest_reaction_by_me
+- documents = local_assigns.fetch(:documents)
+- restricted_count = local_assigns.fetch(:restricted_count, 0)
+- heading = local_assigns.fetch(:heading, "Clarity docs linked to this teammate")
+- can_react = local_assigns.fetch(:can_react, false)
+- latest_reaction_by_me = local_assigns[:latest_reaction_by_me] || {}
+- empty_cta_path = local_assigns[:empty_cta_path]
+- empty_cta_label = local_assigns[:empty_cta_label]
+- add_more_path = local_assigns[:add_more_path]
+- add_more_label = local_assigns.fetch(:add_more_label, "add more docs about me")
+- show_add_more = add_more_path.present? && (documents.present? || empty_cta_path.blank?)
+
+.mb-4{ role: "region", "aria-label": heading }
+  .d-flex.align-items-center.justify-content-between.gap-2.mb-2
+    %h6.text-muted.mb-0= heading
+    - if show_add_more
+      = link_to add_more_label, add_more_path, class: "btn btn-sm btn-outline-secondary"
+  - if documents.present?
+    - documents.each do |document|
+      = render "organizations/shared/linked_clarity_document",
+               document: document,
+               organization: organization,
+               can_react: can_react,
+               latest_reaction_by_me: latest_reaction_by_me[document.id]
+  - elsif empty_cta_path.present? && empty_cta_label.present?
+    .text-center.py-4
+      = link_to empty_cta_label, empty_cta_path, class: "btn btn-primary btn-lg"
+  - else
+    %p.small.text-muted.mb-0 No Clarity docs linked yet.
+  - if restricted_count.to_i.positive?
+    %p.small.text-muted.mb-0.mt-2
+      = pluralize(restricted_count, "restricted Clarity document")
+      you cannot view.

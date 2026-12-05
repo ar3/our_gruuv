@@ -184,6 +184,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Re-verify document")
       expect(response.body).to include("Archive document")
       expect(response.body).to include("Linked Assignments")
+      expect(response.body).to include("Linked Teammates")
       expect(response.body).to include("Manage links")
       expect(response.body).to include("Troubleshooting")
       expect(response.body).to include("View full change history")
@@ -376,6 +377,26 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(document.linked_assignments).to contain_exactly(assignment)
     end
 
+    it "creates a document and links when started from a Teammate" do
+      expect {
+        post organization_clarity_documents_path(organization), params: {
+          company_teammate_id: person_teammate.id,
+          document: {
+            title: "Working with me",
+            kind: "profile",
+            body: "How I like to collaborate.",
+            owner_key: "CompanyTeammate_#{person_teammate.id}"
+          }
+        }
+      }.to change(Document, :count).by(1)
+        .and change(DocumentLink, :count).by(1)
+
+      document = Document.order(:id).last
+      expect(response).to redirect_to(organization_company_teammate_path(organization, person_teammate))
+      expect(document.owner).to eq(person_teammate)
+      expect(document.linked_teammates).to contain_exactly(person_teammate)
+    end
+
     it "creates a standalone document without assignment links" do
       expect {
         post organization_clarity_documents_path(organization), params: {
@@ -565,6 +586,15 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("clarity_editor_boot")
       expect(response.body).to include("data-clarity-editor")
       expect(response.body).to include("Preparing a blank canvas")
+    end
+
+    it "defaults kind to Profile when started from a Teammate" do
+      get new_organization_clarity_document_path(organization, company_teammate_id: person_teammate.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Will link to Teammate")
+      expect(response.body).to include(%(name="company_teammate_id"))
+      expect(response.body).to match(/id="document_kind_profile"[^>]*checked/)
     end
 
     it "defaults kind to Playbook / Handbook when started from an Assignment" do

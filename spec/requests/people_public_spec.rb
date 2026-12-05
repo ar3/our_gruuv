@@ -10,6 +10,12 @@ RSpec.describe 'Public Person View', type: :request do
       expect(response.body).to include('John D.')
     end
 
+    it 'omits Clarity docs when none are publicly linked' do
+      get public_person_path(person)
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include('Public Clarity docs')
+    end
+
     it 'renders successfully even when person has no teammates' do
       # Person with no teammates - this is the edge case that was failing
       get public_person_path(person)
@@ -125,10 +131,11 @@ RSpec.describe 'Public Person View', type: :request do
       expect(response.body).not_to include('old-image.jpg')
     end
 
-    it 'shows icon when no profile images are available' do
+    it 'shows initials when no profile images are available' do
       get public_person_path(person)
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('bi-person-badge')
+      expect(response.body).to include('JD')
+      expect(response.body).to include('rounded-circle')
     end
 
     it 'shows all world-public observations across organizations' do

@@ -31,6 +31,8 @@ class CompanyTeammate < ApplicationRecord
   has_many :object_maintainers_added, class_name: "ObjectMaintainer", foreign_key: :added_by_id, dependent: :nullify, inverse_of: :added_by
   has_many :team_members, foreign_key: :company_teammate_id, dependent: :destroy, inverse_of: :company_teammate
   has_many :teams, through: :team_members
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
 
   has_many :prompts, foreign_key: 'company_teammate_id', dependent: :destroy
   has_many :og_consultations, as: :subject, dependent: :destroy

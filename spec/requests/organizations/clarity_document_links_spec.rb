@@ -26,13 +26,16 @@ RSpec.describe "Clarity Library document links", type: :request do
       expect(response.body).to include("Support Guild")
       expect(response.body).to include("Coming soon")
       expect(response.body).to include("Teammates")
+      expect(response.body).to include("Abilities")
+      expect(response.body).to include(person.casual_name)
 
       patch manage_links_organization_clarity_document_path(organization, document),
-            params: { assignment_ids: [assignment.id], team_ids: [team.id] }
+            params: { assignment_ids: [assignment.id], team_ids: [team.id], teammate_ids: [person_teammate.id] }
 
       expect(response).to redirect_to(manage_links_organization_clarity_document_path(organization, document))
       expect(document.reload.linked_assignments).to include(assignment)
       expect(document.linked_teams).to include(team)
+      expect(document.linked_teammates).to include(person_teammate)
     end
   end
 

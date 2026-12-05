@@ -3,11 +3,10 @@
 class DocumentLink < ApplicationRecord
   has_paper_trail
 
-  # Live in Phase 3. Later phases unlock the rest on Manage links / object surfaces.
-  LIVE_LINKABLE_TYPES = %w[Assignment Team].freeze
+  # Live link types. Later phases unlock the rest on Manage links / object surfaces.
+  LIVE_LINKABLE_TYPES = %w[Assignment Team CompanyTeammate].freeze
 
   COMING_SOON_LINKABLE_TYPES = [
-    { type: "CompanyTeammate", label: "Teammates" },
     { type: "Ability", label: "Abilities" },
     { type: "Goal", label: "Goals" },
     { type: "Position", label: "Positions" },

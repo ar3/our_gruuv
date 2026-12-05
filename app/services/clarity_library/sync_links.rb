@@ -37,6 +37,8 @@ module ClarityLibrary
         org.assignments.where(id: @linkable_ids).pluck(:id)
       when "Team"
         org.teams.where(id: @linkable_ids).pluck(:id)
+      when "CompanyTeammate"
+        CompanyTeammate.where(organization_id: org.id, id: @linkable_ids).pluck(:id)
       else
         []
       end

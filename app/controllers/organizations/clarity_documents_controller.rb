@@ -99,11 +99,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       @adopt_outcomes = []
       @linked_assignments = []
       @linked_teams = []
+      @linked_teammates = []
       @document_albums = []
       @latest_reaction_by_me = nil
     else
       @linked_assignments = @document.linked_assignments.ordered.includes(:department)
       @linked_teams = @document.linked_teams.active.ordered.includes(:department)
+      @linked_teammates = @document.linked_teammates.includes(:person).select { |teammate| policy(teammate).internal? }
       @document_albums = @document.clarity_albums.active.ordered
       @can_edit = policy(@document).edit?
       @can_publish = policy(@document).publish?
@@ -151,6 +153,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     authorize @document
     prefill_from_linkable
     @document.kind = "playbook" if @prefill_assignment
+    @document.kind = "profile" if @prefill_teammate
     load_form_collections
   end
 
@@ -165,6 +168,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
     if @document.errors.none? && @document.save
       apply_create_team_link!(@document)
+      apply_create_teammate_link!(@document)
       redirect_after_create(@document)
     else
       prefill_from_linkable
@@ -307,6 +311,11 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
         linkable_type: "Team",
         linkable_ids: params[:team_ids]
       )
+      ClarityLibrary::SyncLinks.call(
+        document: @document,
+        linkable_type: "CompanyTeammate",
+        linkable_ids: params[:teammate_ids]
+      )
       redirect_to manage_links_organization_clarity_document_path(@organization, @document),
                   notice: "Links updated."
       return
@@ -322,6 +331,12 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     end
     @selected_assignment_ids = @document.linked_assignments.pluck(:id).to_set
     @selected_team_ids = @document.linked_teams.pluck(:id).to_set
+    @selected_teammate_ids = @document.linked_teammates.pluck(:id).to_set
+    @candidate_teammates = CompanyTeammate.where(organization: @organization)
+      .includes(:person)
+      .joins(:person)
+      .order("people.last_name ASC", "people.first_name ASC")
+      .select { |teammate| policy(teammate).internal? }
     @coming_soon_types = DocumentLink::COMING_SOON_LINKABLE_TYPES
     @latest_document_link = @document.document_links.order(updated_at: :desc, id: :desc).first
   end
@@ -569,6 +584,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def prefill_from_linkable
     prefill_from_assignment
     prefill_from_team
+    prefill_from_teammate
   end
 
   def prefill_from_assignment
@@ -583,6 +599,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return unless team
 
     @prefill_team = team
+  end
+
+  def prefill_from_teammate
+    teammate = teammate_from_param
+    return unless teammate
+
+    @prefill_teammate = teammate
   end
 
   def apply_create_linkable_link(document)
@@ -600,6 +623,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     document.document_links.find_or_create_by!(linkable: team)
   end
 
+  def apply_create_teammate_link!(document)
+    teammate = @prefill_teammate || teammate_from_param
+    return unless teammate
+
+    document.document_links.find_or_create_by!(linkable: teammate)
+  end
+
   def redirect_after_create(document)
     assignment = @prefill_assignment || assignment_from_param
     team = @prefill_team || team_from_param
@@ -609,6 +639,9 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     elsif team
       redirect_to organization_team_path(@organization, team),
                   notice: "Document linked to #{team.name}."
+    elsif (teammate = @prefill_teammate || teammate_from_param)
+      redirect_to organization_company_teammate_path(@organization, teammate),
+                  notice: "Document linked to #{teammate.person.casual_name}."
     else
       redirect_to organization_clarity_document_path(@organization, document),
                   notice: "Document created in the OG Clarity Library."
@@ -627,6 +660,13 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return if team_id.blank?
 
     @organization.teams.find_by(id: team_id)
+  end
+
+  def teammate_from_param
+    teammate_id = params[:company_teammate_id].presence
+    return if teammate_id.blank?
+
+    CompanyTeammate.find_by(id: teammate_id, organization_id: @organization.id)
   end
 
   def load_form_collections

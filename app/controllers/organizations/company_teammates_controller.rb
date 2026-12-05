@@ -1,6 +1,7 @@
 class Organizations::CompanyTeammatesController < Organizations::OrganizationNamespaceBaseController
   include Organizations::AssignsViewableTeammates
   include Organizations::AssignsManagersViewCardForTeammate
+  include ClarityLibraryObjectLinking
 
   helper MyGrowthExperiencesHelper
   helper MyGrowthAbilitiesHelper
@@ -42,6 +43,8 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     # Load page visits for this person
     @most_visited_pages = @teammate.person.page_visits.most_visited.limit(5)
     @most_recent_pages = @teammate.person.page_visits.recent.limit(5)
+
+    load_teammate_profile_clarity_lists!
   end
 
   def true_jd_print
@@ -68,6 +71,7 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
                                  &.decorate || []
     @current_employment = @employment_tenures.find { |t| t.ended_at.nil? }
     @current_organization = organization
+    load_teammate_linked_clarity_preview!
 
     load_complete_picture_spotlight_and_observations
 
@@ -155,6 +159,7 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     @current_organization = organization
     @viewing_own_whole_person = current_company_teammate.present? && current_company_teammate == @teammate
     load_my_growth_whole_person
+    load_teammate_linked_clarity_preview!
   end
 
   def my_growth_experiences
@@ -346,6 +351,8 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
       else
         []
       end
+
+    load_teammate_linked_clarity_preview!
 
     # URLs for "View all" links on observation sections (observation index with filter)
     casual_name = @teammate.person.casual_name
@@ -1530,6 +1537,64 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
 
   def set_teammate
     @teammate = find_organization_teammate!(params[:id])
+  end
+
+  def set_clarity_link_object!
+    @organization = organization
+    @clarity_link_object = @teammate
+  end
+
+  def clarity_link_authorize_query
+    :view_check_ins?
+  end
+
+  def clarity_link_return_url
+    organization_company_teammate_path(organization, @teammate)
+  end
+
+  def clarity_link_object_label
+    @teammate.person.casual_name
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_company_teammate_path(organization, @teammate)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(organization, company_teammate_id: @teammate.id)
+  end
+
+  def load_teammate_profile_clarity_lists!
+    lists = ClarityLibrary::TeammateDocumentLists.call(
+      teammate: @teammate,
+      visible: ->(document) { policy(document).show? }
+    )
+    @owned_clarity_documents = lists.owned_documents
+    @linked_clarity_documents = lists.linked_documents
+    @restricted_owned_clarity_document_count = lists.restricted_owned_count
+    @restricted_linked_clarity_document_count = lists.restricted_linked_count
+    @can_link_clarity_documents = policy(@teammate).view_check_ins?
+  end
+
+  def load_teammate_linked_clarity_preview!
+    lists = ClarityLibrary::TeammateDocumentLists.call(
+      teammate: @teammate,
+      visible: ->(document) { policy(document).show? }
+    )
+    @linked_clarity_documents = lists.linked_documents
+    @restricted_linked_clarity_document_count = lists.restricted_linked_count
+    @can_react_to_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: organization, organization_id: organization.id)
+    ).react?
+    @latest_clarity_reactions_by_document_id = DocumentReaction.latest_by_document_for(
+      company_teammate: current_company_teammate,
+      document_ids: @linked_clarity_documents.map(&:id)
+    )
+    @can_create_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: organization, organization_id: organization.id)
+    ).create?
   end
 
   def maap_snapshot

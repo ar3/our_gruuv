@@ -31,6 +31,8 @@ RSpec.describe 'Organizations::People Show', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.body).to include('Profile Settings')
         expect(response.body).to include('Switch teammate view')
+        expect(response.body).to include('Clarity docs')
+        expect(response.body.index('Clarity docs')).to be < response.body.index('Organization Permissions')
       end
 
       it 'loads page visits data' do
