@@ -18,18 +18,18 @@
   .confidence-hierarchy-details > summary { list-style: none; cursor: pointer; }
   .confidence-hierarchy-details > summary::-webkit-details-marker { display: none; }
   .confidence-hierarchy-track .badge { margin-left: 0 !important; }
-  .confidence-hierarchy-node--reference .confidence-hierarchy-row__title { color: #6c757d; }
+  .confidence-hierarchy-node--reference > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { color: #6c757d; }
   .confidence-travel-popover .popover-body { white-space: pre-line; }
   .confidence-hierarchy-goal-popover { max-width: 22rem; }
   .confidence-hierarchy-goal-popover .popover-body { white-space: normal; }
-  .confidence-hierarchy-node--objective .confidence-hierarchy-row__title { font-weight: 700; }
-  .confidence-hierarchy-node[data-depth="0"] .confidence-hierarchy-row__title { font-size: 1.35rem; line-height: 1.25; }
-  .confidence-hierarchy-node[data-depth="1"] .confidence-hierarchy-row__title { font-size: 1.15rem; line-height: 1.3; }
-  .confidence-hierarchy-node[data-depth="2"] .confidence-hierarchy-row__title { font-size: 1rem; }
-  .confidence-hierarchy-node[data-depth="3"] .confidence-hierarchy-row__title { font-size: 0.9375rem; }
-  .confidence-hierarchy-node[data-depth="4"] .confidence-hierarchy-row__title,
-  .confidence-hierarchy-node[data-depth="5"] .confidence-hierarchy-row__title,
-  .confidence-hierarchy-node[data-depth="6"] .confidence-hierarchy-row__title { font-size: 0.875rem; color: #495057; }
+  .confidence-hierarchy-node--objective > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { font-weight: 700; }
+  .confidence-hierarchy-node[data-depth="0"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { font-size: 1.35rem; line-height: 1.25; }
+  .confidence-hierarchy-node[data-depth="1"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { font-size: 1.15rem; line-height: 1.3; }
+  .confidence-hierarchy-node[data-depth="2"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { font-size: 1rem; }
+  .confidence-hierarchy-node[data-depth="3"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { font-size: 0.9375rem; }
+  .confidence-hierarchy-node[data-depth="4"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title,
+  .confidence-hierarchy-node[data-depth="5"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title,
+  .confidence-hierarchy-node[data-depth="6"] > .confidence-hierarchy-details > summary .confidence-hierarchy-row__title { font-size: 0.875rem; color: #495057; }
 
 - if roots.empty? && rows.empty?
   %p.text-muted.mb-0 No goals to show in this hierarchy.
