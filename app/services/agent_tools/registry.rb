@@ -18,8 +18,13 @@ module AgentTools
       "list_observations" => "AgentTools::ListObservations",
       "get_observation" => "AgentTools::GetObservation",
       "list_sitemap" => "AgentTools::ListSitemap",
+      "list_clarity_documents" => "AgentTools::ListClarityDocuments",
+      "get_clarity_document" => "AgentTools::GetClarityDocument",
       "search_organization" => "AgentTools::SearchOrganization",
       "create_draft_observation" => "AgentTools::CreateDraftObservation",
+      "create_draft_clarity_document" => "AgentTools::CreateDraftClarityDocument",
+      "update_clarity_document_draft" => "AgentTools::UpdateClarityDocumentDraft",
+      "add_clarity_document_link" => "AgentTools::AddClarityDocumentLink",
       "create_draft_goal" => "AgentTools::CreateDraftGoal",
       "start_goal" => "AgentTools::StartGoal",
       "propose_goal_update" => "AgentTools::ProposeGoalUpdate",
@@ -34,6 +39,9 @@ module AgentTools
 
     WRITE_TOOLS = %w[
       create_draft_observation
+      create_draft_clarity_document
+      update_clarity_document_draft
+      add_clarity_document_link
       create_draft_goal
       start_goal
       propose_goal_update
@@ -273,6 +281,71 @@ module AgentTools
           observation_path: { type: "string", description: "Alias for path" },
           observation_id: { type: "integer", description: "Id when path unavailable" }
         },
+        additionalProperties: false
+      },
+      "list_clarity_documents" => {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Optional published title/body/kind/album/owner/link filter" },
+          kind: { type: "string", description: "Optional document kind" },
+          album_path: { type: "string", description: "Optional album path from tool results" },
+          owner_path: { type: "string", description: "Optional owner path (teammate/team/department/organization)" },
+          linked_path: { type: "string", description: "Optional linked object path" },
+          limit: { type: "integer", description: "Page size (1–50)", minimum: 1, maximum: 50 },
+          offset: { type: "integer", description: "Rows to skip (default 0). Use next_offset from prior response when has_more.", minimum: 0 }
+        },
+        additionalProperties: false
+      },
+      "get_clarity_document" => {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Clarity document path from tool results (preferred)" },
+          document_path: { type: "string", description: "Alias for path" },
+          document_id: { type: "integer", description: "Id when path unavailable" }
+        },
+        additionalProperties: false
+      },
+      "create_draft_clarity_document" => {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "Document title (required)" },
+          kind: { type: "string", description: "Document kind; default how_to" },
+          owner_path: { type: "string", description: "Optional owner path; default current teammate" },
+          owner_key: { type: "string", description: "Optional owner key such as CompanyTeammate_12" },
+          blocks: {
+            type: "array",
+            description: "Optional BlockNote JSON blocks. Stored on the caller's draft, not published."
+          },
+          link_path: { type: "string", description: "Optional object path to link after create" }
+        },
+        required: ["title"],
+        additionalProperties: false
+      },
+      "update_clarity_document_draft" => {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Clarity document path (required)" },
+          document_path: { type: "string", description: "Alias for path" },
+          title: { type: "string" },
+          kind: { type: "string" },
+          owner_path: { type: "string" },
+          owner_key: { type: "string" },
+          viewer_key: { type: "string", description: "Draft viewer key. Does not publish." },
+          blocks: {
+            type: "array",
+            description: "Full BlockNote JSON block list. Keep existing block ids. Markdown is not accepted."
+          }
+        },
+        additionalProperties: false
+      },
+      "add_clarity_document_link" => {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Clarity document path (required)" },
+          document_path: { type: "string", description: "Alias for path" },
+          link_path: { type: "string", description: "Object path to link (required)" }
+        },
+        required: ["link_path"],
         additionalProperties: false
       },
       "search_organization" => {
@@ -559,10 +632,15 @@ module AgentTools
       "list_titles" => "List non-archived titles. Titles are NOT Assignment carriers — use list_positions/get_position for Assignments. Includes end_cap, path_clarity (clear if end_cap or has outbound TitlePath; inbound-only is missing), department, and (expensive) child positions + path edges. Pass detail=minimal to save tokens. Filter with department_path. Paginate with limit + offset.",
       "get_title" => "Get one title by path (preferred). Includes end_cap, path_clarity, department, child positions (level variants), and TitlePath edges. Titles do not carry Assignments.",
       "list_sitemap" => "List pages you can access in this organization (sections, labels, paths, page goals, also-known-as synonyms). Use for navigation / where-to-go questions.",
+      "list_clarity_documents" => "List Clarity Library documents you can see. Thin rows (title, kind, owner, albums, path). Optional filters AND together: query, kind, album_path, owner_path, linked_path. Published content only. Paginate with limit + offset.",
+      "get_clarity_document" => "Get one Clarity document by path. Returns published markdown, BlockNote blocks with ids, ACL, albums, and links. If you have a dirty draft, includes that draft only. Never returns another person's draft.",
       "list_observations" => "List published observations (OGOs) visible to you. Thin rows (story_preview + path). Optional filters AND together: timeframe (+ dates for between), rateable_path (Ability/Assignment/Aspiration), observation_type, story query. Hydrate one OGO with get_observation. Paginate with limit + offset (total_count, has_more, next_offset).",
       "get_observation" => "Get one observation (OGO) by path (preferred). Fully hydrated: full story, observer + observees (name/path), feelings, type/privacy/publish, goal, and ratings (rateable_type/id/name/path + rating + rating_label). Use after list_observations for analysis.",
-      "search_organization" => "Search people, teams, departments, assignments, abilities, titles, positions, values, and observations in the org. Title hits are NOT Assignment carriers (carries_assignments: false) — use positions for Assignments. Assignment/ability hits respect detail (default expensive full body fields; pass minimal to save tokens).",
+      "search_organization" => "Search people, teams, departments, assignments, abilities, titles, positions, values, Clarity docs, and observations in the org. Title hits are NOT Assignment carriers (carries_assignments: false) — use positions for Assignments. Assignment/ability hits respect detail (default expensive full body fields; pass minimal to save tokens). Clarity hits are published docs you can see.",
       "create_draft_observation" => "Create a draft OGO only (never publishes). Use observee_path from other tools.",
+      "create_draft_clarity_document" => "Create a live Clarity document owned by you (or an allowed owner). Viewer is locked to owner-only. Optional BlockNote blocks are saved on your draft and are not published. Optional link_path adds a link if you can see both sides. Never publishes and never widens published ACL.",
+      "update_clarity_document_draft" => "Autosave your private draft for a Clarity document you can see. May change title, kind, owner, viewer, and BlockNote blocks. Never publishes. Keep existing block ids.",
+      "add_clarity_document_link" => "Add a link between a Clarity document and an object you can both see. Never removes links.",
       "create_draft_goal" => "Create a draft goal (not started). Owner required via owner_path. Optional parent_goal_paths (0..n). For OG3 Progressive Outcome (goal_type progressive_outcome), put C/S/T in the title (e.g. from 50% to [60|70|80]%) and optionally progressive_create_mode=expand_now. Call start_goal to activate. Prefer paths over ids.",
       "start_goal" => "Start a draft goal (sets started_at). Optional confidence_percentage sets current-week check-in while starting.",
       "propose_goal_update" => "Preview a goal field and/or parent-link update. Does not persist. Apply with confirm_goal_change(change_token). Progressive Outcome structured fields (outcome_*, progressive_current_aim) and converting to progressive_outcome are draft-only; sets the manual outcome-field lock.",
@@ -587,10 +665,15 @@ module AgentTools
       "list_titles" => "List titles",
       "get_title" => "Get title",
       "list_sitemap" => "List sitemap",
+      "list_clarity_documents" => "List Clarity documents",
+      "get_clarity_document" => "Get Clarity document",
       "list_observations" => "List observations",
       "get_observation" => "Get observation",
       "search_organization" => "Search organization",
       "create_draft_observation" => "Create draft observation",
+      "create_draft_clarity_document" => "Create Clarity document",
+      "update_clarity_document_draft" => "Update Clarity document draft",
+      "add_clarity_document_link" => "Add Clarity document link",
       "create_draft_goal" => "Create draft goal",
       "start_goal" => "Start goal",
       "propose_goal_update" => "Propose goal update",
@@ -652,6 +735,34 @@ module AgentTools
             "goal_path" => "optional goal path from tool context"
           },
           "effect" => "Creates a draft OGO (published_at nil). Never publishes. Use paths, never numeric ids."
+        },
+        "create_draft_clarity_document" => {
+          "args" => {
+            "title" => "string (required)",
+            "kind" => "optional document kind; default how_to",
+            "owner_path" => "optional owner path; default current teammate",
+            "blocks" => "optional BlockNote JSON array; saved on the caller's draft, not published",
+            "link_path" => "optional object path to link after create"
+          },
+          "effect" => "Creates a live owner-only Clarity doc. Viewer cannot be set on create. Body edits stay on the caller's draft. Never publishes."
+        },
+        "update_clarity_document_draft" => {
+          "args" => {
+            "path" => "Clarity document path from tool context (required)",
+            "title" => "optional draft title",
+            "kind" => "optional draft kind",
+            "owner_path" => "optional draft owner path",
+            "viewer_key" => "optional draft viewer key; does not publish",
+            "blocks" => "optional full BlockNote JSON array with existing ids preserved"
+          },
+          "effect" => "Autosaves the caller's private draft. Never publishes and never changes published blocks."
+        },
+        "add_clarity_document_link" => {
+          "args" => {
+            "path" => "Clarity document path from tool context (required)",
+            "link_path" => "object path from tool context (required)"
+          },
+          "effect" => "Adds a link when the caller can see both the document and the object. Never unlinks."
         },
         "set_current_week_goal_confidence" => {
           "args" => {

@@ -6,6 +6,10 @@ RSpec.describe AgentTools::Registry do
   it "exposes stable write tool names" do
     expect(described_class.write_tool?("create_draft_observation")).to be(true)
     expect(described_class.write_tool?("create_draft_goal")).to be(true)
+    expect(described_class.write_tool?("create_draft_clarity_document")).to be(true)
+    expect(described_class.write_tool?("update_clarity_document_draft")).to be(true)
+    expect(described_class.write_tool?("add_clarity_document_link")).to be(true)
+    expect(described_class.write_tool?("list_clarity_documents")).to be(false)
     expect(described_class.write_tool?("start_goal")).to be(true)
     expect(described_class.write_tool?("propose_goal_update")).to be(true)
     expect(described_class.write_tool?("confirm_goal_change")).to be(true)

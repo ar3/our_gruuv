@@ -28,6 +28,7 @@ class GlobalSearchQuery
       teams: [],
       departments: [],
       positions: [],
+      documents: [],
       go_to: [],
       total_count: 0
     }
@@ -45,6 +46,7 @@ class GlobalSearchQuery
       teams: [],
       departments: [],
       positions: [],
+      documents: [],
       go_to: search_go_to_pages,
       total_count: 0
     }
@@ -101,6 +103,11 @@ class GlobalSearchQuery
         if can_view_position?(position)
           results[:positions] << position
         end
+      when 'Document'
+        document = search_result.searchable
+        if can_view_document?(document)
+          results[:documents] << document
+        end
       end
     end
 
@@ -115,6 +122,7 @@ class GlobalSearchQuery
     results[:teams] = scope_teams_to_organization(results[:teams])
     results[:departments] = scope_departments_to_organization(results[:departments])
     results[:positions] = scope_positions_to_organization(results[:positions])
+    results[:documents] = scope_documents_to_organization(results[:documents])
 
     preload_display_associations!(results)
 
@@ -156,6 +164,20 @@ class GlobalSearchQuery
         records: results[:departments],
         associations: :parent_department
       ).call
+    end
+
+    if results[:documents].any?
+      ActiveRecord::Associations::Preloader.new(
+        records: results[:documents],
+        associations: [:owner, :clarity_albums, :blocks, { document_links: :linkable }]
+      ).call
+
+      seats = results[:documents].flat_map { |document|
+        document.document_links.select { |link| link.linkable_type == "Seat" }.map(&:linkable)
+      }.compact
+      if seats.any?
+        ActiveRecord::Associations::Preloader.new(records: seats, associations: :title).call
+      end
     end
   end
 
@@ -243,6 +265,14 @@ class GlobalSearchQuery
 
     pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
     PositionPolicy.new(pundit_user, position).show?
+  end
+
+  def can_view_document?(document)
+    return false unless @current_teammate
+    return false if document.nil? || document.archived?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    DocumentPolicy.new(pundit_user, document).show?
   end
 
   def scope_people_to_organization(people)
@@ -338,6 +368,14 @@ class GlobalSearchQuery
 
     positions.select do |position|
       position.company_id == company&.id
+    end
+  end
+
+  def scope_documents_to_organization(documents)
+    return [] unless @current_organization
+
+    documents.select do |document|
+      document.organization_id == @current_organization.id
     end
   end
 end

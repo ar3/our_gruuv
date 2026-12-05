@@ -35,6 +35,7 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
         teams: [],
         departments: [],
         positions: [],
+        documents: [],
         go_to: [],
         total_count: 0
       }

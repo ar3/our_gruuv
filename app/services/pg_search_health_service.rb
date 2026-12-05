@@ -2,7 +2,7 @@ class PgSearchHealthService
   # Models that use multisearchable
   SEARCHABLE_MODELS = [
     Person, Organization, Observation, Assignment, Ability, Title, Aspiration,
-    Team, Department, Position
+    Team, Department, Position, Document
   ].freeze
 
   def self.check
@@ -35,7 +35,11 @@ class PgSearchHealthService
 
     SEARCHABLE_MODELS.each do |model|
       start_time = Time.current
-      PgSearch::Multisearch.rebuild(model)
+      if model.respond_to?(:rebuild_pg_search_documents)
+        model.rebuild_pg_search_documents
+      else
+        PgSearch::Multisearch.rebuild(model)
+      end
       duration = Time.current - start_time
       record_count = model.count
 

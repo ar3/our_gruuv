@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Document < ApplicationRecord
+  include PgSearch::Model
+
   has_paper_trail
 
   OWNER_TYPES = %w[CompanyTeammate Team Department Organization].freeze
@@ -161,6 +163,33 @@ class Document < ApplicationRecord
   scope :with_dirty_drafts, -> {
     where(id: DocumentDraft.dirty_only.select(:document_id))
   }
+
+  # Published-only search text. Draft snapshots stay out of the index.
+  pg_search_scope :search_by_full_text,
+    against: [:title],
+    using: { tsearch: { prefix: true, any_word: true } }
+
+  multisearchable against: [:searchable_content]
+
+  def self.rebuild_pg_search_documents
+    includes(:blocks, :clarity_albums, :document_links, :owner).find_each(&:update_pg_search_document)
+  end
+
+  def searchable_content
+    [
+      title,
+      kind,
+      Document.kind_label(kind),
+      owner_display_name,
+      blocks.map(&:to_markdown),
+      clarity_albums.reject(&:archived?).map(&:name),
+      searchable_linked_names
+    ].flatten.compact.join(" ")
+  end
+
+  def searchable_linked_names
+    document_links.includes(:linkable).filter_map { |link| linked_search_name(link.linkable) }
+  end
 
   # Docs this teammate may read. Library / platform admins see every org doc.
   scope :viewable_by, ->(teammate) {
@@ -567,6 +596,27 @@ class Document < ApplicationRecord
     existing_ids = document_links.where(linkable_type: "Assignment").pluck(:linkable_id)
     (valid_ids - existing_ids).each do |assignment_id|
       document_links.create!(linkable_type: "Assignment", linkable_id: assignment_id)
+    end
+  end
+
+  private
+
+  def linked_search_name(linkable)
+    case linkable
+    when Assignment
+      linkable.title
+    when Team, Ability, Aspiration
+      linkable.name
+    when CompanyTeammate
+      linkable.person&.display_name.presence || linkable.person&.full_name
+    when Goal
+      linkable.title
+    when Seat
+      linkable.display_name
+    when Title
+      linkable.external_title
+    when Department
+      linkable.display_name
     end
   end
 end

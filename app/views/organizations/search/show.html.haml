@@ -20,7 +20,7 @@
             .col-md-10
               = f.text_field :q,
                   value: @query,
-                  placeholder: "Search people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, and values...",
+                  placeholder: "Search people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs...",
                   class: "form-control form-control-lg",
                   autofocus: true,
                   style: "font-size: 1.25rem; padding: 1rem;"
@@ -229,6 +229,32 @@
                         %td= truncate(aspiration.description.to_s, length: 100)
                         %td= search_department_cell(aspiration)
 
+        - if @results.fetch(:documents, []).any?
+          .card.mb-4
+            .card-header
+              %h5.mb-0
+                %i.bi.bi-journal-richtext.me-2
+                Clarity Library (#{@results[:documents].count})
+            .card-body
+              .table-responsive
+                %table.table.table-hover
+                  %thead
+                    %tr
+                      %th Title
+                      %th Snippet
+                      %th Linked
+                      %th Owner
+                      %th Album
+                  %tbody
+                    - @results[:documents].each do |document|
+                      %tr
+                        %td
+                          = link_to document.title, organization_clarity_document_path(@organization, document), class: "text-decoration-none fw-bold"
+                        %td= search_clarity_document_snippet(document)
+                        %td= search_clarity_document_links(document)
+                        %td= document.owner_display_name
+                        %td= search_clarity_document_albums(document)
+
         - if @results.fetch(:go_to, []).any?
           .card.mb-4
             .card-header
@@ -306,7 +332,7 @@
           %p.mb-2
             No results found for "#{@query}". Try different keywords or check your spelling.
           %p.mb-0
-            %small.text-muted Search across people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, and values in #{@organization.display_name}.
+            %small.text-muted Search across people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs in #{@organization.display_name}.
 
         %div{ data: { controller: "ask-og-loader", ask_og_loader_url_value: panel_organization_ask_ogs_path(@organization, q: @query) } }
           .text-muted.small
@@ -320,7 +346,7 @@
           %i.bi.bi-search.me-2
           Start Searching
         %p.mb-2
-          Enter a search term above to find people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, and values.
+          Enter a search term above to find people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs.
         %p.mb-0
           %small.text-muted Search is scoped to #{@organization.display_name} and respects your permissions.
 

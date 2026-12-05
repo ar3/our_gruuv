@@ -27,4 +27,17 @@ RSpec.describe Organizations::SearchHelper, type: :helper do
       expect(html).to include('text-muted')
     end
   end
+
+  describe '#search_clarity_document_albums' do
+    it 'links each album' do
+      document = create(:document, organization: organization)
+      album = create(:clarity_album, organization: organization, name: 'Playbooks')
+      document.clarity_album_documents.create!(clarity_album: album)
+
+      html = helper.search_clarity_document_albums(document.reload)
+
+      expect(html).to include('Playbooks')
+      expect(html).to include(organization_clarity_album_path(organization, album))
+    end
+  end
 end

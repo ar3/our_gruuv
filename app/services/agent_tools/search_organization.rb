@@ -73,6 +73,9 @@ module AgentTools
         },
         observations: Array(results[:observations]).first(10).map { |o|
           { story_preview: o.story.to_s.truncate(120), path: RecordPaths.observation_path(context, o) }
+        },
+        clarity_documents: Array(results[:documents]).first(10).map { |document|
+          ClaritySerializers.search_row(context, document)
         }
       )
     rescue AgentTools::NotAuthorized => e

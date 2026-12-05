@@ -6,10 +6,16 @@ class ClarityAlbumDocument < ApplicationRecord
   belongs_to :clarity_album
   belongs_to :document
 
+  after_commit :refresh_document_search_index
+
   validates :document_id, uniqueness: { scope: :clarity_album_id }
   validate :same_organization
 
   private
+
+  def refresh_document_search_index
+    document&.update_pg_search_document
+  end
 
   def same_organization
     return if clarity_album.blank? || document.blank?

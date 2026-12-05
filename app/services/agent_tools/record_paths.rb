@@ -50,6 +50,102 @@ module AgentTools
       helpers.organization_aspiration_path(context.organization, aspiration)
     end
 
+    def clarity_document_path(context, document)
+      helpers.organization_clarity_document_path(context.organization, document)
+    end
+
+    def clarity_album_path(context, album)
+      helpers.organization_clarity_album_path(context.organization, album)
+    end
+
+    def seat_path(context, seat)
+      helpers.organization_seat_path(context.organization, seat)
+    end
+
+    def resolve_clarity_document(context, path: nil, document_path: nil, document_id: nil)
+      path = path.presence || document_path.presence
+      if path.present?
+        id = extract_id(path, resource: "clarity-library")
+        return Document.find_by(id: id) if id
+      end
+      return Document.find_by(id: document_id) if document_id.present?
+
+      nil
+    end
+
+    def resolve_clarity_album(context, path: nil, album_path: nil, album_id: nil)
+      path = path.presence || album_path.presence
+      if path.present?
+        match = path.to_s.match(%r{/clarity-library/albums/(\d+)(?:-|/|\z|\?)})
+        return ClarityAlbum.find_by(id: match[1].to_i) if match
+      end
+      return ClarityAlbum.find_by(id: album_id) if album_id.present?
+
+      nil
+    end
+
+    def resolve_seat(context, path: nil, seat_path: nil, seat_id: nil)
+      path = path.presence || seat_path.presence
+      if path.present?
+        id = extract_id(path, resource: "seats")
+        return Seat.find_by(id: id) if id
+      end
+      return Seat.find_by(id: seat_id) if seat_id.present?
+
+      nil
+    end
+
+    def resolve_team(context, path: nil, team_path: nil, team_id: nil)
+      path = path.presence || team_path.presence
+      if path.present?
+        id = extract_id(path, resource: "teams")
+        return Team.find_by(id: id) if id
+      end
+      return Team.find_by(id: team_id) if team_id.present?
+
+      nil
+    end
+
+    def resolve_linkable(context, path: nil)
+      path = path.to_s.strip.presence
+      return nil if path.blank?
+
+      resolve_assignment(context, path: path) ||
+        resolve_ability(context, path: path) ||
+        resolve_title(context, path: path) ||
+        resolve_goal(context, path: path) ||
+        resolve_seat(context, path: path) ||
+        resolve_team(context, path: path) ||
+        resolve_department(context, path: path) ||
+        resolve_teammate(context, path: path) ||
+        resolve_aspiration(context, path: path)
+    end
+
+    def resolve_aspiration(context, path: nil, aspiration_path: nil, aspiration_id: nil)
+      path = path.presence || aspiration_path.presence
+      if path.present?
+        id = extract_id(path, resource: "aspirations")
+        return Aspiration.find_by(id: id) if id
+      end
+      return Aspiration.find_by(id: aspiration_id) if aspiration_id.present?
+
+      nil
+    end
+
+    def path_for_linkable(context, linkable)
+      case linkable
+      when Assignment then assignment_path(context, linkable)
+      when Team then team_path(context, linkable)
+      when CompanyTeammate then teammate_path(context, linkable)
+      when Ability then ability_path(context, linkable)
+      when Goal then goal_path(context, linkable)
+      when Seat then seat_path(context, linkable)
+      when Title then title_path(context, linkable)
+      when Aspiration then aspiration_path(context, linkable)
+      when Department then department_path(context, linkable)
+      end
+    end
+
     def resolve_position(context, path: nil, position_path: nil, position_id: nil)
       path = path.presence || position_path.presence
       if path.present?

@@ -13,6 +13,8 @@ class ClarityAlbum < ApplicationRecord
   validate :parent_belongs_to_same_organization
   validate :parent_is_not_self_or_descendant
 
+  after_commit :refresh_member_document_search_indexes, on: [:update]
+
   scope :for_organization, ->(organization) { where(organization: organization) }
   scope :active, -> { where(deleted_at: nil) }
   scope :archived, -> { where.not(deleted_at: nil) }
@@ -52,6 +54,12 @@ class ClarityAlbum < ApplicationRecord
   end
 
   private
+
+  def refresh_member_document_search_indexes
+    return unless saved_change_to_name? || saved_change_to_deleted_at?
+
+    documents.find_each(&:update_pg_search_document)
+  end
 
   def parent_belongs_to_same_organization
     return if parent_album.blank?

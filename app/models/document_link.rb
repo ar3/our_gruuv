@@ -11,11 +11,17 @@ class DocumentLink < ApplicationRecord
   belongs_to :document, inverse_of: :document_links
   belongs_to :linkable, polymorphic: true
 
+  after_commit :refresh_document_search_index
+
   validates :linkable_type, presence: true, inclusion: { in: LIVE_LINKABLE_TYPES }
   validates :linkable_id, presence: true, uniqueness: { scope: [:document_id, :linkable_type] }
   validate :linkable_belongs_to_document_organization
 
   private
+
+  def refresh_document_search_index
+    document&.update_pg_search_document
+  end
 
   def linkable_belongs_to_document_organization
     return if document.blank? || linkable.blank?

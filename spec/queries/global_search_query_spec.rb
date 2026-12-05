@@ -29,6 +29,7 @@ RSpec.describe GlobalSearchQuery, type: :query do
         expect(results[:departments]).to be_empty
         expect(results[:positions]).to be_empty
         expect(results[:go_to]).to be_empty
+        expect(results[:documents]).to be_empty
         expect(results[:total_count]).to eq(0)
       end
 
@@ -68,6 +69,7 @@ RSpec.describe GlobalSearchQuery, type: :query do
         expect(results).to have_key(:departments)
         expect(results).to have_key(:positions)
         expect(results).to have_key(:go_to)
+        expect(results).to have_key(:documents)
         expect(results).to have_key(:total_count)
       end
     end
@@ -357,6 +359,73 @@ RSpec.describe GlobalSearchQuery, type: :query do
         results = query.call
         expect(results[:abilities]).to include(ability_with_milestone)
         expect(results[:abilities]).not_to include(other_ability)
+      end
+    end
+
+    context 'searching Clarity documents' do
+      let!(:visible_document) do
+        create(
+          :document,
+          :with_text_block,
+          organization: organization,
+          owner: teammate,
+          title: 'UniqueClaritySearchDoc',
+          body: 'Published zebrafinch handbook text'
+        )
+      end
+      let(:other_owner) { CompanyTeammate.create!(person: create(:person), organization: organization) }
+      let!(:restricted_document) do
+        create(
+          :document,
+          :owner_only,
+          :with_text_block,
+          organization: organization,
+          owner: other_owner,
+          title: 'RestrictedClaritySearchDoc',
+          body: 'Published zebrafinch secret'
+        )
+      end
+      let!(:draft_only_title_document) do
+        create(
+          :document,
+          :with_text_block,
+          organization: organization,
+          owner: teammate,
+          title: 'PublishedDraftSafeTitle',
+          body: 'Published body'
+        )
+      end
+
+      before do
+        create(
+          :document_draft,
+          document: draft_only_title_document,
+          company_teammate: teammate,
+          title: 'DraftOnlyZebrafinchTitle',
+          blocks_json: [{ "id" => "draft-block", "type" => "paragraph", "content" => [{ "type" => "text", "text" => "draft zebrafinch only", "styles" => {} }] }]
+        )
+        Document.rebuild_pg_search_documents
+      end
+
+      it 'returns viewable published docs and hides restricted docs' do
+        results = GlobalSearchQuery.new(
+          query: 'zebrafinch',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+
+        expect(results[:documents]).to include(visible_document)
+        expect(results[:documents]).not_to include(restricted_document)
+      end
+
+      it 'does not index unpublished draft titles' do
+        results = GlobalSearchQuery.new(
+          query: 'DraftOnlyZebrafinchTitle',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+
+        expect(results[:documents]).not_to include(draft_only_title_document)
       end
     end
   end

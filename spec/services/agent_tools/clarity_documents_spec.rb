@@ -1,0 +1,203 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "AgentTools Clarity documents", type: :service do
+  let(:organization) { create(:organization, :company) }
+  let(:person) { create(:person) }
+  let(:teammate) { create(:teammate, :assigned_employee, person: person, organization: organization) }
+  let(:other_teammate) { create(:teammate, :assigned_employee, organization: organization) }
+  let(:context) do
+    AgentTools::Context.new(
+      organization: organization,
+      person: person,
+      company_teammate: teammate
+    )
+  end
+  let!(:visible_document) do
+    create(
+      :document,
+      :with_text_block,
+      organization: organization,
+      owner: teammate,
+      title: "Visible MCP Clarity Doc",
+      body: "Published MCP body"
+    )
+  end
+  let!(:restricted_document) do
+    create(
+      :document,
+      :owner_only,
+      :with_text_block,
+      organization: organization,
+      owner: other_teammate,
+      title: "Restricted MCP Clarity Doc",
+      body: "Secret MCP body"
+    )
+  end
+
+  before do
+    create(:employment_tenure, teammate: teammate, company: organization, started_at: 1.year.ago, ended_at: nil)
+    create(:employment_tenure, teammate: other_teammate, company: organization, started_at: 1.year.ago, ended_at: nil)
+  end
+
+  def path_for(document)
+    AgentTools::RecordPaths.clarity_document_path(context, document)
+  end
+
+  describe AgentTools::ListClarityDocuments do
+    it "lists viewable docs and hides restricted docs" do
+      result = described_class.call(context: context)
+      titles = result.data[:documents].map { |row| row[:title] }
+
+      expect(result.ok?).to be(true)
+      expect(titles).to include("Visible MCP Clarity Doc")
+      expect(titles).not_to include("Restricted MCP Clarity Doc")
+    end
+  end
+
+  describe AgentTools::GetClarityDocument do
+    it "returns published markdown, blocks, and the caller's own dirty draft" do
+      block_id = visible_document.block_note_initial_content.first["id"]
+      create(
+        :document_draft,
+        document: visible_document,
+        company_teammate: teammate,
+        title: "Draft title",
+        blocks_json: [
+          {
+            "id" => block_id,
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Draft only body", "styles" => {} }],
+            "children" => []
+          }
+        ]
+      )
+      create(
+        :document_draft,
+        document: visible_document,
+        company_teammate: other_teammate,
+        title: "Someone else's draft"
+      )
+
+      result = described_class.call(context: context, path: path_for(visible_document))
+      document = result.data[:document]
+
+      expect(result.ok?).to be(true)
+      expect(document[:markdown]).to include("Published MCP body")
+      expect(document[:blocks].first[:id]).to eq(block_id)
+      expect(document[:draft][:title]).to eq("Draft title")
+      expect(document[:draft][:markdown]).to include("Draft only body")
+      expect(document[:draft][:title]).not_to eq("Someone else's draft")
+    end
+
+    it "does not return a restricted document" do
+      result = described_class.call(context: context, path: path_for(restricted_document))
+      expect(result.ok?).to be(false)
+      expect(result.error_code).to eq("not_authorized")
+    end
+  end
+
+  describe AgentTools::CreateDraftClarityDocument do
+    it "creates a live owner-only doc and stores optional BlockNote body on the draft" do
+      result = described_class.call(
+        context: context,
+        title: "MCP created doc",
+        blocks: [
+          {
+            "id" => "new-block",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Draft body from MCP", "styles" => {} }],
+            "children" => []
+          }
+        ]
+      )
+
+      expect(result.ok?).to be(true)
+      document = Document.find_by!(title: "MCP created doc")
+      expect(document.owner_only_visibility?).to be(true)
+      expect(document.to_markdown).not_to include("Draft body from MCP")
+      draft = document.document_drafts.find_by!(company_teammate: teammate)
+      expect(draft.dirty?).to be(true)
+      expect(ClarityLibrary::BlockNote::Markdown.from_blocks(draft.blocks_array)).to include("Draft body from MCP")
+    end
+
+    it "rejects viewer changes on create" do
+      result = described_class.call(context: context, title: "Nope", viewer_key: Document::VIEWER_PUBLIC_KEY)
+      expect(result.ok?).to be(false)
+      expect(result.error).to include("viewer cannot be set on create")
+    end
+  end
+
+  describe AgentTools::UpdateClarityDocumentDraft do
+    it "autosaves BlockNote blocks without changing published content" do
+      published_ids = visible_document.block_note_initial_content.map { |block| block["id"] }
+      result = described_class.call(
+        context: context,
+        path: path_for(visible_document),
+        title: "Drafted MCP title",
+        viewer_key: Document::VIEWER_PUBLIC_KEY,
+        blocks: [
+          {
+            "id" => published_ids.first,
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Edited in draft", "styles" => {} }],
+            "children" => []
+          }
+        ]
+      )
+
+      expect(result.ok?).to be(true)
+      visible_document.reload
+      expect(visible_document.title).to eq("Visible MCP Clarity Doc")
+      expect(visible_document.to_markdown).to include("Published MCP body")
+      expect(visible_document.viewer_public?).to be(false)
+      draft = visible_document.document_drafts.find_by!(company_teammate: teammate)
+      expect(draft.title).to eq("Drafted MCP title")
+      expect(draft.viewer_key).to eq(Document::VIEWER_PUBLIC_KEY)
+      expect(draft.blocks_array.first["id"]).to eq(published_ids.first)
+    end
+
+    it "rejects markdown body writes" do
+      result = described_class.call(
+        context: context,
+        path: path_for(visible_document),
+        blocks: "# markdown body"
+      )
+      expect(result.ok?).to be(false)
+      expect(result.error_code).to eq("validation_failed")
+    end
+  end
+
+  describe AgentTools::AddClarityDocumentLink do
+    it "adds a see-both link and does not remove existing links" do
+      assignment = create(:assignment, company: organization, title: "MCP Link Assignment")
+      existing = create(:assignment, company: organization, title: "Already linked")
+      visible_document.document_links.create!(linkable: existing)
+
+      result = described_class.call(
+        context: context,
+        path: path_for(visible_document),
+        link_path: AgentTools::RecordPaths.assignment_path(context, assignment)
+      )
+
+      expect(result.ok?).to be(true)
+      expect(visible_document.reload.linked_assignments).to include(assignment, existing)
+    end
+  end
+
+  describe AgentTools::SearchOrganization do
+    it "returns viewable Clarity hits" do
+      Document.rebuild_pg_search_documents
+      result = described_class.call(context: context, query: "Visible MCP Clarity Doc")
+      titles = Array(result.data[:clarity_documents]).map { |row| row[:title] }
+
+      expect(result.ok?).to be(true)
+      expect(titles).to include("Visible MCP Clarity Doc")
+      expect(titles).not_to include("Restricted MCP Clarity Doc")
+    end
+  end
+end

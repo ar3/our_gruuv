@@ -7,7 +7,7 @@ module Mcp
     SERVER_VERSION = "1.0.0"
     INSTRUCTIONS = <<~TEXT.freeze
       OurGruuv MCP: query teammates, goals, assignments, abilities, positions, titles,
-      observations (OGOs), sitemap pages, and org search as the authenticated teammate.
+      observations (OGOs), Clarity Library docs, sitemap pages, and org search as the authenticated teammate.
       Prefer path values from tool results over numeric ids. Use list_sitemap for
       navigation / where-to-go answers; do not invent pages. list_goals rows include
       owned_by_me, created_by_me, and owner details; optional filters AND together.
@@ -37,6 +37,11 @@ module Mcp
       0% or 100% confidence completes the goal (Learnings optional; late vs on-time inferred from dates).
       mint_feedback_link finds or creates a Feedback Request for observer→observed + topics and
       returns answer_url / public_answer_url (no send). External observers get /f/:token.
+      list_clarity_documents / get_clarity_document return only docs you can see. get includes
+      published markdown, BlockNote blocks with ids, and your own dirty draft. create_draft_clarity_document
+      makes a live owner-only doc and cannot set viewer. Draft body writes must be BlockNote JSON
+      with existing ids kept; markdown is read-only. update_clarity_document_draft never publishes.
+      add_clarity_document_link adds a see-both link and never unlinks.
     TEXT
 
     def self.build(agent_tools_context:)

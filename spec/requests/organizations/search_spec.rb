@@ -39,6 +39,7 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(body).to include('titles')
           expect(body).to include('positions')
           expect(body).to include('values')
+          expect(body).to include('Clarity docs')
         end
 
         it 'assigns empty query' do
@@ -60,6 +61,7 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(assigns(:results)[:teams]).to be_empty
           expect(assigns(:results)[:departments]).to be_empty
           expect(assigns(:results)[:positions]).to be_empty
+          expect(assigns(:results)[:documents]).to be_empty
         end
 
         it 'renders the show template' do
@@ -102,6 +104,7 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(assigns(:results)).to have_key(:teams)
           expect(assigns(:results)).to have_key(:departments)
           expect(assigns(:results)).to have_key(:positions)
+          expect(assigns(:results)).to have_key(:documents)
           expect(assigns(:results)).to have_key(:total_count)
         end
 
@@ -121,6 +124,55 @@ RSpec.describe 'Organizations::Search', type: :request do
           get organization_search_path(organization, q: '')
           expect(assigns(:query)).to eq('')
           expect(assigns(:results)[:total_count]).to eq(0)
+        end
+      end
+
+      context 'with Clarity documents in search results' do
+        let!(:album) { create(:clarity_album, organization: organization, name: 'Onboarding Album') }
+        let!(:linked_assignment) { create(:assignment, company: organization, title: 'Onboarding Assignment') }
+        let!(:visible_document) do
+          create(
+            :document,
+            :with_text_block,
+            organization: organization,
+            owner: teammate,
+            title: 'UniqueClarityQuokkaPlaybook',
+            body: 'How we onboard a new teammate'
+          )
+        end
+        let(:other_owner) { create(:teammate, :unassigned_employee, organization: organization) }
+        let!(:restricted_document) do
+          create(
+            :document,
+            :owner_only,
+            :with_text_block,
+            organization: organization,
+            owner: other_owner,
+            title: 'RestrictedQuokkaSecret',
+            body: 'Hidden from this searcher'
+          )
+        end
+
+        before do
+          visible_document.clarity_album_documents.create!(clarity_album: album)
+          visible_document.document_links.create!(linkable: linked_assignment)
+          Document.rebuild_pg_search_documents
+        end
+
+        it 'renders visible Clarity docs and hides restricted titles' do
+          get organization_search_path(organization, q: 'UniqueClarityQuokkaPlaybook')
+          expect(response).to have_http_status(:success)
+          expect(response.body).to include('Clarity Library')
+          expect(response.body).to include('UniqueClarityQuokkaPlaybook')
+          expect(response.body).to include(organization_clarity_document_path(organization, visible_document))
+          expect(response.body).to include('Linked')
+          expect(response.body).to include('Onboarding Assignment')
+          expect(response.body).to include(organization_assignment_path(organization, linked_assignment))
+          expect(response.body).to include('Onboarding Album')
+          expect(response.body).to include(organization_clarity_album_path(organization, album))
+          expect(response.body).not_to include('RestrictedQuokkaSecret')
+          expect(assigns(:results)[:documents]).to include(visible_document)
+          expect(assigns(:results)[:documents]).not_to include(restricted_document)
         end
       end
 

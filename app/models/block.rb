@@ -9,6 +9,7 @@ class Block < ApplicationRecord
 
   before_validation :ensure_uuid
   before_validation :ensure_position
+  after_commit :refresh_document_search_index
 
   validates :uuid, presence: true, uniqueness: true
   validates :block_type, presence: true, inclusion: { in: BLOCK_TYPES }
@@ -28,6 +29,10 @@ class Block < ApplicationRecord
 
   def to_markdown
     typed.to_markdown
+  end
+
+  def refresh_document_search_index
+    document&.update_pg_search_document
   end
 
   private
