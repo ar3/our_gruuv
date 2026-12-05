@@ -73,7 +73,6 @@
         .col-md-4.col-12
           = link_to organization_goals_path(organization,
                     owner_id: "CompanyTeammate_#{@teammate.id}",
-                    view: 'hierarchical-collapsible',
                     return_url: about_me_organization_company_teammate_path(organization, @teammate),
                     return_text: "Back to About Me"),
                   class: "btn btn-outline-info w-100" do
@@ -93,7 +92,6 @@
           = link_to organization_goals_path(organization,
                     owner_id: "CompanyTeammate_#{@teammate.id}",
                     status: 'draft',
-                    view: 'hierarchical-collapsible',
                     return_url: about_me_organization_company_teammate_path(organization, @teammate),
                     return_text: "Back to About Me"),
                   class: "btn btn-outline-secondary w-100" do

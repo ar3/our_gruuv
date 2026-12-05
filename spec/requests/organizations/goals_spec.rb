@@ -322,12 +322,12 @@ RSpec.describe 'Organizations::Goals', type: :request do
   end
 
   describe 'GET /organizations/:organization_id/goals/:id' do
-    it 'links the goals index breadcrumb to hierarchical-collapsible-hidden-checks view' do
+    it 'links the goals index breadcrumb without a view so the default applies' do
       get organization_goal_path(organization, goal)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("owner_id=CompanyTeammate_#{teammate.id}")
-      expect(response.body).to include('view=hierarchical-collapsible-hidden-checks')
+      expect(response.body).not_to include('view=hierarchical-collapsible-hidden-checks')
       expect(response.body).to include('page-context-nav__breadcrumb')
     end
 
@@ -1205,6 +1205,10 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('Conf')
       expect(response.body).to include('Spotlight:')
       expect(response.body).to include('Confidence overview')
+      expect(response.body).to include('Expand All')
+      expect(response.body).to include('Collapse All')
+      expect(response.body).to include('confidence-hierarchy#expandAll')
+      expect(response.body).to include('confidence-hierarchy#collapseAll')
     end
   end
 
@@ -2478,12 +2482,43 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('Track')
       expect(response.body).to include('Conf')
       expect(response.body).to include('Tree')
+      expect(response.body).to include('Show chart of confidence movements')
+      expect(response.body).to include('confidence-overview-chart-collapse')
+      expect(response.body).to include('confidence-overview-hill')
+      expect(response.body).to include('confidence-overview-hill__point')
       expect(response.body).to include('confidence-overview-chart')
       expect(response.body).to include('Stale')
       expect(response.body).to include('descendant')
       expect(response.body).to include('direct active')
       expect(response.body).to include('Owned by:')
       expect(response.body).to include('confidence-hierarchy#toggleChildren')
+      expect(response.body).to include('confidence-hierarchy#expandAll')
+      expect(response.body).to include('confidence-hierarchy#collapseAll')
+      expect(response.body).to include('Expand All')
+      expect(response.body).to include('Collapse All')
+      expect(response.body).to include('h3 text-danger')
+      expect(response.body).to include('h3 text-primary')
+      expect(response.body).to include('h3 text-warning')
+      expect(response.body).to include('Started at')
+      expect(response.body).to include('No confidence checks')
+      expect(response.body).to include('On track')
+      expect(response.body).to include('Off track')
+      expect(response.body).to include('Direct children:')
+      expect(response.body).to include('Full hierarchy:')
+      expect(response.body).to include('Start date:')
+      expect(response.body).to include('Starting confidence:')
+      expect(response.body).to include('Owner:')
+      expect(response.body).to include('Click Goal Title to add a confidence check')
+    end
+
+    it 'shows a Future pill when a started goal has a future start date' do
+      child.update!(started_at: 2.weeks.from_now)
+
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'confidence_hierarchy')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Future')
     end
 
     it 'renders the Showcase special show route' do
@@ -2492,6 +2527,10 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('Showcase this goal').or include('Showcase')
       expect(response.body).to include('Root Intent')
       expect(response.body).to include('Child Goal')
+      expect(response.body).to include('Expand All')
+      expect(response.body).to include('Collapse All')
+      expect(response.body).to include('confidence-hierarchy#expandAll')
+      expect(response.body).to include('confidence-hierarchy#collapseAll')
     end
 
     it 'links Showcase this goal from the goal show page' do
@@ -2534,12 +2573,55 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('shared ×2')
       expect(response.body).to include('shown under')
       expect(response.body).to include('confidence-hierarchy-node--reference')
+      expect(response.body).to include('data-bs-toggle="popover"')
+      expect(response.body).to include('Type: ')
 
       alpha_idx = response.body.index('Alpha Sibling')
       zulu_idx = response.body.index('Zulu Sibling')
       expect(alpha_idx).to be_present
       expect(zulu_idx).to be_present
       expect(alpha_idx).to be < zulu_idx
+    end
+
+    it 'renders the sized confidence hierarchy variant with depth styling and bolds only objectives' do
+      kr = create(:goal, :quantitative_key_result, creator: teammate, owner: teammate,
+                          title: 'Key Result Stone', started_at: 8.weeks.ago,
+                          privacy_level: 'everyone_in_company')
+      create(:goal_link, parent: root, child: kr)
+
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'confidence_hierarchy_scaled')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('confidence-hierarchy--scaled')
+      expect(response.body).to include('data-depth="0"')
+      expect(response.body).to include('confidence-hierarchy-node--objective')
+      expect(response.body).to include('Child Goal')
+      expect(response.body).to include('Key Result Stone')
+      expect(response.body).to include('font-weight: 400')
+      expect(response.body).to include('confidence-hierarchy-node--objective .confidence-hierarchy-row__title { font-weight: 700; }')
+      expect(response.body).to include('Expand All')
+      expect(response.body).to include('Collapse All')
+      expect(response.body).to include('confidence-hierarchy#expandAll')
+      expect(response.body).to include('confidence-hierarchy#collapseAll')
+    end
+  end
+
+  describe 'customize view ordering' do
+    it 'lists confidence hierarchy and hidden-checks before the divider' do
+      get customize_view_organization_goals_path(organization)
+      expect(response).to have_http_status(:success)
+
+      confidence_idx = response.body.index('view_confidence_hierarchy')
+      hidden_idx = response.body.index('view_hierarchical_collapsible_hidden_checks')
+      sized_idx = response.body.index('view_confidence_hierarchy_scaled')
+      table_idx = response.body.index('view_table')
+
+      expect(confidence_idx).to be < hidden_idx
+      expect(hidden_idx).to be < sized_idx
+      expect(sized_idx).to be < table_idx
+      expect(response.body).to include('Confidence hierarchy (sized)')
     end
   end
 end

@@ -128,7 +128,6 @@ module MyGrowthExperiencesHelper
       organization,
       owner_id: "CompanyTeammate_#{teammate.id}",
       status: "draft",
-      view: "hierarchical-collapsible",
       return_url: return_url,
       return_text: return_text
     )

@@ -1230,9 +1230,9 @@ module GoalsHelper
     owner_filter = owner_type.present? && goal.owner_id.present? ? "#{owner_type}_#{goal.owner_id}" : nil
     goals_index_url =
       if owner_filter.present?
-        organization_goals_path(organization, owner_id: owner_filter, view: "hierarchical-collapsible-hidden-checks")
+        organization_goals_path(organization, owner_id: owner_filter)
       else
-        organization_goals_path(organization, view: "hierarchical-collapsible-hidden-checks")
+        organization_goals_path(organization)
       end
 
     crumbs = []
@@ -1454,10 +1454,17 @@ module GoalsHelper
     end
   end
 
-  GOAL_INDEX_VIEW_STYLES = (%w[
-    table cards list network tree nested timeline
-    hierarchical-indented hierarchical-collapsible hierarchical-collapsible-hidden-checks
+  GOAL_INDEX_CONFIDENCE_HIERARCHY_VIEWS = %w[
     confidence_hierarchy
+    confidence_hierarchy_scaled
+  ].freeze
+
+  GOAL_INDEX_VIEW_STYLES = (%w[
+    confidence_hierarchy
+    hierarchical-collapsible-hidden-checks
+    confidence_hierarchy_scaled
+    table cards list network tree nested timeline
+    hierarchical-indented hierarchical-collapsible
   ] + Goals::HighchartsVizData::CHART_KINDS).freeze
 
   GOAL_INDEX_VIEW_STYLE_LABELS = {
@@ -1472,6 +1479,7 @@ module GoalsHelper
     "hierarchical-collapsible" => "Hierarchical collapsible (with checks)",
     "hierarchical-collapsible-hidden-checks" => "Hierarchical collapsible (hidden checks)",
     "confidence_hierarchy" => "Confidence hierarchy",
+    "confidence_hierarchy_scaled" => "Confidence hierarchy (sized)",
     "hc-networkgraph" => "HC Network graph",
     "hc-treegraph" => "HC Treegraph",
     "hc-treegraph-boxes" => "HC Treegraph (boxes)",
@@ -1480,6 +1488,10 @@ module GoalsHelper
     "hc-organization-vertical" => "HC Org chart (vertical)",
     "hc-organization-horizontal" => "HC Org chart (horizontal)"
   }.freeze
+
+  def goal_index_confidence_hierarchy_view?(view = nil)
+    GOAL_INDEX_CONFIDENCE_HIERARCHY_VIEWS.include?((view || @view_style).to_s)
+  end
 
   def goal_index_view_style_valid?(view)
     GOAL_INDEX_VIEW_STYLES.include?(view.to_s)
@@ -1490,13 +1502,18 @@ module GoalsHelper
   end
 
   def goal_index_view_style_groups
-    classic = %w[
-      table cards list network tree nested timeline
-      hierarchical-indented hierarchical-collapsible hierarchical-collapsible-hidden-checks
+    featured = %w[
       confidence_hierarchy
+      hierarchical-collapsible-hidden-checks
+    ]
+    classic = %w[
+      confidence_hierarchy_scaled
+      table cards list network tree nested timeline
+      hierarchical-indented hierarchical-collapsible
     ]
     [
-      ["Classic", classic],
+      [nil, featured],
+      ["More views", classic],
       ["Highcharts Prize lab", Goals::HighchartsVizData::CHART_KINDS]
     ]
   end
@@ -1709,6 +1726,7 @@ module GoalsHelper
   end
 
   def confidence_track_status(goal, check_in)
+    return :future if goal.started_at.present? && goal.started_at.to_date > Date.current
     return :draft if goal.started_at.nil?
     return :empty if check_in.blank?
 
@@ -1720,6 +1738,8 @@ module GoalsHelper
     age = Goals::ConfidenceAge.age_label(check_in)
 
     case status
+    when :future
+      "Future — this goal has a start date in the future, so On Track / Off Track does not apply yet."
     when :draft
       "Draft — this goal has not been started, so On Track / Off Track does not apply yet."
     when :empty, :na
@@ -1735,6 +1755,119 @@ module GoalsHelper
     else
       "Track status unavailable."
     end
+  end
+
+  def confidence_overview_owner_team_label(goal)
+    owner = goal.owner
+    return "Unknown" unless owner
+
+    if goal.owner_type == "Team"
+      "Team: #{owner.display_name.presence || owner.name}"
+    elsif goal.owner_type.in?(%w[Department Organization Company])
+      "#{goal.owner_type}: #{owner.display_name.presence || owner.name}"
+    elsif goal.owner_type == "CompanyTeammate"
+      team_names = owner.teams.map { |team| team.display_name.presence || team.name }.compact
+      person_name = owner.person&.display_name || "Unknown"
+      team_names.any? ? "#{person_name} · #{team_names.join(', ')}" : person_name
+    else
+      goal_owner_display_name(goal)
+    end
+  end
+
+  def confidence_overview_least_confident_popover(aggregates)
+    goals = Array(aggregates.least_confident_goals)
+    return "No checked goals in this filter." if goals.empty?
+
+    items = goals.map do |goal|
+      first = @confidence_hierarchy&.first_check_in(goal)
+      latest = @confidence_hierarchy&.latest_check_in(goal)
+      started = first&.confidence_percentage.nil? ? "—" : "#{first.confidence_percentage.round}%"
+      now = latest&.confidence_percentage.nil? ? "—" : "#{latest.confidence_percentage.round}%"
+      <<~HTML.squish
+        <div class="mb-2">
+          <div class="fw-semibold">#{h(goal.title)}</div>
+          <div>#{h(confidence_overview_owner_team_label(goal))}</div>
+          <div>Started at #{h(started)} · now #{h(now)}</div>
+        </div>
+      HTML
+    end
+    items.join
+  end
+
+  def confidence_overview_average_popover(aggregates)
+    counts = aggregates.track_counts || {}
+    <<~HTML.squish
+      <table class="table table-sm mb-0 small">
+        <tbody>
+          <tr><td>No confidence checks</td><td class="text-end">#{counts[:no_check].to_i}</td></tr>
+          <tr><td>On track</td><td class="text-end">#{counts[:on_track].to_i}</td></tr>
+          <tr><td>Off track</td><td class="text-end">#{counts[:off_track].to_i}</td></tr>
+          <tr><td>Stale</td><td class="text-end">#{counts[:stale].to_i}</td></tr>
+        </tbody>
+      </table>
+    HTML
+  end
+
+  def confidence_overview_biggest_drop_popover(aggregates)
+    rows = Array(aggregates.biggest_drops)
+    return "No goals have dropped from their first check." if rows.empty?
+
+    body = rows.map do |row|
+      <<~HTML.squish
+        <div class="mb-2">
+          <div class="fw-semibold">#{h(row.goal.title)}</div>
+          <div>#{h(confidence_pct(row.first_confidence))} → #{h(confidence_pct(row.latest_confidence))} (#{format('%+dpp', row.delta.round)})</div>
+        </div>
+      HTML
+    end.join
+    body
+  end
+
+  def confidence_hierarchy_goal_popover(goal, row)
+    start_label = if goal.started_at.blank?
+      "Not started"
+    else
+      goal.started_at.to_date.strftime("%b %-d, %Y")
+    end
+    starting_confidence = if row.first_check_in&.confidence_percentage
+      "#{row.first_check_in.confidence_percentage.round}%"
+    elsif goal.initial_confidence.present?
+      goal.initial_confidence.to_s.humanize
+    else
+      "—"
+    end
+
+    <<~HTML.squish
+      <div class="fw-semibold mb-1">#{h(goal.title)}</div>
+      <div>Type: #{h(goal_category_label(goal))}</div>
+      <div>Owner: #{h(goal_owner_display_name(goal))}</div>
+      <div>Start date: #{h(start_label)}</div>
+      <div>Starting confidence: #{h(starting_confidence)}</div>
+      <div>Direct children: #{row.direct_children_count.to_i}</div>
+      <div>Full hierarchy: #{row.descendants_count.to_i}</div>
+      <hr class="my-2">
+      <div class="small text-muted">Click Goal Title to add a confidence check</div>
+    HTML
+  end
+
+  def confidence_overview_hill_stacks(aggregates, hierarchy: @confidence_hierarchy)
+    Array(aggregates.dots).group_by { |dot| dot[:confidence].to_i.clamp(0, 100) }
+      .sort_by(&:first)
+      .map do |confidence, dots|
+        {
+          confidence: confidence,
+          items: dots.map do |dot|
+            goal = hierarchy&.goal_for(dot[:goal_id])
+            {
+              goal_id: dot[:goal_id],
+              title: dot[:title],
+              confidence: dot[:confidence],
+              goal: goal,
+              image_html: goal ? goal_owner_image_content(goal, size: 20) : nil
+            }
+          end
+        }
+      end
   end
 
   def confidence_overview_chart_payload(aggregates)

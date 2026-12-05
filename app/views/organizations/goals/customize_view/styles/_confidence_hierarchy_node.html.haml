@@ -13,7 +13,10 @@
 - track_title = confidence_track_title(goal, row.latest_check_in, track_status)
 - shown_under = row.shown_under
 
-.confidence-hierarchy-node{class: ("confidence-hierarchy-node--reference" if reference)}
+- node_classes = []
+- node_classes << "confidence-hierarchy-node--reference" if reference
+- node_classes << "confidence-hierarchy-node--objective" if goal.objective?
+.confidence-hierarchy-node{class: node_classes.presence, data: { depth: depth }}
   %details.confidence-hierarchy-details
     %summary.confidence-hierarchy-row{id: ("confidence-goal-#{goal.id}" unless reference)}
       .confidence-hierarchy-row__goal{style: "padding-left: #{indent}rem;"}
@@ -24,7 +27,7 @@
           %span.confidence-hierarchy-row__twisty
         %span.confidence-hierarchy-row__owner
           = goal_owner_image(goal, size: 20)
-        %span.confidence-hierarchy-row__title{title: goal.title}= goal.title
+        %span.confidence-hierarchy-row__title{tabindex: 0, data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "top", bs_custom_class: "confidence-hierarchy-goal-popover text-start", bs_content: confidence_hierarchy_goal_popover(goal, row) }}= goal.title
         - if row.parent_count > 1
           %span.badge.text-bg-light.border.ms-1 shared ×#{row.parent_count}
         - if reference && shown_under
@@ -35,7 +38,9 @@
                       title: "Jump to where this goal is nested under its primary parent"
 
       .text-end.confidence-hierarchy-track
-        - if track_status == :draft
+        - if track_status == :future
+          %span.badge.rounded-pill.bg-info.text-dark{title: track_title, "data-bs-toggle" => "tooltip"} Future
+        - elsif track_status == :draft
           %span.badge.rounded-pill.bg-secondary{title: track_title, "data-bs-toggle" => "tooltip"} Draft
         - elsif track_status == :empty || track_status == :na
           %span.badge.rounded-pill.bg-light.text-muted.border{title: track_title, "data-bs-toggle" => "tooltip"} No check

@@ -428,6 +428,14 @@ RSpec.describe 'Company teammate My Growth', type: :request do
         expect(response.body).to include('No active goals')
         expect(response.body).to include('Completed goals')
         expect(response.body).to include('No completed goals in this timeframe yet')
+
+        doc = Nokogiri::HTML(response.body)
+        review_link = doc.css('a').find { |a| a.text.include?('Go review') && a.text.include?('draft + active') }
+        check_in_link = doc.css('a').find { |a| a.text.include?('Go add confidence checks on') }
+        expect(review_link).to be_present
+        expect(review_link['href']).not_to include('view=')
+        expect(check_in_link).to be_present
+        expect(check_in_link['href']).to include('view=hierarchical-collapsible')
       end
 
       it 'renders Start goal on draft teasers and a remaining-drafts CTA' do

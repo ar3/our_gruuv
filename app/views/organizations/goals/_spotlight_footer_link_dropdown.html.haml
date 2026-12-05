@@ -15,8 +15,9 @@
           - if index > 0
             %li
               %hr.dropdown-divider
-          %li
-            %h6.dropdown-header= group_label
+          - if group_label.present?
+            %li
+              %h6.dropdown-header= group_label
           - group_options.each do |text, value|
             %li
               = link_to text, path_for.call(value), class: ["dropdown-item", ("active" if value.to_s == current_value.to_s)]

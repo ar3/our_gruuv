@@ -9,13 +9,18 @@ module Goals
     TOLERANCE = 5
     Agreement = Data.define(:state, :child_avg, :child_min, :child_max, :child_count, :own)
 
+    DropRow = Data.define(:goal, :first_confidence, :latest_confidence, :delta)
+
     Aggregates = Data.define(
       :checked_count,
       :goal_count,
       :least_confident,
       :least_confident_tie_count,
+      :least_confident_goals,
       :average_confidence,
       :biggest_drop,
+      :biggest_drops,
+      :track_counts,
       :age_buckets,
       :agreement_counts,
       :dots,
@@ -61,18 +66,47 @@ module Goals
       checked = @goals.select { |g| own(g) }
 
       least = checked.map { |g| own(g) }.min
-      least_tie = least.nil? ? 0 : checked.count { |g| own(g) == least }
+      least_goals = least.nil? ? [] : checked.select { |g| own(g) == least }.sort_by { |g| g.title.to_s.downcase }
+      least_tie = least_goals.size
       avg = mean(checked.map { |g| own(g) })
 
-      drops = checked.filter_map do |g|
+      drop_rows = checked.filter_map do |g|
         delta = confidence_delta(g)
-        delta if delta&.negative?
-      end
-      biggest_drop = drops.min
+        next unless delta&.negative?
+
+        DropRow.new(
+          goal: g,
+          first_confidence: first_check_in(g)&.confidence_percentage,
+          latest_confidence: own(g),
+          delta: delta
+        )
+      end.sort_by { |row| [row.delta, row.goal.title.to_s.downcase] }
+      biggest_drop = drop_rows.first&.delta
 
       age_buckets = { fresh: 0, aging: 0, stale: 0, never: 0 }
       checked.each do |g|
         age_buckets[ConfidenceAge.bucket(latest_check_in(g), as_of: @as_of)] += 1
+      end
+
+      track_counts = { no_check: 0, on_track: 0, off_track: 0, stale: 0 }
+      @goals.each do |g|
+        check = latest_check_in(g)
+        if check.blank?
+          track_counts[:no_check] += 1
+          next
+        end
+
+        status = g.on_track_status_for_check_in(check, as_of: @as_of)
+        case status
+        when :stale
+          track_counts[:stale] += 1
+        when :red
+          track_counts[:off_track] += 1
+        when :good_green, :green, :yellow
+          track_counts[:on_track] += 1
+        else
+          track_counts[:no_check] += 1
+        end
       end
 
       agreement_counts = Hash.new(0)
@@ -83,8 +117,11 @@ module Goals
         goal_count: @goals.size,
         least_confident: least,
         least_confident_tie_count: least_tie,
+        least_confident_goals: least_goals,
         average_confidence: avg,
         biggest_drop: biggest_drop,
+        biggest_drops: drop_rows.first(3),
+        track_counts: track_counts,
         age_buckets: age_buckets,
         agreement_counts: agreement_counts,
         dots: build_dots(checked),
@@ -107,6 +144,10 @@ module Goals
       else
         sort_goals(@goals.select { |g| parents_in_set(g).empty? })
       end
+    end
+
+    def goal_for(id)
+      @goals_by_id[id.to_i]
     end
 
     def own(goal)

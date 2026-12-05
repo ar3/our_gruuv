@@ -172,6 +172,14 @@ RSpec.describe Goals::ConfidenceHierarchy do
 
     it "includes biggest drop in aggregates" do
       expect(service.aggregates.biggest_drop).to eq(-5)
+      expect(service.aggregates.biggest_drops.map { |row| row.goal }).to eq([goal])
+      expect(service.aggregates.biggest_drops.first.first_confidence).to eq(55)
+      expect(service.aggregates.biggest_drops.first.latest_confidence).to eq(50)
+    end
+
+    it "lists least-confident goals and track counts for the overview popovers" do
+      expect(service.aggregates.least_confident_goals).to eq([goal])
+      expect(service.aggregates.track_counts[:no_check]).to eq(1)
     end
   end
 

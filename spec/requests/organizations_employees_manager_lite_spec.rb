@@ -94,6 +94,14 @@ RSpec.describe 'Organizations::Employees#index with manager_lite spotlight', typ
       expect(response.body).to include("OGO Overview")
       expect(response.body).not_to include("Real Day-to-Day Job")
       expect(response.body).not_to include('job blueprint')
+
+      doc = Nokogiri::HTML(response.body)
+      active_goals_link = doc.css('a').find { |a| a['href']&.include?("owner_id=CompanyTeammate_#{direct_report1_teammate.id}") && a['href']&.include?('status=active') }
+      draft_goals_link = doc.css('a').find { |a| a['href']&.include?("owner_id=CompanyTeammate_#{direct_report1_teammate.id}") && a['href']&.include?('status=draft') }
+      expect(active_goals_link).to be_present
+      expect(active_goals_link['href']).not_to include('view=')
+      expect(draft_goals_link).to be_present
+      expect(draft_goals_link['href']).not_to include('view=')
     end
 
     it 'uses text-spice color classes in spotlight stats' do

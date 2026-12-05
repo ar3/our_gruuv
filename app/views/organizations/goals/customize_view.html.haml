@@ -125,6 +125,24 @@
         .card-body
           %label.form-label.fw-bold Select How They Appear
           .form-check
+            = radio_button_tag 'view', 'confidence_hierarchy', (@current_view.blank? || @current_view == 'confidence_hierarchy'), class: 'form-check-input', id: 'view_confidence_hierarchy'
+            = label_tag 'view_confidence_hierarchy', class: 'form-check-label' do
+              %i.bi.bi-bar-chart-steps.me-2
+              Confidence hierarchy
+          .form-check
+            = radio_button_tag 'view', 'hierarchical-collapsible-hidden-checks', @current_view == 'hierarchical-collapsible-hidden-checks', class: 'form-check-input', id: 'view_hierarchical_collapsible_hidden_checks'
+            = label_tag 'view_hierarchical_collapsible_hidden_checks', class: 'form-check-label' do
+              %i.bi.bi-chevron-bar-contract.me-2
+              = hierarchical_collapsible_hidden_checks_label
+
+          %hr.my-3
+
+          .form-check
+            = radio_button_tag 'view', 'confidence_hierarchy_scaled', @current_view == 'confidence_hierarchy_scaled', class: 'form-check-input', id: 'view_confidence_hierarchy_scaled'
+            = label_tag 'view_confidence_hierarchy_scaled', class: 'form-check-label' do
+              %i.bi.bi-type-h1.me-2
+              Confidence hierarchy (sized)
+          .form-check
             = radio_button_tag 'view', 'table', @current_view == 'table', class: 'form-check-input', id: 'view_table'
             = label_tag 'view_table', class: 'form-check-label' do
               %i.bi.bi-table.me-2
@@ -169,16 +187,6 @@
             = label_tag 'view_hierarchical_collapsible', class: 'form-check-label' do
               %i.bi.bi-chevron-bar-expand.me-2
               = hierarchical_collapsible_with_confidence_checks_label
-          .form-check
-            = radio_button_tag 'view', 'hierarchical-collapsible-hidden-checks', @current_view == 'hierarchical-collapsible-hidden-checks', class: 'form-check-input', id: 'view_hierarchical_collapsible_hidden_checks'
-            = label_tag 'view_hierarchical_collapsible_hidden_checks', class: 'form-check-label' do
-              %i.bi.bi-chevron-bar-contract.me-2
-              = hierarchical_collapsible_hidden_checks_label
-          .form-check
-            = radio_button_tag 'view', 'confidence_hierarchy', (@current_view.blank? || @current_view == 'confidence_hierarchy'), class: 'form-check-input', id: 'view_confidence_hierarchy'
-            = label_tag 'view_confidence_hierarchy', class: 'form-check-label' do
-              %i.bi.bi-bar-chart-steps.me-2
-              Confidence hierarchy
 
           %hr.my-3
           %p.small.text-muted.mb-2

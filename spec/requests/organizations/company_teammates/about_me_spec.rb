@@ -138,12 +138,28 @@ RSpec.describe 'About Me Page', type: :request do
       expect(response.body).to match(/Active Goals/i)
     end
 
-    it 'links goals review actions to goals index with owner and hierarchical-collapsible view' do
+    it 'links goals review actions to goals index with owner and default view, and keeps the check-in CTA on hierarchical-collapsible' do
       get about_me_organization_company_teammate_path(organization, teammate)
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Go review your")
       expect(response.body).to include("CompanyTeammate_#{teammate.id}")
       expect(response.body).to include("view=hierarchical-collapsible")
+
+      doc = Nokogiri::HTML(response.body)
+      review_link = doc.css('a').find { |a| a.text.include?('Go review your') && a.text.include?('draft + active') }
+      draft_link = doc.css('a').find { |a| a.text.include?('Go review your') && a.text.include?('draft goal') }
+      check_in_link = doc.css('a').find { |a| a['href']&.include?('status=active') && a['href']&.include?('view=hierarchical-collapsible') }
+
+      expect(review_link).to be_present
+      expect(review_link['href']).not_to include('view=')
+      expect(draft_link).to be_present
+      expect(draft_link['href']).not_to include('view=')
+      expect(check_in_link).to be_present
+
+      company_goals_href = organization_goals_path(organization, owner_id: 'everyone_in_company')
+      expect(response.body).to include(company_goals_href)
+      expect(response.body).not_to include('view=confidence_hierarchy')
+      expect(response.body).not_to include('spotlight=confidence_overview')
     end
 
     it 'renders prompts section when company has active prompts' do

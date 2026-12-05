@@ -16,8 +16,8 @@ module Organizations::CompanyTeammatesHelper
     draft_goals_count = row_data.draft_goals_count.to_i
     ogos_given_count = row_data.ogos_given_30d_count.to_i
     ogos_received_count = row_data.ogos_received_30d_count.to_i
-    active_goals_path = organization_goals_path(organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "active", view: "hierarchical-collapsible")
-    draft_goals_path = organization_goals_path(organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "draft", view: "hierarchical-collapsible")
+    active_goals_path = organization_goals_path(organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "active")
+    draft_goals_path = organization_goals_path(organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "draft")
     check_in_action_word = check_in_actions_needed == 1 ? "action" : "actions"
 
     first_entry =

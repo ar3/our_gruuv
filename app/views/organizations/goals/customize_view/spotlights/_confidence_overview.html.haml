@@ -24,28 +24,40 @@
             - if roots.size > 2
               = " + #{roots.size - 2} more"
 
-    .row.g-0.border-top.border-bottom.py-3.mb-3.confidence-overview-stats.text-center
-      .col-4.px-2.border-end
-        .small.text-muted Least confident
-        .fs-4.fw-semibold
-          = confidence_pct(aggregates.least_confident)
-        .small.text-muted
-          - if aggregates.least_confident_tie_count > 1
-            #{aggregates.least_confident_tie_count} tied
-          - else
-            &nbsp;
-      .col-4.px-2.border-end
-        .small.text-muted Average confidence
-        .fs-4.fw-semibold= confidence_pct(aggregates.average_confidence)
-        .small.text-muted #{aggregates.checked_count} checked
+    .row.text-center.py-2.confidence-overview-stats
       .col-4.px-2
-        .small.text-muted Biggest drop
-        .fs-4.fw-semibold
-          - if aggregates.biggest_drop
-            = "#{aggregates.biggest_drop.round}pp"
-          - else
-            —
-        .small.text-muted since first check
+        %span{tabindex: 0, role: "button", style: "cursor: help;", "aria-label": "Least confident goal details", data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "bottom", bs_custom_class: "confidence-overview-popover text-start", bs_content: confidence_overview_least_confident_popover(aggregates) }}
+          .h3.text-danger.mb-0= confidence_pct(aggregates.least_confident)
+          %small.text-muted Least confident
+          - if aggregates.least_confident_tie_count > 1
+            .small.text-muted #{aggregates.least_confident_tie_count} tied
+      .col-4.px-2
+        %span{tabindex: 0, role: "button", style: "cursor: help;", "aria-label": "Average confidence track breakdown", data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "bottom", bs_custom_class: "confidence-overview-popover text-start", bs_content: confidence_overview_average_popover(aggregates) }}
+          .h3.text-primary.mb-0= confidence_pct(aggregates.average_confidence)
+          %small.text-muted Average confidence
+          .small.text-muted #{aggregates.checked_count} checked
+      .col-4.px-2
+        %span{tabindex: 0, role: "button", style: "cursor: help;", "aria-label": "Biggest confidence drops", data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "bottom", bs_custom_class: "confidence-overview-popover text-start", bs_content: confidence_overview_biggest_drop_popover(aggregates) }}
+          .h3.text-warning.mb-0
+            - if aggregates.biggest_drop
+              = "#{aggregates.biggest_drop.round}pp"
+            - else
+              —
+          %small.text-muted Biggest drop
+          .small.text-muted since first check
 
-    = render "organizations/goals/customize_view/spotlights/confidence_overview_dot_chart",
-             aggregates: aggregates
+    - chart_collapse_id = "confidence-overview-chart-collapse"
+    .confidence-overview-chart-toggle.border-top
+      %button.btn.btn-link.btn-sm.w-100.text-muted.text-decoration-none.py-2.px-0.rounded-0{type: "button", "data-bs-toggle": "collapse", "data-bs-target": "##{chart_collapse_id}", "aria-expanded": "false", "aria-controls": chart_collapse_id}
+        %i.bi.bi-bar-chart-line.me-1
+        Show chart of confidence movements
+    .collapse{id: chart_collapse_id}
+      .pt-2.pb-1
+        = render "organizations/goals/customize_view/spotlights/confidence_overview_hill_chart",
+                 aggregates: aggregates
+        %hr.my-2
+        = render "organizations/goals/customize_view/spotlights/confidence_overview_dot_chart",
+                 aggregates: aggregates
+    :css
+      .confidence-overview-popover { max-width: 22rem; }
+      .confidence-overview-popover .popover-body { white-space: normal; }

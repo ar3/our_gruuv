@@ -27,8 +27,8 @@
       - ogos_given_count = row_data&.ogos_given_30d_count.to_i
       - ogos_received_count = row_data&.ogos_received_30d_count.to_i
       - ogo_30d_tooltip = managers_view_ogo_30d_tooltip
-      - active_goals_path = organization_goals_path(@organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "active", view: "hierarchical-collapsible")
-      - draft_goals_path = organization_goals_path(@organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "draft", view: "hierarchical-collapsible")
+      - active_goals_path = organization_goals_path(@organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "active")
+      - draft_goals_path = organization_goals_path(@organization, owner_id: "CompanyTeammate_#{teammate.id}", status: "draft")
 
       .row.g-2.align-items-center
         .col-6.col-md-1

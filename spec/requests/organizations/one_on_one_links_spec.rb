@@ -317,6 +317,14 @@ RSpec.describe "Organizations::OneOnOneLinks", type: :request do
       expect(response.body).to include("Execute")
       expect(response.body).to include("Evolve")
       expect(response.body).to include("No sync link set yet.")
+
+      doc = Nokogiri::HTML(response.body)
+      ['View draft goals', 'View active goals', 'View completed goals'].each do |label|
+        link = doc.at_css("a[aria-label='#{label}']")
+        expect(link).to be_present, "expected #{label} link"
+        expect(link['href']).to include("owner_id=CompanyTeammate_#{employee_teammate.id}")
+        expect(link['href']).not_to include('view=')
+      end
     end
   end
 

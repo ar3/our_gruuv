@@ -125,6 +125,7 @@ RSpec.describe GoalsHelper, type: :helper do
       )
       expect(crumbs[0][:url]).to eq(helper.my_growth_goals_organization_company_teammate_path(company, creator_teammate))
       expect(crumbs[1][:url]).to include("owner_id=CompanyTeammate_#{creator_teammate.id}")
+      expect(crumbs[1][:url]).not_to include("view=")
       expect(crumbs[2][:url]).to be_nil
     end
 
@@ -172,6 +173,22 @@ RSpec.describe GoalsHelper, type: :helper do
     it 'returns friendly labels for classic and Highcharts styles' do
       expect(helper.goal_index_view_style_label('hc-networkgraph')).to eq('HC Network graph')
       expect(helper.goal_index_view_style_label('hierarchical-collapsible-hidden-checks')).to include('hidden checks')
+      expect(helper.goal_index_view_style_label('confidence_hierarchy_scaled')).to eq('Confidence hierarchy (sized)')
+    end
+  end
+
+  describe '#goal_index_view_style_groups' do
+    it 'features confidence hierarchy and hidden-checks first, then the rest' do
+      groups = helper.goal_index_view_style_groups
+      featured = groups.first
+      more = groups.second
+
+      expect(featured.first).to be_nil
+      expect(featured.last).to eq(%w[confidence_hierarchy hierarchical-collapsible-hidden-checks])
+      expect(more.first).to eq('More views')
+      expect(more.last.first).to eq('confidence_hierarchy_scaled')
+      expect(more.last).to include('table', 'hierarchical-collapsible')
+      expect(more.last).not_to include('confidence_hierarchy', 'hierarchical-collapsible-hidden-checks')
     end
   end
 

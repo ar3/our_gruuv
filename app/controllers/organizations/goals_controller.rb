@@ -205,14 +205,14 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       @can_check_in_goals = @goal_hierarchy[:can_check_in_goals]
     end
 
-    if spotlight_param == 'confidence_overview' || @view_style == 'confidence_hierarchy'
+    if spotlight_param == 'confidence_overview' || helpers.goal_index_confidence_hierarchy_view?(@view_style)
       @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
         goals: @goals.to_a,
         sort: @goal_child_sort,
         direction: @goal_child_sort_direction
       )
       @confidence_overview_aggregates = @confidence_hierarchy.aggregates if spotlight_param == 'confidence_overview'
-      if @view_style == 'confidence_hierarchy'
+      if helpers.goal_index_confidence_hierarchy_view?(@view_style)
         @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
         assign_confidence_hierarchy_check_in_maps!(@goals)
       end

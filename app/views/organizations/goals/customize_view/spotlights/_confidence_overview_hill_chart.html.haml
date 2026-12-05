@@ -1,0 +1,29 @@
+- aggregates = local_assigns[:aggregates]
+- stacks = confidence_overview_hill_stacks(aggregates)
+- max_stack = stacks.map { |stack| stack[:items].size }.max.to_i
+- plot_height = [max_stack, 1].max * 22 + 8
+
+.confidence-overview-hill{role: "img", "aria-label": "Current confidence hill from 0% to 100%"}
+  .confidence-overview-hill__plot{style: "height: #{plot_height}px;"}
+    - stacks.each do |stack|
+      .confidence-overview-hill__stack{style: "left: #{stack[:confidence]}%;"}
+        - stack[:items].each_with_index do |item, index|
+          %a.confidence-overview-hill__point{href: "#confidence-goal-#{item[:goal_id]}", style: "bottom: #{index * 22}px;", title: "#{item[:title]} · #{confidence_pct(item[:confidence])}", data: { bs_toggle: "tooltip", bs_title: "#{item[:title]} · #{confidence_pct(item[:confidence])}" }}
+            - if item[:image_html]
+              = item[:image_html]
+            - else
+              %span.rounded-circle.bg-secondary.d-inline-block{style: "width: 20px; height: 20px;"}
+  .confidence-overview-hill__axis
+    %span 0%
+    %span 25%
+    %span 50%
+    %span 75%
+    %span 100%
+:css
+  .confidence-overview-hill { width: 100%; padding: 0.25rem 0.35rem 0; }
+  .confidence-overview-hill__plot { position: relative; }
+  .confidence-overview-hill__stack { position: absolute; bottom: 0; transform: translateX(-50%); width: 20px; }
+  .confidence-overview-hill__point { position: absolute; left: 0; width: 20px; height: 20px; display: block; line-height: 0; text-decoration: none; }
+  .confidence-overview-hill__point img,
+  .confidence-overview-hill__point .rounded-circle { width: 20px !important; height: 20px !important; border-radius: 50%; }
+  .confidence-overview-hill__axis { display: flex; justify-content: space-between; font-size: 0.7rem; color: #6c757d; padding-top: 0.25rem; }

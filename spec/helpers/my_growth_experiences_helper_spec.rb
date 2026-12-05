@@ -65,7 +65,7 @@ RSpec.describe MyGrowthExperiencesHelper, type: :helper do
 
       expect(path).to include("owner_id=CompanyTeammate_#{teammate.id}")
       expect(path).to include("status=draft")
-      expect(path).to include("view=hierarchical-collapsible")
+      expect(path).not_to include("view=")
     end
   end
 end
