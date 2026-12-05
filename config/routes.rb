@@ -902,6 +902,9 @@ Rails.application.routes.draw do
         get :archive
         patch :execute_archive
         patch :restore
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resources :maap_proposals, module: :titles do
         member do
@@ -972,6 +975,9 @@ Rails.application.routes.draw do
         get :associate_existing_goals
         post :associate_existing_goals
         post :refresh_expectation_alignment_score
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resources :goal_associations, module: :aspirations, only: [:create, :destroy]
     end
@@ -1163,6 +1169,9 @@ Rails.application.routes.draw do
         get :archive
         patch :execute_archive
         patch :restore
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resources :maap_proposals, module: :seats do
         member do
@@ -1195,6 +1204,9 @@ Rails.application.routes.draw do
         patch :update_titles_association
         get :associate_assignments
         patch :update_assignments_association
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
     end
 

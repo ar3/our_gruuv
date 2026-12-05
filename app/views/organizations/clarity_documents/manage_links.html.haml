@@ -7,7 +7,7 @@
       Manage links
       = render "shared/page_help/header_info_button",
                collapse_id: page_help_id,
-               tooltip: "Link this document to Assignments, Teams, Teammates, Abilities, and Goals. Click for details."
+               tooltip: "Link this document to Assignments, Teams, Teammates, Abilities, Goals, Seats, Titles, Values, and Departments. Click for details."
 
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Manage links", url: nil }])
@@ -142,14 +142,87 @@
                   %div
                     %strong= goal.title
 
-  .card.mb-4
-    .card-header
-      %h5.mb-0 Coming soon
-    .card-body
-      %p.small.text-muted.mb-2 These object types will get link surfaces in later phases.
-      %ul.mb-0
-        - @coming_soon_types.each do |row|
-          %li.text-muted= row[:label]
+        %h6.text-muted.mb-2.mt-4 Seats
+        .selection-page-columns
+          - @candidate_seats.each do |seat|
+            - checked = @selected_seat_ids.include?(seat.id)
+            - pill_label = "Seat: #{seat.display_name}"
+            %label.card.filterable-option.text-decoration-none{for: "seat_#{seat.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "seat_ids[]",
+                      seat.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "seat_#{seat.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= seat.display_name
+
+        %h6.text-muted.mb-2.mt-4 Titles
+        .selection-page-columns
+          - @candidate_titles.each do |title|
+            - checked = @selected_title_ids.include?(title.id)
+            - pill_label = "Title: #{title.external_title}"
+            %label.card.filterable-option.text-decoration-none{for: "title_#{title.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "title_ids[]",
+                      title.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "title_#{title.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= title.external_title
+
+        %h6.text-muted.mb-2.mt-4 Values
+        .selection-page-columns
+          - @candidate_aspirations.each do |aspiration|
+            - checked = @selected_aspiration_ids.include?(aspiration.id)
+            - pill_label = "Value: #{aspiration.name}"
+            %label.card.filterable-option.text-decoration-none{for: "aspiration_#{aspiration.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "aspiration_ids[]",
+                      aspiration.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "aspiration_#{aspiration.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= aspiration.name
+
+        %h6.text-muted.mb-2.mt-4 Departments
+        .selection-page-columns
+          - @candidate_departments.each do |department|
+            - checked = @selected_department_ids.include?(department.id)
+            - pill_label = "Department: #{department.display_name}"
+            %label.card.filterable-option.text-decoration-none{for: "department_#{department.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "department_ids[]",
+                      department.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "department_#{department.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= department.display_name
+
+  - if @coming_soon_types.any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0 Coming soon
+      .card-body
+        %p.small.text-muted.mb-2 These object types will get link surfaces in later phases.
+        %ul.mb-0
+          - @coming_soon_types.each do |row|
+            %li.text-muted= row[:label]
 
   .d-flex.gap-2
     = render "shared/selection_pages/save_button", form: form, label: "Save links", can_manage: true

@@ -18,6 +18,8 @@ class Department < ApplicationRecord
   has_many :assignments, dependent: :nullify
   has_many :teams, dependent: :nullify
   has_many :seats, through: :titles
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
   
   # Third party associations (similar to Team)
   has_many :third_party_object_associations, as: :associatable, dependent: :destroy

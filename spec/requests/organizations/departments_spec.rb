@@ -99,6 +99,20 @@ RSpec.describe 'Organizations::Departments', type: :request do
       expect(response.body).to include(department.name)
     end
 
+    it 'places linked Clarity docs after Details and before Department Goals' do
+      teammate = CompanyTeammate.find_by!(person: current_person, organization: organization)
+      document = create(:document, :with_text_block, organization: organization, owner: teammate, title: "Department Notes")
+      document.document_links.create!(linkable: department)
+
+      get organization_department_path(organization, department)
+
+      expect(response).to be_successful
+      expect(response.body).to include("Clarity docs linked to #{department.display_name}")
+      expect(response.body).to include("Department Notes")
+      expect(response.body).to include(choose_clarity_document_organization_department_path(organization, department))
+      expect(response.body.index("Details")).to be < response.body.index("Clarity docs linked to #{department.display_name}")
+    end
+
     it 'renders a department switcher and header edit' do
       other = create(:department, company: organization, name: 'Sibling Dept')
 

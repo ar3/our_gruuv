@@ -1,0 +1,11 @@
+-# locals: object, organization, heading, chooser_path
+- add_more_path = @can_link_clarity_documents ? chooser_path : nil
+= render "organizations/shared/linked_clarity_documents_preview",
+         documents: @linked_clarity_documents,
+         restricted_count: @restricted_linked_clarity_document_count,
+         organization: organization,
+         heading: heading,
+         can_react: @can_react_to_clarity_documents,
+         latest_reaction_by_me: @latest_clarity_reactions_by_document_id,
+         add_more_path: add_more_path,
+         add_more_label: "Add Document"

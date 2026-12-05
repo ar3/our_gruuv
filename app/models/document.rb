@@ -122,6 +122,22 @@ class Document < ApplicationRecord
            through: :document_links,
            source: :linkable,
            source_type: "Goal"
+  has_many :linked_seats,
+           through: :document_links,
+           source: :linkable,
+           source_type: "Seat"
+  has_many :linked_titles,
+           through: :document_links,
+           source: :linkable,
+           source_type: "Title"
+  has_many :linked_aspirations,
+           through: :document_links,
+           source: :linkable,
+           source_type: "Aspiration"
+  has_many :linked_departments,
+           through: :document_links,
+           source: :linkable,
+           source_type: "Department"
 
   accepts_nested_attributes_for :blocks, allow_destroy: false
 

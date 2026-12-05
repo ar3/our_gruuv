@@ -71,6 +71,12 @@
                   %i.bi.bi-archive.me-2
                   Archive
 
+    = render "organizations/shared/object_linked_clarity_docs",
+             object: @department,
+             organization: @organization,
+             heading: "Clarity docs linked to #{@department.display_name}",
+             chooser_path: choose_clarity_document_organization_department_path(@organization, @department)
+
     - if policy(company).view_goals?
       .card.mb-4
         .card-header.d-flex.justify-content-between.align-items-center.gap-2.flex-wrap

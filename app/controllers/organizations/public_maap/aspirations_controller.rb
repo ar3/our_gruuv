@@ -26,6 +26,12 @@ class Organizations::PublicMaap::AspirationsController < Organizations::PublicMa
       .published
       .includes(:observer, :observed_teammates, :observation_ratings)
       .recent
+
+    @public_linked_clarity_documents = @aspiration.clarity_documents
+      .unarchived
+      .ordered
+      .includes(:owner, :blocks)
+      .select(&:publicly_viewable?)
   end
 end
 

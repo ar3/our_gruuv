@@ -94,6 +94,19 @@ RSpec.describe 'Organizations::Aspirations', type: :request do
         expect(response.body).to include(aspiration.name)
       end
 
+      it 'places linked Clarity docs above Public Kudos' do
+        document = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Value Notes")
+        document.document_links.create!(linkable: aspiration)
+
+        get organization_aspiration_path(organization, aspiration)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include("Clarity docs linked to #{aspiration.name}")
+        expect(response.body).to include("Value Notes")
+        expect(response.body).to include(choose_clarity_document_organization_aspiration_path(organization, aspiration))
+        expect(response.body.index("Clarity docs linked to #{aspiration.name}")).to be < response.body.index("Public Kudos")
+      end
+
       it 'shows teammate lens CTA to the 1-by-1 aspiration page and omits Associated Goals on catalog show' do
         get organization_aspiration_path(organization, aspiration)
         lens_href = organization_teammate_aspiration_path(organization, person_teammate, aspiration)

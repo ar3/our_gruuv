@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Shared Assignment/Team/Teammate/Ability/Goal surfaces: chooser + link existing Clarity docs.
+# Shared Assignment/Team/Teammate/Ability/Goal/Seat/Title/Value/Department surfaces: chooser + link existing Clarity docs.
 module ClarityLibraryObjectLinking
   extend ActiveSupport::Concern
 
@@ -35,6 +35,21 @@ module ClarityLibraryObjectLinking
 
     redirect_to clarity_link_return_url,
                 notice: "Clarity Library links updated for #{clarity_link_object_label}."
+  end
+
+  def load_object_linked_clarity_preview!(object)
+    linked = object.clarity_documents.unarchived.ordered.includes(:owner, :blocks).to_a
+    @linked_clarity_documents = linked.select { |document| policy(document).show? }
+    @restricted_linked_clarity_document_count = linked.size - @linked_clarity_documents.size
+    @can_link_clarity_documents = policy(object).show?
+    @can_react_to_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: @organization, organization_id: @organization.id)
+    ).react?
+    @latest_clarity_reactions_by_document_id = DocumentReaction.latest_by_document_for(
+      company_teammate: current_company_teammate,
+      document_ids: @linked_clarity_documents.map(&:id)
+    )
   end
 
   private

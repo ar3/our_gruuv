@@ -54,6 +54,19 @@ RSpec.describe "Titles", type: :request do
     let(:position_major_level) { create(:position_major_level) }
     let(:title) { create(:title, company: organization, position_major_level: position_major_level, external_title: "Staff Engineer") }
 
+    it "places linked Clarity docs after Primary information and before comments" do
+      document = create(:document, :with_text_block, organization: organization, owner: teammate, title: "Title Playbook")
+      document.document_links.create!(linkable: title)
+
+      get organization_title_path(organization, title)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Clarity docs linked to #{title.external_title}")
+      expect(response.body).to include("Title Playbook")
+      expect(response.body).to include(choose_clarity_document_organization_title_path(organization, title))
+      expect(response.body.index("Primary information")).to be < response.body.index("Clarity docs linked to #{title.external_title}")
+    end
+
     it "returns success with primary information, switchers, actions card, and audit footer" do
       get organization_title_path(organization, title)
 

@@ -4,14 +4,9 @@ class DocumentLink < ApplicationRecord
   has_paper_trail
 
   # Live link types. Later phases unlock the rest on Manage links / object surfaces.
-  LIVE_LINKABLE_TYPES = %w[Assignment Team CompanyTeammate Ability Goal].freeze
+  LIVE_LINKABLE_TYPES = %w[Assignment Team CompanyTeammate Ability Goal Seat Title Aspiration Department].freeze
 
-  COMING_SOON_LINKABLE_TYPES = [
-    { type: "Position", label: "Positions" },
-    { type: "Title", label: "Titles" },
-    { type: "Aspiration", label: "Values" },
-    { type: "Department", label: "Departments" }
-  ].freeze
+  COMING_SOON_LINKABLE_TYPES = [].freeze
 
   belongs_to :document, inverse_of: :document_links
   belongs_to :linkable, polymorphic: true
@@ -34,7 +29,7 @@ class DocumentLink < ApplicationRecord
                         linkable.organization_id
                       when Ability, Aspiration, Goal, Title
                         linkable.company_id
-                      when Position
+                      when Position, Seat
                         linkable.title&.company_id
                       end
 

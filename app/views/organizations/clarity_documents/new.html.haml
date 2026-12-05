@@ -66,4 +66,48 @@
           = link_to @prefill_goal.title, organization_goal_path(@organization, @prefill_goal), class: "fw-semibold text-decoration-none"
           when you save. Linking is separate from ownership.
 
+- if @prefill_seat
+  .alert.alert-info.border.mb-3{role: "status"}
+    .d-flex.align-items-start.gap-2
+      %i.bi.bi-link-45deg.fs-5
+      %div
+        %div.fw-semibold Will link to Seat
+        %div
+          This document will be linked to
+          = link_to @prefill_seat.display_name, organization_seat_path(@organization, @prefill_seat), class: "fw-semibold text-decoration-none"
+          when you save. Linking is separate from ownership.
+
+- if @prefill_title
+  .alert.alert-info.border.mb-3{role: "status"}
+    .d-flex.align-items-start.gap-2
+      %i.bi.bi-link-45deg.fs-5
+      %div
+        %div.fw-semibold Will link to Title
+        %div
+          This document will be linked to
+          = link_to @prefill_title.external_title, organization_title_path(@organization, @prefill_title), class: "fw-semibold text-decoration-none"
+          when you save. Linking is separate from ownership.
+
+- if @prefill_aspiration
+  .alert.alert-info.border.mb-3{role: "status"}
+    .d-flex.align-items-start.gap-2
+      %i.bi.bi-link-45deg.fs-5
+      %div
+        %div.fw-semibold Will link to Value
+        %div
+          This document will be linked to
+          = link_to @prefill_aspiration.name, organization_aspiration_path(@organization, @prefill_aspiration), class: "fw-semibold text-decoration-none"
+          when you save. Linking is separate from ownership.
+
+- if @prefill_department
+  .alert.alert-info.border.mb-3{role: "status"}
+    .d-flex.align-items-start.gap-2
+      %i.bi.bi-link-45deg.fs-5
+      %div
+        %div.fw-semibold Will link to Department
+        %div
+          This document will be linked to
+          = link_to @prefill_department.display_name, organization_department_path(@organization, @prefill_department), class: "fw-semibold text-decoration-none"
+          when you save. Linking is separate from ownership.
+
 = render "form", document: @document, submit_label: "Create document"

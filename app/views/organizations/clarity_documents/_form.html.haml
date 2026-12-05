@@ -41,6 +41,14 @@
     = hidden_field_tag :ability_id, @prefill_ability.id
   - if !document.persisted? && @prefill_goal
     = hidden_field_tag :goal_id, @prefill_goal.id
+  - if !document.persisted? && @prefill_seat
+    = hidden_field_tag :seat_id, @prefill_seat.id
+  - if !document.persisted? && @prefill_title
+    = hidden_field_tag :title_id, @prefill_title.id
+  - if !document.persisted? && @prefill_aspiration
+    = hidden_field_tag :aspiration_id, @prefill_aspiration.id
+  - if !document.persisted? && @prefill_department
+    = hidden_field_tag :department_id, @prefill_department.id
 
   .mb-3
     = f.label :title, class: "form-label"

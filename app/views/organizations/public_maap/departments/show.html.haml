@@ -15,6 +15,13 @@
 
 .row
   .col-md-8
+    - if @public_linked_clarity_documents.present?
+      = render "organizations/shared/linked_clarity_documents_preview",
+               documents: @public_linked_clarity_documents,
+               organization: @organization,
+               heading: "Public Clarity docs",
+               can_react: false
+
     - has_child_departments = @child_departments.any?
     - if has_child_departments
       .card.mb-4

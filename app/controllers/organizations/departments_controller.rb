@@ -1,6 +1,7 @@
 class Organizations::DepartmentsController < Organizations::OrganizationNamespaceBaseController
   include ProfileImageParams
   include Organizations::AssignsGoalsConfidenceHierarchy
+  include ClarityLibraryObjectLinking
 
   before_action :require_authentication
   before_action :set_department, only: [
@@ -8,7 +9,8 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
     :associate_abilities, :update_abilities_association,
     :associate_aspirations, :update_aspirations_association,
     :associate_titles, :update_titles_association,
-    :associate_assignments, :update_assignments_association
+    :associate_assignments, :update_assignments_association,
+    :choose_clarity_document, :link_clarity_documents
   ]
   
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
@@ -65,6 +67,7 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
                           Goal.none
                         end
     assign_goals_confidence_hierarchy!(@department_goals)
+    load_object_linked_clarity_preview!(@department)
   end
 
   def new
@@ -214,6 +217,26 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
     raise ActiveRecord::RecordNotFound unless @department
     raise ActiveRecord::RecordNotFound unless @department.company_id == company.id
     raise ActiveRecord::RecordNotFound if @department.archived?
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @department
+  end
+
+  def clarity_link_return_url
+    organization_department_path(@organization, @department)
+  end
+
+  def clarity_link_object_label
+    @department.display_name
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_department_path(@organization, @department)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, department_id: @department.id)
   end
 
   def department_params

@@ -11,6 +11,8 @@ class Title < ApplicationRecord
   has_many :seat_titles, dependent: :destroy
   has_many :associated_seats, through: :seat_titles, source: :seat
   has_many :comments, as: :commentable, dependent: :destroy
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
   has_many :outbound_title_paths,
            class_name: "TitlePath",
            foreign_key: :from_title_id,

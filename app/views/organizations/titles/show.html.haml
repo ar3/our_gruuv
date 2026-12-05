@@ -93,6 +93,12 @@
       .col-lg-4
         = render 'actions_card'
 
+    = render "organizations/shared/object_linked_clarity_docs",
+             object: @title,
+             organization: @organization,
+             heading: "Clarity docs linked to #{@title.external_title}",
+             chooser_path: choose_clarity_document_organization_title_path(@organization, @title)
+
     = render 'shared/comment_summary', commentable: @title, organization: @organization
 
     .card.mb-4

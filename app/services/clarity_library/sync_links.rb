@@ -43,6 +43,14 @@ module ClarityLibrary
         Ability.for_company(org).where(id: @linkable_ids).pluck(:id)
       when "Goal"
         Goal.where(company_id: org.id, id: @linkable_ids).pluck(:id)
+      when "Seat"
+        Seat.for_organization(org).where(id: @linkable_ids).pluck(:id)
+      when "Title"
+        Title.for_company(org).where(id: @linkable_ids).pluck(:id)
+      when "Aspiration"
+        Aspiration.for_company(org).where(id: @linkable_ids).pluck(:id)
+      when "Department"
+        Department.for_company(org).where(id: @linkable_ids).pluck(:id)
       else
         []
       end

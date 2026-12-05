@@ -1,5 +1,7 @@
 class Organizations::TitlesController < Organizations::OrganizationNamespaceBaseController
-  before_action :set_title, only: [:show, :edit, :update, :destroy, :clone_positions, :archive, :execute_archive, :restore, :manage_paths, :update_paths, :refresh_expectation_alignment_score]
+  include ClarityLibraryObjectLinking
+
+  before_action :set_title, only: [:show, :edit, :update, :destroy, :clone_positions, :archive, :execute_archive, :restore, :manage_paths, :update_paths, :refresh_expectation_alignment_score, :choose_clarity_document, :link_clarity_documents]
   before_action :load_titles_for_header_switcher, only: [:show, :edit, :update]
   after_action :verify_authorized
 
@@ -36,6 +38,7 @@ class Organizations::TitlesController < Organizations::OrganizationNamespaceBase
       viewer: current_company_teammate,
       organization: @organization
     )
+    load_object_linked_clarity_preview!(@title)
   end
 
   def new
@@ -283,6 +286,26 @@ class Organizations::TitlesController < Organizations::OrganizationNamespaceBase
 
   def set_title
     @title = @organization.titles.find(params[:id])
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @title
+  end
+
+  def clarity_link_return_url
+    organization_title_path(@organization, @title)
+  end
+
+  def clarity_link_object_label
+    @title.external_title
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_title_path(@organization, @title)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, title_id: @title.id)
   end
 
   def clone_positions_redirect_path

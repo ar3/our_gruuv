@@ -27,6 +27,21 @@ RSpec.describe 'Organizations::Seats', type: :request do
   describe 'GET /organizations/:organization_id/seats/:id' do
     before { position }
 
+    it 'places linked Clarity docs after seat details and before other info' do
+      document_owner = CompanyTeammate.find(person_teammate.id)
+      document = create(:document, :with_text_block, organization: company, owner: document_owner, title: "Seat Hiring Notes")
+      document.document_links.create!(linkable: seat)
+
+      get organization_seat_path(company, seat)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("seatShowPageHelp")
+      expect(response.body).to include("Clarity docs linked to #{seat.display_name}")
+      expect(response.body).to include("Seat Hiring Notes")
+      expect(response.body).to include("Add Document")
+      expect(response.body).to include(choose_clarity_document_organization_seat_path(company, seat))
+    end
+
     it 'renders the seat and Required Abilities from the earliest title position' do
       ability = create(
         :ability,

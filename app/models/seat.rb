@@ -10,6 +10,8 @@ class Seat < ApplicationRecord
   belongs_to :reports_to_seat, class_name: 'Seat', optional: true
   has_many :reporting_seats, class_name: 'Seat', foreign_key: 'reports_to_seat_id', dependent: :nullify
   has_many :maap_proposals, as: :proposable, dependent: :destroy
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
 
   # Validations
   validates :seat_needed_by, presence: true

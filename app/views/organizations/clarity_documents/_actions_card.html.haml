@@ -159,6 +159,42 @@
       - else
         %p.small.text-muted.mb-0 Not linked to a Goal.
 
+      %h6.text-muted.small.mb-1.mt-2 Linked Seats
+      - if @linked_seats.any?
+        %ul.list-unstyled.mb-0
+          - @linked_seats.each do |seat|
+            %li.mb-2
+              = link_to seat.display_name, organization_seat_path(@organization, seat), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to a Seat.
+
+      %h6.text-muted.small.mb-1.mt-2 Linked Titles
+      - if @linked_titles.any?
+        %ul.list-unstyled.mb-0
+          - @linked_titles.each do |title|
+            %li.mb-2
+              = link_to title.external_title, organization_title_path(@organization, title), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to a Title.
+
+      %h6.text-muted.small.mb-1.mt-2 Linked Values
+      - if @linked_aspirations.any?
+        %ul.list-unstyled.mb-0
+          - @linked_aspirations.each do |aspiration|
+            %li.mb-2
+              = link_to aspiration.name, organization_aspiration_path(@organization, aspiration), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to a Value.
+
+      %h6.text-muted.small.mb-1.mt-2 Linked Departments
+      - if @linked_departments.any?
+        %ul.list-unstyled.mb-0
+          - @linked_departments.each do |department|
+            %li.mb-2
+              = link_to department.display_name, organization_department_path(@organization, department), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to a Department.
+
     %hr.mt-auto.pt-3.mb-2
     %small.text-muted.d-block
       Created by #{created_name} on #{format_time_in_user_timezone(created_at)}

@@ -44,6 +44,12 @@
       / Comments Section
       = render 'shared/comment_summary', commentable: @aspiration, organization: @organization
 
+      = render "organizations/shared/object_linked_clarity_docs",
+               object: @aspiration,
+               organization: @organization,
+               heading: "Clarity docs linked to #{@aspiration.name}",
+               chooser_path: choose_clarity_document_organization_aspiration_path(@organization, @aspiration)
+
       .row.mt-2
         .col-12
           = render "shared/public_kudos_for_rateable_card",

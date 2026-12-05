@@ -146,6 +146,12 @@
                 Reconcile State
               %i.bi.bi-exclamation-triangle.text-warning{ data: { bs_toggle: "tooltip", bs_title: "Requires MAAP management permission" } }
 
+    = render "organizations/shared/object_linked_clarity_docs",
+             object: @seat,
+             organization: organization,
+             heading: "Clarity docs linked to #{@seat.display_name}",
+             chooser_path: choose_clarity_document_organization_seat_path(organization, @seat)
+
     = render "organizations/seats/other_info",
              organization: organization,
              seat: @seat,

@@ -7,6 +7,8 @@ class Aspiration < ApplicationRecord
   has_many :observation_ratings, as: :rateable, dependent: :destroy
   has_many :observations, through: :observation_ratings
   has_many :comments, as: :commentable, dependent: :destroy
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
 
   has_many :goal_associations, as: :associable, dependent: :destroy
   has_many :goals, through: :goal_associations

@@ -63,5 +63,11 @@ class Organizations::PublicMaap::DepartmentsController < Organizations::PublicMa
 
     # Sub-departments (children of this department)
     @child_departments = @department.child_departments.active.ordered
+
+    @public_linked_clarity_documents = @department.clarity_documents
+      .unarchived
+      .ordered
+      .includes(:owner, :blocks)
+      .select(&:publicly_viewable?)
   end
 end

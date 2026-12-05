@@ -32,6 +32,13 @@
             - else
               = @aspiration.company.display_name
 
+    - if @public_linked_clarity_documents.present?
+      = render "organizations/shared/linked_clarity_documents_preview",
+               documents: @public_linked_clarity_documents,
+               organization: @organization,
+               heading: "Public Clarity docs",
+               can_react: false
+
     - if @observations.any?
       .card.mb-4
         .card-header

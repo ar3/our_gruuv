@@ -1,5 +1,7 @@
 class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseController
-  before_action :set_seat, only: [:show, :edit, :update, :reconcile, :manage_titles, :update_titles, :archive, :execute_archive, :restore]
+  include ClarityLibraryObjectLinking
+
+  before_action :set_seat, only: [:show, :edit, :update, :reconcile, :manage_titles, :update_titles, :archive, :execute_archive, :restore, :choose_clarity_document, :link_clarity_documents]
   before_action :set_related_data, only: [:new, :edit, :create, :update]
 
   def index
@@ -102,6 +104,7 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
     @seats_by_department_for_switcher = SeatsByDepartmentForSwitcher.call(
       scope: policy_scope(Seat.for_organization(organization))
     )
+    load_object_linked_clarity_preview!(@seat)
     render layout: determine_layout
   end
 
@@ -308,6 +311,26 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
   rescue ActiveRecord::RecordNotFound
     flash[:error] = "Seat not found"
     redirect_to organization_seats_path(organization)
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @seat
+  end
+
+  def clarity_link_return_url
+    organization_seat_path(organization, @seat)
+  end
+
+  def clarity_link_object_label
+    @seat.display_name
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_seat_path(organization, @seat)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(organization, seat_id: @seat.id)
   end
 
   def set_related_data

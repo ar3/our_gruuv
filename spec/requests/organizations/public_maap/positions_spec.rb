@@ -75,6 +75,18 @@ RSpec.describe 'Organizations::PublicMaap::Positions', type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it 'does not show Clarity docs on the public position job description' do
+      owner = create(:teammate, :unassigned_employee, organization: company)
+      public_doc = create(:document, :with_text_block, :public_everywhere, organization: company, owner: owner, title: "Public Position Guide")
+      public_doc.document_links.create!(linkable: position_company.title.seats.first || create(:seat, title: position_company.title))
+
+      get organization_public_maap_position_path(company, position_company)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include("Public Clarity docs")
+      expect(response.body).not_to include("Public Position Guide")
+    end
+
     it 'displays position display name' do
       get organization_public_maap_position_path(company, position_company)
       expect(response.body).to include(position_company.display_name)

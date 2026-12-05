@@ -1,9 +1,10 @@
 class Organizations::AspirationsController < Organizations::OrganizationNamespaceBaseController
   include AssignsPublicKudosRateableCard
   include Organizations::AssociableGoalManagement
+  include ClarityLibraryObjectLinking
 
   before_action :authenticate_person!
-  before_action :set_aspiration, only: [:show, :edit, :update, :destroy, :refresh_expectation_alignment_score, :choose_manage_goals, :manage_goals, :associate_existing_goals]
+  before_action :set_aspiration, only: [:show, :edit, :update, :destroy, :refresh_expectation_alignment_score, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents]
 
   def index
     authorize company, :view_aspirations?
@@ -27,6 +28,8 @@ class Organizations::AspirationsController < Organizations::OrganizationNamespac
       rateable_id: @aspiration.id,
       rateable_display_name: @aspiration.name
     )
+
+    load_object_linked_clarity_preview!(@aspiration)
 
     render layout: determine_layout
   end
@@ -110,6 +113,26 @@ class Organizations::AspirationsController < Organizations::OrganizationNamespac
 
   def set_aspiration
     @aspiration = company.aspirations.includes(:department).find(params[:id])
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @aspiration
+  end
+
+  def clarity_link_return_url
+    organization_aspiration_path(@organization, @aspiration)
+  end
+
+  def clarity_link_object_label
+    @aspiration.name
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_aspiration_path(@organization, @aspiration)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, aspiration_id: @aspiration.id)
   end
 
   def associable_for_goal_management
