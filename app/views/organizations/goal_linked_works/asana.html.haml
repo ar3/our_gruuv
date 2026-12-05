@@ -1,0 +1,57 @@
+- content_for :title, "Attach Asana Linked Work"
+
+- content_for :header do
+  %h1.mb-0 Attach Asana Linked Work
+  %p.text-muted.mb-0= @goal.title
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: @goal.title, url: organization_goal_path(@organization, @goal) }, { label: "Choose a work system", url: new_organization_goal_goal_linked_work_path(@organization, @goal) }, { label: "Asana", url: nil }])
+
+- connect_asana_path = organization_company_teammate_asana_oauth_authorize_path(@organization, current_company_teammate, return_to: asana_organization_goal_goal_linked_works_path(@organization, @goal))
+
+.card.mb-4
+  .card-body
+    %p.text-muted
+      Paste an Asana task or project URL, or search Asana and attach an existing item. Linked Work is cached here and stays owned by Asana.
+
+    - unless @asana_connected
+      .alert.alert-light.border
+        %p.mb-2 Connect Asana to attach Linked Work to this goal.
+        = link_to "Connect Asana", connect_asana_path, class: "btn btn-primary"
+    - else
+      = form_with url: organization_goal_goal_linked_works_path(@organization, @goal), method: :post, local: true, class: "mb-4" do
+        = label_tag :url, "Asana URL", class: "form-label"
+        .input-group
+          = url_field_tag :url, params[:url], class: "form-control", placeholder: "https://app.asana.com/0/123/456", required: true
+          = submit_tag "Attach URL", class: "btn btn-primary"
+
+      = form_with url: asana_organization_goal_goal_linked_works_path(@organization, @goal), method: :get, local: true, class: "mb-4" do
+        = label_tag :q, "Search Asana", class: "form-label"
+        .input-group
+          = text_field_tag :q, @query, class: "form-control", placeholder: "Task or project name"
+          = submit_tag "Search", class: "btn btn-outline-primary"
+
+      - if @catalog && !@catalog.success?
+        .alert.alert-warning= @catalog.error
+      - elsif @catalog
+        .row.g-4
+          .col-lg-6
+            %h2.h5 Projects
+            - if @catalog.projects.any?
+              .list-group
+                - @catalog.projects.each do |project|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span= project["name"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { object_type: "project", external_id: project["gid"] }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Asana projects found.
+          .col-lg-6
+            %h2.h5 Tasks
+            - if @catalog.tasks.any?
+              .list-group
+                - @catalog.tasks.each do |task|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span= task["name"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { object_type: "task", external_id: task["gid"] }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Asana tasks found.

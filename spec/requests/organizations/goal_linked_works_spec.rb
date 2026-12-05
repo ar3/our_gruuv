@@ -29,9 +29,29 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Linked Work")
-      expect(response.body).to include("Attach existing Asana tasks or projects")
+      expect(response.body).to include("Attach existing work from a connected system")
       expect(response.body).to include(new_organization_goal_goal_linked_work_path(organization, goal))
+      expect(response.body).not_to include("Change work system")
       expect(response.body).to include("No Linked Work yet")
+    end
+
+    it "hides the chooser from viewers who cannot edit the goal" do
+      viewer_person = create(:person)
+      viewer_person.company_teammates.find_or_create_by!(organization: organization) do |t|
+        t.first_employed_at = nil
+        t.last_terminated_at = nil
+      end
+      goal.update!(privacy_level: "everyone_in_company", edit_check_in_permission: "only_creator_and_owner")
+      sign_in_as_teammate_for_request(viewer_person, organization)
+
+      get organization_goal_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Linked Work")
+      expect(response.body).not_to include("Attach Linked Work")
+
+      get new_organization_goal_goal_linked_work_path(organization, goal)
+      expect(response).not_to have_http_status(:success)
     end
 
     it "shows cached Linked Work to anyone who can view the goal" do
@@ -46,6 +66,61 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
     end
   end
 
+  describe "GET chooser page" do
+    it "lists Asana, coming soon systems, and the work-system form" do
+      get new_organization_goal_goal_linked_work_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Where does this work live?")
+      expect(response.body).to include(asana_organization_goal_goal_linked_works_path(organization, goal))
+      expect(response.body).to include("Coming soon")
+      expect(response.body).to include("Slack")
+      expect(response.body).to include("OG Tasks")
+      expect(response.body).to include("Need a simple list of tasks without a new software... Give OG Tasks a try")
+      expect(response.body).to include("Jira")
+      expect(response.body.index("Slack")).to be < response.body.index("OG Tasks")
+      expect(response.body.index("OG Tasks")).to be < response.body.index("Jira")
+      expect(response.body).to include("None of those? What do you use?")
+      expect(response.body).to include("Save what we use")
+      expect(response.body).not_to include("You previously told us")
+    end
+
+    it "shows the previous work-system answer above the form" do
+      create(
+        :interest_submission,
+        person: person,
+        source_page: "goal_linked_work",
+        current_solution: "Monday, Notion"
+      )
+
+      get new_organization_goal_goal_linked_work_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("You previously told us")
+      expect(response.body).to include("Monday, Notion")
+    end
+  end
+
+  describe "POST work system interest" do
+    it "creates an interest submission for the current person" do
+      expect {
+        post interest_organization_goal_goal_linked_works_path(organization, goal),
+             params: { systems: %w[monday other], other_text: "Notion" }
+      }.to change(InterestSubmission, :count).by(1)
+
+      submission = InterestSubmission.last
+      expect(submission.person).to eq(person)
+      expect(submission.source_page).to eq("goal_linked_work")
+      expect(submission.current_solution).to include("Monday")
+      expect(submission.current_solution).to include("Notion")
+      expect(response).to redirect_to(new_organization_goal_goal_linked_work_path(organization, goal))
+      follow_redirect!
+      expect(response.body).to include("You previously told us")
+      expect(response.body).to include("Monday")
+      expect(response.body).to include("Notion")
+    end
+  end
+
   describe "GET attach page" do
     it "renders paste URL and Asana picker results" do
       catalog = LinkedWork::AsanaCatalog::Result.new(
@@ -55,10 +130,10 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
       )
       allow(LinkedWork::AsanaCatalog).to receive(:new).and_return(instance_double(LinkedWork::AsanaCatalog, call: catalog))
 
-      get new_organization_goal_goal_linked_work_path(organization, goal)
+      get asana_organization_goal_goal_linked_works_path(organization, goal)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Attach Linked Work")
+      expect(response.body).to include("Attach Asana Linked Work")
       expect(response.body).to include("Asana URL")
       expect(response.body).to include("Search Asana")
       expect(response.body).to include("Onboarding project")
@@ -68,7 +143,7 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
     it "prompts to connect Asana when the viewer is not authenticated" do
       allow(asana_service).to receive(:authenticated?).and_return(false)
 
-      get new_organization_goal_goal_linked_work_path(organization, goal)
+      get asana_organization_goal_goal_linked_works_path(organization, goal)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Connect Asana to attach Linked Work")

@@ -1025,6 +1025,8 @@ Rails.application.routes.draw do
         end
         collection do
           post :refresh_all
+          get :asana
+          post :interest
         end
       end
     end

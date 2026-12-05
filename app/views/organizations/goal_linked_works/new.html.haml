@@ -5,53 +5,55 @@
   %p.text-muted.mb-0= @goal.title
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: @goal.title, url: organization_goal_path(@organization, @goal) }, { label: "Attach Linked Work", url: nil }])
-
-- connect_asana_path = organization_company_teammate_asana_oauth_authorize_path(@organization, current_company_teammate, return_to: new_organization_goal_goal_linked_work_path(@organization, @goal))
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: @goal.title, url: organization_goal_path(@organization, @goal) }, { label: "Choose a work system", url: nil }])
 
 .card.mb-4
+  .card-header
+    %h5.mb-0 Where does this work live?
   .card-body
-    %p.text-muted
-      Paste an Asana task or project URL, or search Asana and attach an existing item. Linked Work is cached here and stays owned by Asana.
+    %p.text-muted.mb-3
+      Link existing work to this goal. Asana is available now. Other systems are coming soon.
 
-    - unless @asana_connected
-      .alert.alert-light.border
-        %p.mb-2 Connect Asana to attach Linked Work to this goal.
-        = link_to "Connect Asana", connect_asana_path, class: "btn btn-primary"
-    - else
-      = form_with url: organization_goal_goal_linked_works_path(@organization, @goal), method: :post, local: true, class: "mb-4" do
-        = label_tag :url, "Asana URL", class: "form-label"
-        .input-group
-          = url_field_tag :url, params[:url], class: "form-control", placeholder: "https://app.asana.com/0/123/456", required: true
-          = submit_tag "Attach URL", class: "btn btn-primary"
+    .list-group.mb-4
+      = link_to asana_organization_goal_goal_linked_works_path(@organization, @goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center" do
+        %span
+          %strong Asana
+          %small.text-muted.d-block Attach an existing Asana task or project
+        %span.badge.bg-success Available
+      .list-group-item.d-flex.justify-content-between.align-items-center
+        %span
+          %strong Slack
+          %small.text-muted.d-block Linking from Slack is coming soon
+        %span.badge.bg-secondary Coming soon
+      .list-group-item.d-flex.justify-content-between.align-items-center
+        %span
+          %strong OG Tasks
+          %small.text-muted.d-block Need a simple list of tasks without a new software... Give OG Tasks a try
+        %span.badge.bg-secondary Coming soon
+      - [["Jira", "jira"], ["Monday", "monday"], ["Linear", "linear"], ["GitHub", "github"], ["Trello", "trello"]].each do |label, _key|
+        .list-group-item.d-flex.justify-content-between.align-items-center
+          %span
+            %strong= label
+            %small.text-muted.d-block Linking from #{label} is coming soon
+          %span.badge.bg-secondary Coming soon
 
-      = form_with url: new_organization_goal_goal_linked_work_path(@organization, @goal), method: :get, local: true, class: "mb-4" do
-        = label_tag :q, "Search Asana", class: "form-label"
-        .input-group
-          = text_field_tag :q, @query, class: "form-control", placeholder: "Task or project name"
-          = submit_tag "Search", class: "btn btn-outline-primary"
+    %h2.h5.mb-2 None of those? What do you use?
+    %p.text-muted.mb-3
+      Tell us where your task-based work lives. You can send this as many times as you want.
+    - if @previous_work_system_answer.present?
+      .alert.alert-light.border.mb-3{role: "status"}
+        %strong.d-block.mb-1 You previously told us
+        = @previous_work_system_answer
 
-      - if @catalog && !@catalog.success?
-        .alert.alert-warning= @catalog.error
-      - elsif @catalog
-        .row.g-4
-          .col-lg-6
-            %h2.h5 Projects
-            - if @catalog.projects.any?
-              .list-group
-                - @catalog.projects.each do |project|
-                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
-                    %span= project["name"]
-                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { object_type: "project", external_id: project["gid"] }, class: "btn btn-sm btn-outline-primary"
-            - else
-              %em.text-muted No Asana projects found.
-          .col-lg-6
-            %h2.h5 Tasks
-            - if @catalog.tasks.any?
-              .list-group
-                - @catalog.tasks.each do |task|
-                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
-                    %span= task["name"]
-                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { object_type: "task", external_id: task["gid"] }, class: "btn btn-sm btn-outline-primary"
-            - else
-              %em.text-muted No Asana tasks found.
+    = form_with url: interest_organization_goal_goal_linked_works_path(@organization, @goal), method: :post, local: true do
+      - @known_systems.each do |key, label|
+        .form-check
+          = check_box_tag "systems[]", key, @selected_systems.include?(key), id: "work_system_#{key}", class: "form-check-input"
+          = label_tag "work_system_#{key}", label, class: "form-check-label"
+      .form-check.mb-3
+        = check_box_tag "systems[]", "other", @selected_systems.include?("other"), id: "work_system_other", class: "form-check-input"
+        = label_tag "work_system_other", "Other", class: "form-check-label"
+      .mb-3
+        = label_tag :other_text, "If other, what do you use?", class: "form-label"
+        = text_field_tag :other_text, @other_text, class: "form-control", placeholder: "e.g. Basecamp, Notion, a spreadsheet"
+      = submit_tag "Save what we use", class: "btn btn-outline-primary"

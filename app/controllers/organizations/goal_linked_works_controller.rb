@@ -9,7 +9,31 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
 
   def new
     authorize GoalLinkedWork.new(goal: @goal)
+    load_work_system_form
+  end
+
+  def asana
+    authorize GoalLinkedWork.new(goal: @goal), :asana?
     load_attach_page
+  end
+
+  def interest
+    authorize GoalLinkedWork.new(goal: @goal), :interest?
+
+    result = LinkedWork::RecordWorkSystemInterest.new(
+      person: current_person,
+      systems: params[:systems],
+      other_text: params[:other_text]
+    ).call
+
+    if result.success?
+      redirect_to new_organization_goal_goal_linked_work_path(@organization, @goal),
+                  notice: "Thanks — we saved what you use for task-based work."
+    else
+      flash.now[:alert] = result.error
+      load_work_system_form
+      render :new, status: :unprocessable_content
+    end
   end
 
   def create
@@ -29,7 +53,7 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
     else
       flash.now[:alert] = result.error
       load_attach_page
-      render :new, status: :unprocessable_content
+      render :asana, status: :unprocessable_content
     end
   end
 
@@ -75,6 +99,14 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
 
   def set_linked_work
     @linked_work = @goal.goal_linked_works.find(params[:id])
+  end
+
+  def load_work_system_form
+    @known_systems = LinkedWork::RecordWorkSystemInterest::KNOWN_SYSTEMS
+    @selected_systems = Array(params[:systems])
+    @other_text = params[:other_text].to_s
+    previous = InterestSubmission.by_person(current_person).by_source_page("goal_linked_work").recent.first
+    @previous_work_system_answer = previous&.current_solution.to_s.presence
   end
 
   def load_attach_page

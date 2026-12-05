@@ -5,6 +5,14 @@ class GoalLinkedWorkPolicy < ApplicationPolicy
     create?
   end
 
+  def asana?
+    create?
+  end
+
+  def interest?
+    create?
+  end
+
   def create?
     can_edit_goal?
   end
