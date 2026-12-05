@@ -23,6 +23,12 @@ class Organizations::PublicMaap::AbilitiesController < Organizations::PublicMaap
       .published
       .includes(:observer, :observed_teammates, :observation_ratings)
       .recent
+
+    @public_linked_clarity_documents = @ability.clarity_documents
+      .unarchived
+      .ordered
+      .includes(:owner, :blocks)
+      .select(&:publicly_viewable?)
   end
 end
 

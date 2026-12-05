@@ -141,6 +141,15 @@
       - else
         %p.small.text-muted.mb-0 Not linked to a Teammate.
 
+      %h6.text-muted.small.mb-1.mt-2 Linked Abilities
+      - if @linked_abilities.any?
+        %ul.list-unstyled.mb-0
+          - @linked_abilities.each do |ability|
+            %li.mb-2
+              = link_to ability.name, organization_ability_path(@organization, ability), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Not linked to an Ability.
+
     %hr.mt-auto.pt-3.mb-2
     %small.text-muted.d-block
       Created by #{created_name} on #{format_time_in_user_timezone(created_at)}

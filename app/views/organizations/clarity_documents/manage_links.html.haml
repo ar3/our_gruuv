@@ -7,7 +7,7 @@
       Manage links
       = render "shared/page_help/header_info_button",
                collapse_id: page_help_id,
-               tooltip: "Link this document to Assignments, Teams, and Teammates. Click for details."
+               tooltip: "Link this document to Assignments, Teams, Teammates, and Abilities. Click for details."
 
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Manage links", url: nil }])
@@ -102,6 +102,27 @@
                       data: {selection_toolbar_label: pill_label}
                   %div
                     %strong= teammate.person.casual_name
+
+        %h6.text-muted.mb-2.mt-4 Abilities
+        .selection-page-columns
+          - @candidate_abilities.each do |ability|
+            - checked = @selected_ability_ids.include?(ability.id)
+            - pill_label = "Ability: #{ability.name}"
+            %label.card.filterable-option.text-decoration-none{for: "ability_#{ability.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "ability_ids[]",
+                      ability.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "ability_#{ability.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= ability.name
+                    - if ability.department
+                      %br
+                      %small.text-muted= ability.department.display_name
 
   .card.mb-4
     .card-header

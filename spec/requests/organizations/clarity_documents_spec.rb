@@ -185,6 +185,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Archive document")
       expect(response.body).to include("Linked Assignments")
       expect(response.body).to include("Linked Teammates")
+      expect(response.body).to include("Linked Abilities")
       expect(response.body).to include("Manage links")
       expect(response.body).to include("Troubleshooting")
       expect(response.body).to include("View full change history")
@@ -397,6 +398,28 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(document.linked_teammates).to contain_exactly(person_teammate)
     end
 
+    it "creates a document and links when started from an Ability" do
+      ability = create(:ability, company: organization, name: "Escalation Handling")
+
+      expect {
+        post organization_clarity_documents_path(organization), params: {
+          ability_id: ability.id,
+          document: {
+            title: "How to escalate",
+            kind: "playbook",
+            body: "Page the on-call.",
+            owner_key: "CompanyTeammate_#{person_teammate.id}"
+          }
+        }
+      }.to change(Document, :count).by(1)
+        .and change(DocumentLink, :count).by(1)
+
+      document = Document.order(:id).last
+      expect(response).to redirect_to(organization_ability_path(organization, ability))
+      expect(document.owner).to eq(person_teammate)
+      expect(document.linked_abilities).to contain_exactly(ability)
+    end
+
     it "creates a standalone document without assignment links" do
       expect {
         post organization_clarity_documents_path(organization), params: {
@@ -595,6 +618,17 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Will link to Teammate")
       expect(response.body).to include(%(name="company_teammate_id"))
       expect(response.body).to match(/id="document_kind_profile"[^>]*checked/)
+    end
+
+    it "defaults kind to Playbook / Handbook when started from an Ability" do
+      ability = create(:ability, company: organization, name: "Escalation Handling")
+      get new_organization_clarity_document_path(organization, ability_id: ability.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Will link to Ability")
+      expect(response.body).to include(%(name="ability_id"))
+      expect(response.body).to include('id="document_kind_playbook"')
+      expect(response.body).to match(/id="document_kind_playbook"[^>]*checked/)
     end
 
     it "defaults kind to Playbook / Handbook when started from an Assignment" do

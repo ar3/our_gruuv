@@ -23,8 +23,10 @@ def latest_ability_clarity_consultation
   og_consultations.for_kind(OgConsultation::KIND_ABILITY_CLARITY).latest_first.first
 end
 
-has_many :goal_associations, as: :associable, dependent: :destroy
+  has_many :goal_associations, as: :associable, dependent: :destroy
   has_many :goals, through: :goal_associations
+  has_many :document_links, as: :linkable, dependent: :destroy
+  has_many :clarity_documents, through: :document_links, source: :document
 
   # Validations
   validates :name, presence: true, uniqueness: { scope: :company_id }

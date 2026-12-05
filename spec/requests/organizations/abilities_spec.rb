@@ -201,6 +201,21 @@ RSpec.describe 'Organizations::Abilities', type: :request do
       expect(response.body).to include('view=wall')
     end
 
+    it 'places linked Clarity docs above Public Kudos and offers the chooser' do
+      document = create(:document, :with_text_block, organization: organization, owner: teammate, title: "Ability Playbook")
+      document.document_links.create!(linkable: ability)
+
+      get organization_ability_path(organization, ability)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("abilityShowPageHelp")
+      expect(response.body).to include("Clarity docs linked to #{ability.name}")
+      expect(response.body).to include("Ability Playbook")
+      expect(response.body).to include("Add Document")
+      expect(response.body).to include(choose_clarity_document_organization_ability_path(organization, ability))
+      expect(response.body.index("Clarity docs linked to #{ability.name}")).to be < response.body.index("Public Kudos")
+    end
+
     it 'shows Ability + teammate lens button in Actions and omits Associated Goals on catalog show' do
       get organization_ability_path(organization, ability)
       lens_href = organization_teammate_ability_path(organization, teammate, ability)

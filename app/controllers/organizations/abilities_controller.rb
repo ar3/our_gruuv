@@ -1,9 +1,10 @@
 class Organizations::AbilitiesController < Organizations::OrganizationNamespaceBaseController
   include AssignsPublicKudosRateableCard
   include Organizations::AssociableGoalManagement
+  include ClarityLibraryObjectLinking
 
   before_action :authenticate_person!
-  before_action :set_ability, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :restore, :choose_manage_goals, :manage_goals, :associate_existing_goals]
+  before_action :set_ability, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :restore, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents]
 
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
@@ -125,6 +126,8 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
       rateable_id: @ability.id,
       rateable_display_name: @ability.display_name
     )
+
+    load_ability_linked_clarity_preview!
 
     render layout: determine_layout
   end
@@ -277,6 +280,41 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
 
   def set_ability
     @ability = Ability.where(company: @organization).includes(:department).find(params[:id])
+  end
+
+  def set_clarity_link_object!
+    @clarity_link_object = @ability
+  end
+
+  def clarity_link_return_url
+    organization_ability_path(@organization, @ability)
+  end
+
+  def clarity_link_object_label
+    @ability.name
+  end
+
+  def clarity_link_existing_path
+    link_clarity_documents_organization_ability_path(@organization, @ability)
+  end
+
+  def clarity_create_document_path
+    new_organization_clarity_document_path(@organization, ability_id: @ability.id)
+  end
+
+  def load_ability_linked_clarity_preview!
+    linked = @ability.clarity_documents.unarchived.ordered.includes(:owner, :blocks).to_a
+    @linked_clarity_documents = linked.select { |document| policy(document).show? }
+    @restricted_linked_clarity_document_count = linked.size - @linked_clarity_documents.size
+    @can_link_clarity_documents = policy(@ability).show?
+    @can_react_to_clarity_documents = DocumentPolicy.new(
+      pundit_user,
+      Document.new(organization: @organization, organization_id: @organization.id)
+    ).react?
+    @latest_clarity_reactions_by_document_id = DocumentReaction.latest_by_document_for(
+      company_teammate: current_company_teammate,
+      document_ids: @linked_clarity_documents.map(&:id)
+    )
   end
 
   def associable_for_goal_management

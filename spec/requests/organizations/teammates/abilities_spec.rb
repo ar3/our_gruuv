@@ -44,6 +44,8 @@ RSpec.describe "Organizations::Teammates::Abilities", type: :request do
       expect(response.body).to include(my_growth_goals_organization_company_teammate_path(organization, employee_teammate))
       expect(response.body).to include("View all of #{employee_person.casual_name}'s goals")
       expect(response.body).to include("Prepare to award milestone")
+      expect(response.body).not_to include("Clarity docs linked")
+      expect(response.body).not_to include(choose_clarity_document_organization_ability_path(organization, ability))
       expect(response.body).to include("teammate_milestones/new")
       expect(response.body).to include("teammate_id=#{employee_teammate.id}")
       expect(response.body).to include("ability_id=#{ability.id}")

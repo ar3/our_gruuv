@@ -8,6 +8,7 @@ RSpec.describe "Clarity Library document links", type: :request do
   let!(:person_teammate) { create(:teammate, :unassigned_employee, person: person, organization: organization) }
   let!(:assignment) { create(:assignment, company: organization, title: "Support Lead") }
   let!(:team) { create(:team, company: organization, name: "Support Guild") }
+  let!(:ability) { create(:ability, company: organization, name: "Escalation Handling") }
 
   before { sign_in_as_teammate_for_request(person, organization) }
 
@@ -27,15 +28,23 @@ RSpec.describe "Clarity Library document links", type: :request do
       expect(response.body).to include("Coming soon")
       expect(response.body).to include("Teammates")
       expect(response.body).to include("Abilities")
+      expect(response.body).to include("Goals")
       expect(response.body).to include(person.casual_name)
+      expect(response.body).to include(ability.name)
 
       patch manage_links_organization_clarity_document_path(organization, document),
-            params: { assignment_ids: [assignment.id], team_ids: [team.id], teammate_ids: [person_teammate.id] }
+            params: {
+              assignment_ids: [assignment.id],
+              team_ids: [team.id],
+              teammate_ids: [person_teammate.id],
+              ability_ids: [ability.id]
+            }
 
       expect(response).to redirect_to(manage_links_organization_clarity_document_path(organization, document))
       expect(document.reload.linked_assignments).to include(assignment)
       expect(document.linked_teams).to include(team)
       expect(document.linked_teammates).to include(person_teammate)
+      expect(document.linked_abilities).to include(ability)
     end
   end
 

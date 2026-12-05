@@ -518,6 +518,9 @@ Rails.application.routes.draw do
         get :manage_goals
         get :associate_existing_goals
         post :associate_existing_goals
+        get :choose_clarity_document
+        get :link_clarity_documents
+        patch :link_clarity_documents
       end
       resource :assignment_milestones, only: [:show, :update], module: :abilities
       resource :maintainers, only: [:show, :update], module: :abilities

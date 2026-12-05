@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Shared Assignment/Team surfaces: chooser + link existing Clarity docs.
+# Shared Assignment/Team/Teammate/Ability surfaces: chooser + link existing Clarity docs.
 module ClarityLibraryObjectLinking
   extend ActiveSupport::Concern
 

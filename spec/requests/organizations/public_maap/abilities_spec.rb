@@ -84,6 +84,37 @@ RSpec.describe 'Organizations::PublicMaap::Abilities', type: :request do
       expect(response.body).to match(%r{<em>italic</em>})
     end
 
+    it 'shows public-ACL linked Clarity docs after milestones and hides restricted docs' do
+      owner = create(:teammate, :unassigned_employee, organization: company)
+      public_doc = create(:document, :with_text_block, :public_everywhere, organization: company, owner: owner, title: "Public Ability Guide")
+      public_doc.document_links.create!(linkable: ability_company)
+      org_doc = create(:document, :with_text_block, organization: company, owner: owner, title: "Org Ability Guide")
+      org_doc.document_links.create!(linkable: ability_company)
+
+      get organization_public_maap_ability_path(company, ability_company)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Public Clarity docs")
+      expect(response.body).to include("Public Ability Guide")
+      expect(response.body).not_to include("Org Ability Guide")
+      expect(response.body).not_to include("restricted Clarity document")
+      expect(response.body.index("Milestone Descriptions")).to be < response.body.index("Public Ability Guide")
+      expect(response.body.index("Public Ability Guide")).to be < response.body.index("Public Observations")
+    end
+
+    it 'hides the Clarity docs block when no public-ACL docs are linked' do
+      owner = create(:teammate, :unassigned_employee, organization: company)
+      org_doc = create(:document, :with_text_block, organization: company, owner: owner, title: "Internal Ability Guide")
+      org_doc.document_links.create!(linkable: ability_company)
+
+      get organization_public_maap_ability_path(company, ability_company)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include("Public Clarity docs")
+      expect(response.body).not_to include("Internal Ability Guide")
+      expect(response.body).not_to include("restricted Clarity document")
+    end
+
     it 'displays public and published observations' do
       private_obs = create(:observation, observer: observer, company: company, privacy_level: :observer_only, published_at: Time.current)
       create(:observation_rating, observation: private_obs, rateable: ability_company, rating: :agree)
