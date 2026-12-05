@@ -1,0 +1,75 @@
+- created_name, created_at = clarity_album_audit_created_meta(@album)
+- updated_name, updated_at = clarity_album_audit_last_updated_meta(@album)
+- manage_docs_tooltip = "Only people who can publish a document can file documents in this #{clarity_album_label.downcase}."
+- archive_permission_tooltip = "You need Clarity Library Admin permission to archive this #{clarity_album_label.downcase}."
+- archive_blocked_tooltip = "Archive stays blocked while this #{clarity_album_label.downcase} still has documents or child #{clarity_album_label_plural.downcase}."
+- edit_tooltip = "You need to be a teammate in this organization to edit this #{clarity_album_label.downcase}."
+- add_child_tooltip = "You need to be a teammate in this organization to add a child #{clarity_album_label.downcase}."
+
+.card{ role: "region", "aria-labelledby": "clarity-album-actions" }
+  .card-header
+    %h6.mb-0{ id: "clarity-album-actions" }
+      %i.bi.bi-lightning-charge.me-2
+      Actions
+  .card-body
+    .d-flex.flex-column.gap-2
+      - if @can_edit
+        = link_to edit_organization_clarity_album_path(@organization, @album), class: "btn btn-outline-primary btn-sm w-100" do
+          %i.bi.bi-pencil.me-2
+          Edit #{clarity_album_label.downcase}
+      - else
+        .d-flex.align-items-center.gap-2
+          .flex-grow-1
+            %button.btn.btn-outline-secondary.btn-sm.w-100{type: "button", disabled: true}
+              %i.bi.bi-pencil.me-2
+              Edit #{clarity_album_label.downcase}
+          %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": edit_tooltip}
+
+      - if @can_manage_album_documents
+        = link_to manage_documents_organization_clarity_album_path(@organization, @album), class: "btn btn-outline-primary btn-sm w-100" do
+          %i.bi.bi-journal-plus.me-2
+          Manage Docs
+      - else
+        .d-flex.align-items-center.gap-2
+          .flex-grow-1
+            %button.btn.btn-outline-secondary.btn-sm.w-100{type: "button", disabled: true}
+              %i.bi.bi-journal-plus.me-2
+              Manage Docs
+          %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": manage_docs_tooltip}
+
+      - if @can_create_child
+        = link_to new_organization_clarity_album_path(@organization, parent_album_id: @album.id), class: "btn btn-outline-primary btn-sm w-100" do
+          %i.bi.bi-plus-lg.me-2
+          Add child #{clarity_album_label.downcase}
+      - else
+        .d-flex.align-items-center.gap-2
+          .flex-grow-1
+            %button.btn.btn-outline-secondary.btn-sm.w-100{type: "button", disabled: true}
+              %i.bi.bi-plus-lg.me-2
+              Add child #{clarity_album_label.downcase}
+          %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": add_child_tooltip}
+
+      - if @can_archive && !@album.archive_blocked?
+        = button_to archive_organization_clarity_album_path(@organization, @album),
+                    method: :patch,
+                    class: "btn btn-outline-warning btn-sm w-100",
+                    form: { data: { turbo_confirm: "Archive this #{clarity_album_label.downcase}?" } } do
+          %i.bi.bi-archive.me-2
+          Archive #{clarity_album_label.downcase}
+      - else
+        .d-flex.align-items-center.gap-2
+          .flex-grow-1
+            %button.btn.btn-outline-warning.btn-sm.w-100{type: "button", disabled: true}
+              %i.bi.bi-archive.me-2
+              Archive #{clarity_album_label.downcase}
+          %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle": "tooltip", "data-bs-title": (@can_archive ? archive_blocked_tooltip : archive_permission_tooltip)}
+
+    %hr.mt-auto.pt-3.mb-2
+    %small.text-muted.d-block
+      Created by #{created_name} on #{format_time_in_user_timezone(created_at)}
+      %br
+      Last updated by #{updated_name} on #{format_time_in_user_timezone(updated_at)}
+      %br
+      = link_to organization_paper_trail_path(@organization, item_type: "ClarityAlbum", item_id: @album.id), class: "text-decoration-none" do
+        %i.bi.bi-clock-history.me-1
+        View full change history

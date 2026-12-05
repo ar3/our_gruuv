@@ -100,6 +100,20 @@
           %i.bi.bi-link-45deg.me-2
           Manage links
 
+      - if @can_publish
+        = link_to manage_albums_organization_clarity_document_path(@organization, @document), class: "btn btn-outline-primary btn-sm w-100" do
+          %i.bi.bi-collection.me-2
+          Manage #{clarity_album_label_plural.downcase}
+
+      %h6.text-muted.small.mb-1.mt-2= clarity_album_label_plural
+      - if @document_albums.present?
+        %ul.list-unstyled.mb-0
+          - @document_albums.each do |album|
+            %li.mb-2
+              = link_to album.display_name, organization_clarity_album_path(@organization, album), class: "text-decoration-none small"
+      - else
+        %p.small.text-muted.mb-0 Unfiled
+
       %h6.text-muted.small.mb-1.mt-2 Linked Assignments
       - if @linked_assignments.any?
         %ul.list-unstyled.mb-0

@@ -1,0 +1,67 @@
+- content_for :title, "Manage #{clarity_album_label_plural.downcase} · #{@document.title}"
+- page_help_id = "clarityLibraryManageAlbumsPageHelp"
+
+- content_for :header do
+  .d-flex.flex-wrap.align-items-center.gap-2
+    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+      Manage #{clarity_album_label_plural.downcase}
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "Choose which #{clarity_album_label_plural.downcase} hold this document. Click for details."
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Manage #{clarity_album_label_plural.downcase}", url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-0
+      Put this document in zero, one, or many #{clarity_album_label_plural.downcase}. #{clarity_album_label_plural} do not change who can view it.
+    %h3.fw-semibold.mb-2.mt-3 Context
+    = render "shared/maap/definition"
+    %h3.fw-semibold.mb-2.mt-3 Specifics of this page
+    %ul.mb-0
+      %li Only people who can publish this document can change #{clarity_album_label.downcase} membership.
+      %li Unfiled is allowed. The document stays on the full library list.
+
+%p.text-muted.mb-4
+  Document:
+  = link_to @document.title, organization_clarity_document_path(@organization, @document), class: "text-decoration-none"
+
+- if @latest_album_membership
+  %p.small.mb-4
+    = link_to organization_paper_trail_path(@organization, item_type: "ClarityAlbumDocument", item_id: @latest_album_membership.id), class: "text-decoration-none" do
+      %i.bi.bi-clock-history.me-1
+      View #{clarity_album_label.downcase} history
+
+= form_with url: manage_albums_organization_clarity_document_path(@organization, @document), method: :patch, local: true do |form|
+  .card.mb-4
+    .card-body{data: {controller: "selection-toolbar options-filter"}}
+      = render "shared/selection_pages/toolbar",
+        form: form,
+        save_label: "Save #{clarity_album_label_plural.downcase}",
+        can_manage: true,
+        search_placeholder: "Search by name...",
+        search_aria_label: "Filter #{clarity_album_label_plural.downcase}"
+
+      %div{data: {options_filter_target: "list"}}
+        .selection-page-columns
+          - @candidate_albums.each do |album|
+            - checked = @selected_album_ids.include?(album.id)
+            - pill_label = "#{clarity_album_label}: #{album.display_name}"
+            %label.card.filterable-option.text-decoration-none{for: "album_#{album.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "album_ids[]",
+                      album.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "album_#{album.id}",
+                      data: {selection_toolbar_label: pill_label}
+                  %div
+                    %strong= album.display_name
+
+  .d-flex.gap-2
+    = render "shared/selection_pages/save_button", form: form, label: "Save #{clarity_album_label_plural.downcase}", can_manage: true
+    = link_to "Back to document", organization_clarity_document_path(@organization, @document), class: "btn btn-outline-secondary"

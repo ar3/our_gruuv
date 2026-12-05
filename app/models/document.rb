@@ -99,6 +99,8 @@ class Document < ApplicationRecord
   has_many :document_drafts, dependent: :destroy, inverse_of: :document
   has_many :document_draft_adopt_outcomes, dependent: :destroy, inverse_of: :document
   has_many :document_links, dependent: :restrict_with_exception, inverse_of: :document
+  has_many :clarity_album_documents, dependent: :destroy, inverse_of: :document
+  has_many :clarity_albums, through: :clarity_album_documents
   has_many :document_reactions, dependent: :destroy, inverse_of: :document
   has_many :linked_assignments,
            through: :document_links,

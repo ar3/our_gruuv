@@ -72,6 +72,7 @@ class Organizations::CompanyPreferencesController < Organizations::OrganizationN
     {
       'prompt' => @company.company_label_preferences.find_by(label_key: 'prompt')&.label_value || '',
       'kudos_point' => @company.company_label_preferences.find_by(label_key: 'kudos_point')&.label_value || '',
+      'clarity_album' => @company.company_label_preferences.find_by(label_key: 'clarity_album')&.label_value || '',
       'get_shit_done' => @company.company_label_preferences.find_by(label_key: 'get_shit_done')&.label_value || '',
       Organization::ACKNOWLEDGEMENT_EXPLANATION_LABEL_KEY => acknowledgement_explanation_for_form,
       EngagementHealth::Thresholds::REQUIRED_CLARITY_HEALTHY_WITHIN_DAYS_KEY =>

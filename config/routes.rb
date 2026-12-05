@@ -918,6 +918,13 @@ Rails.application.routes.draw do
     get "clarity-library/embed-targets",
         to: "organizations/clarity_embed_targets#index",
         as: :clarity_embed_targets
+    resources :clarity_albums, path: "clarity-library/albums", module: :organizations, except: [:destroy] do
+      member do
+        patch :archive
+        get :manage_documents
+        patch :manage_documents
+      end
+    end
     resources :clarity_documents, path: "clarity-library", module: :organizations, except: [:destroy] do
       collection do
         get :customize_view
@@ -927,7 +934,10 @@ Rails.application.routes.draw do
         delete :unlink_assignment
         get :manage_links
         patch :manage_links
+        get :manage_albums
+        patch :manage_albums
         get :blocks
+        get :quick_view
         patch :archive
         patch :unarchive
         patch :reverify

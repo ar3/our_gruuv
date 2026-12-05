@@ -124,6 +124,7 @@ module ClarityDocumentsHelper
   def clarity_library_index_path_with(organization, overrides = {})
     query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
     query = query.except("controller", "action", "id", "organization_id")
+    query = query.compact_blank
     organization_clarity_documents_path(organization, query)
   end
 
@@ -132,11 +133,61 @@ module ClarityDocumentsHelper
   end
 
   def clarity_library_view_style_label(style)
-    style.to_s == "drafts" ? "Drafts" : "List"
+    case style.to_s
+    when "quick_view" then "#{clarity_album_label} and Quick View"
+    when "drafts" then "Drafts"
+    when "albums" then clarity_album_label_plural
+    else "List"
+    end
   end
 
   def clarity_library_spotlight_label(spotlight)
-    spotlight.to_s == "drafts" ? "Drafts" : "None"
+    case spotlight.to_s
+    when "drafts" then "Drafts"
+    when "unfiled" then "Unfiled"
+    when "albums" then clarity_album_label_plural
+    else "None"
+    end
+  end
+
+  def clarity_document_index_freshness_status(document)
+    reactions =
+      if document.association(:document_reactions).loaded?
+        document.document_reactions.sort_by { |reaction| [ -reaction.created_at.to_f, -reaction.id ] }.first(3)
+      end
+    ClarityLibrary::FreshnessStatus.call(document, reactions: reactions).status
+  end
+
+  def clarity_document_health_icon(document)
+    status = clarity_document_index_freshness_status(document)
+    css_class = {
+      "healthy" => "text-success",
+      "warning" => "text-warning",
+      "needs_attention" => "text-danger"
+    }.fetch(status, "text-secondary")
+    label = document_freshness_label(status)
+
+    tag.i(
+      class: "bi bi-circle-fill #{css_class}",
+      title: label,
+      "aria-label": label,
+      data: { bs_toggle: "tooltip", bs_title: label }
+    )
+  end
+
+  def clarity_quick_view_album_open?(node, selected_document, documents_by_album)
+    return false if selected_document.blank?
+
+    Array(documents_by_album[node[:album].id]).any? { |document| document.id == selected_document.id } ||
+      node[:children].any? { |child| clarity_quick_view_album_open?(child, selected_document, documents_by_album) }
+  end
+
+  def clarity_quick_view_index_path(organization, document, album: nil)
+    if album
+      organization_clarity_album_path(organization, album, doc: document.id)
+    else
+      clarity_library_index_path_with(organization, view: "quick_view", doc: document.id)
+    end
   end
 
   def clarity_document_dirty_draft_count(document)

@@ -1,0 +1,6 @@
+- count = local_assigns.fetch(:count).to_i
+- if count.positive?
+  %p.small.text-muted.mb-0
+    = pluralize(count, "restricted Clarity document")
+    %span.mx-1 ·
+    titles stay hidden until you can view them

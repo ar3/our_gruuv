@@ -1,0 +1,26 @@
+- nodes = local_assigns.fetch(:nodes)
+- counts = local_assigns.fetch(:counts, {})
+- depth = local_assigns.fetch(:depth, 0)
+- show_docs = local_assigns.fetch(:show_docs, false)
+- documents_by_album = local_assigns.fetch(:documents_by_album, {})
+
+- nodes.each do |node|
+  - album = node[:album]
+  - album_counts = counts[album.id] || {}
+  .mb-2{style: "margin-left: #{depth * 1.25}rem;"}
+    .d-flex.flex-wrap.align-items-center.gap-2
+      = link_to album.name, organization_clarity_album_path(@organization, album), class: "fw-semibold text-decoration-none"
+      %span.small.text-muted= pluralize(album_counts[:viewable_count].to_i, "document")
+      - if album_counts[:restricted_count].to_i.positive?
+        %span.small.text-muted= pluralize(album_counts[:restricted_count], "restricted Clarity document")
+    - if show_docs
+      - Array(documents_by_album[album.id]).each do |document|
+        .small.ms-3
+          = link_to document.title, organization_clarity_document_path(@organization, document), class: "text-decoration-none"
+    - if node[:children].any?
+      = render "organizations/clarity_albums/tree",
+               nodes: node[:children],
+               counts: counts,
+               depth: depth + 1,
+               show_docs: show_docs,
+               documents_by_album: documents_by_album

@@ -176,6 +176,7 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
     ).call
     @kind_distribution = analytics[:kind_distribution]
     @status_over_time = analytics[:status_over_time]
+    @album_distribution = analytics[:album_distribution]
     @status_over_time_chart_data = clarity_library_status_over_time_chart_data(@status_over_time)
     @kind_distribution_chart_data = clarity_library_kind_distribution_chart_data(@kind_distribution)
   end

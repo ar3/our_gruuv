@@ -37,6 +37,20 @@
               = radio_button_tag "drafts", "publishable", @draft_filter == "publishable", class: "form-check-input", id: "drafts_publishable"
               = label_tag "drafts_publishable", "Has drafts I can publish", class: "form-check-label"
 
+          %hr.my-3
+          %label.form-label.fw-bold= clarity_album_label_plural
+          .mb-3
+            .form-check
+              = radio_button_tag "unfiled", "", !@unfiled_filter && @album_filter.blank?, class: "form-check-input", id: "album_all"
+              = label_tag "album_all", "All documents", class: "form-check-label"
+            .form-check
+              = radio_button_tag "unfiled", "1", @unfiled_filter, class: "form-check-input", id: "album_unfiled"
+              = label_tag "album_unfiled", "Unfiled", class: "form-check-label"
+            - @albums_for_filter.each do |album|
+              .form-check
+                = radio_button_tag "album_id", album.id, @album_filter.to_s == album.id.to_s, class: "form-check-input", id: "album_#{album.id}"
+                = label_tag "album_#{album.id}", album.display_name, class: "form-check-label"
+
   .row
     .col-md-4
       .mb-4
@@ -47,11 +61,17 @@
           %label.form-label.fw-bold View style
           .mb-3
             .form-check
-              = radio_button_tag "view", "list", @view_style != "drafts", class: "form-check-input", id: "view_list"
+              = radio_button_tag "view", "quick_view", @view_style == "quick_view", class: "form-check-input", id: "view_quick_view"
+              = label_tag "view_quick_view", "#{clarity_album_label} and Quick View", class: "form-check-label"
+            .form-check
+              = radio_button_tag "view", "list", @view_style == "list", class: "form-check-input", id: "view_list"
               = label_tag "view_list", "List", class: "form-check-label"
             .form-check
               = radio_button_tag "view", "drafts", @view_style == "drafts", class: "form-check-input", id: "view_drafts"
               = label_tag "view_drafts", "Drafts", class: "form-check-label"
+            .form-check
+              = radio_button_tag "view", "albums", @view_style == "albums", class: "form-check-input", id: "view_albums"
+              = label_tag "view_albums", clarity_album_label_plural, class: "form-check-label"
 
   .row
     .col-md-4
@@ -63,11 +83,17 @@
           %label.form-label.fw-bold Spotlight
           .mb-3
             .form-check
-              = radio_button_tag "spotlight", "none", @spotlight != "drafts", class: "form-check-input", id: "spotlight_none"
+              = radio_button_tag "spotlight", "none", @spotlight == "none", class: "form-check-input", id: "spotlight_none"
               = label_tag "spotlight_none", "None", class: "form-check-label"
             .form-check
               = radio_button_tag "spotlight", "drafts", @spotlight == "drafts", class: "form-check-input", id: "spotlight_drafts"
               = label_tag "spotlight_drafts", "Drafts", class: "form-check-label"
+            .form-check
+              = radio_button_tag "spotlight", "unfiled", @spotlight == "unfiled", class: "form-check-input", id: "spotlight_unfiled"
+              = label_tag "spotlight_unfiled", "Unfiled", class: "form-check-label"
+            .form-check
+              = radio_button_tag "spotlight", "albums", @spotlight == "albums", class: "form-check-input", id: "spotlight_albums"
+              = label_tag "spotlight_albums", clarity_album_label_plural, class: "form-check-label"
 
   .row
     .col-12

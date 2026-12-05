@@ -20,11 +20,25 @@ module ClarityLibrary
         healthy_count: rows.count { |r| r.result.status == "healthy" },
         warning_count: rows.count { |r| r.result.status == "warning" },
         needs_attention_count: rows.count { |r| r.result.status == "needs_attention" },
-        groups: grouped_rows(rows)
+        groups: grouped_rows(rows),
+        album_counts: album_counts(docs)
       }
     end
 
     private
+
+    def album_counts(docs)
+      visible_ids = docs.map(&:id)
+      ClarityAlbum.active.for_organization(@organization).ordered.map do |album|
+        count = Document.unarchived
+                        .where(id: visible_ids)
+                        .joins(:clarity_album_documents)
+                        .where(clarity_album_documents: { clarity_album_id: album.self_and_descendant_ids })
+                        .distinct
+                        .count
+        { album: album, count: count }
+      end
+    end
 
     def grouped_rows(rows)
       by_kind = rows.group_by { |r| r.document.kind }

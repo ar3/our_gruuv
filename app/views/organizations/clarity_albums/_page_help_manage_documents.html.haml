@@ -1,0 +1,14 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Choose which documents sit directly in this #{clarity_album_label.downcase}.
+
+  %h3.fw-semibold.mb-2 Context
+  = render "shared/maap/definition"
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %ul.mb-0
+    %li Check a document to file it here. Uncheck it to unfile it from this #{clarity_album_label.downcase} only.
+    %li You can change membership only for documents you can publish.
+    %li #{clarity_album_label_plural} do not change who can view a document.
+    %li Unfiled is allowed. The document stays on the full library list.

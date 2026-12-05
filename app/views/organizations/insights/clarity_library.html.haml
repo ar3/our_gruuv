@@ -18,6 +18,20 @@
 .collapse.mb-4{id: page_help_id}
   = render "organizations/insights/clarity_library_page_help"
 
+- if @album_distribution.present?
+  .row.mb-4
+    .col-lg-12
+      .card.border-0.shadow-sm
+        .card-header.bg-white
+          %h5.mb-0
+            %i.bi.bi-collection.me-2
+            Current distribution by #{clarity_album_label.downcase}
+        .card-body
+          - @album_distribution.each do |row|
+            .d-flex.justify-content-between.mb-2
+              %span= row[:name]
+              %span= row[:count]
+
 .row.mb-4
   .col-lg-12
     .card.border-0.shadow-sm

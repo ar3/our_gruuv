@@ -27,4 +27,16 @@ RSpec.describe "Organizations::ClarityLibraryHealth", type: :request do
     expect(response.body).to include("Healthy")
     expect(response.body).to include("Used day to day")
   end
+
+  it "shows album document counts for viewable docs" do
+    album = create(:clarity_album, organization: organization, name: "Health Album")
+    document = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Album Health Doc")
+    album.clarity_album_documents.create!(document: document)
+
+    get organization_clarity_library_health_path(organization)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include("Albums by document count")
+    expect(response.body).to include("Health Album")
+  end
 end

@@ -3,6 +3,14 @@
 require "rails_helper"
 
 RSpec.describe ClarityDocumentsHelper, type: :helper do
+  describe "#clarity_library_view_style_label" do
+    it "labels the default Album and Quick View style" do
+      allow(helper).to receive(:clarity_album_label).and_return("Album")
+      expect(helper.clarity_library_view_style_label("quick_view")).to eq("Album and Quick View")
+      expect(helper.clarity_library_view_style_label("list")).to eq("List")
+    end
+  end
+
   describe "#sanitize_clarity_block_note_html" do
     it "strips editor-only embed chrome and legacy Edit embed text" do
       html = <<~HTML

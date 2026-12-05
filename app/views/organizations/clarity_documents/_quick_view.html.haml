@@ -1,0 +1,9 @@
+-# Locals: document:
+= turbo_frame_tag "clarity_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    %h2.h4.mb-0= document.title
+    = link_to "Open full page",
+              organization_clarity_document_path(@organization, document),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+  = render "organizations/clarity_documents/body", document: document

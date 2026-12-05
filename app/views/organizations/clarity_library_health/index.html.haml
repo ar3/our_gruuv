@@ -49,6 +49,18 @@
         %small.text-muted
           Kind category sets the re-verify clock. Owners re-verify explicitly; viewer reactions can demote health one level when the last 3 are negative.
 
+- if @album_counts.present?
+  .row.justify-content-center.mb-4
+    .col-lg-12
+      .card.border-0.shadow-sm
+        .card-header.bg-white
+          %h5.mb-0= "#{clarity_album_label_plural} by document count"
+        .card-body
+          - @album_counts.each do |row|
+            .d-flex.justify-content-between.mb-2
+              = link_to row[:album].display_name, organization_clarity_album_path(@organization, row[:album]), class: "text-decoration-none"
+              %span= row[:count]
+
 - if @groups.blank?
   .alert.alert-light.border
     No active Clarity Library documents yet.

@@ -17,5 +17,6 @@ class Organizations::ClarityLibraryHealthController < Organizations::Organizatio
       :needs_attention_count
     )
     @groups = overview[:groups]
+    @album_counts = overview[:album_counts]
   end
 end

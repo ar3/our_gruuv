@@ -1,0 +1,32 @@
+- content_for :title, "New #{clarity_album_label}"
+- page_help_id = "clarityLibraryAlbumNewPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: clarity_album_label_plural, url: organization_clarity_albums_path(@organization) }, { label: "New #{clarity_album_label}", url: nil }])
+
+- content_for :header do
+  %h1.mb-0.d-flex.align-items-center.gap-2
+    New #{clarity_album_label}
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Create a Clarity Library #{clarity_album_label.downcase}. Click for details."
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-3 Create a named browse place for Clarity Library documents.
+    %h3.fw-semibold.mb-2 Context
+    = render "shared/maap/definition"
+    %h3.fw-semibold.mb-2 Specifics of this page
+    %ul.mb-0
+      %li Choose an optional parent to nest this #{clarity_album_label.downcase}.
+      %li After two levels, nesting is still allowed and this form warns that deeper trees may get confusing.
+
+.row.justify-content-center
+  .col-lg-8
+    .card
+      .card-body
+        = render "form",
+                 form_url: organization_clarity_albums_path(@organization),
+                 submit_label: "Create #{clarity_album_label}",
+                 cancel_url: organization_clarity_albums_path(@organization)

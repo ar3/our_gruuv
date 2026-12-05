@@ -103,6 +103,11 @@ class DocumentPolicy < ApplicationPolicy
     edit?
   end
 
+  # Album membership is a publish-gated filing choice.
+  def manage_albums?
+    publish?
+  end
+
   # Legacy name used by older views/specs — same as manage_links?.
   def manage_assignment_links?
     manage_links?

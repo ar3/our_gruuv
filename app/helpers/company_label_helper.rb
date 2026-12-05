@@ -11,6 +11,14 @@ module CompanyLabelHelper
     label.pluralize
   end
 
+  def clarity_album_label
+    company_label_for("clarity_album", "Album")
+  end
+
+  def clarity_album_label_plural
+    company_label_plural("clarity_album", "Album")
+  end
+
   def acknowledgement_explanation_markdown(organization = nil)
     org = organization || current_organization
     company = org&.root_company || org

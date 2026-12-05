@@ -1,0 +1,15 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Open one #{clarity_album_label.downcase} and read the documents in it and in its child #{clarity_album_label_plural.downcase}.
+
+  %h3.fw-semibold.mb-2 Context
+  = render "shared/maap/definition"
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %ul.mb-0
+    %li General lists the name, parent, path, and document counts as label/value rows.
+    %li Actions holds Edit, Manage Docs, Add child, and Archive. Disabled actions show a warning icon that explains why. Created by, last updated, and change history sit at the bottom of Actions.
+    %li Album and Quick View is scoped to this #{clarity_album_label.downcase}: documents filed here, then child #{clarity_album_label_plural.downcase}. It sits below General and Actions, not in the header.
+    %li Click a document title to read it on this page. Open full page for document actions, drafts, and reactions.
+    %li Restricted documents stay hidden. Their count still appears when any exist.

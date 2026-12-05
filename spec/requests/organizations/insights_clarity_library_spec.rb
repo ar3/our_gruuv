@@ -25,4 +25,16 @@ RSpec.describe "Organizations::Insights Clarity Library", type: :request do
     expect(response.body).to include("Status mix over time")
     expect(response.body).to include("Switch object")
   end
+
+  it "shows album distribution counts" do
+    album = create(:clarity_album, organization: organization, name: "Insight Album")
+    document = create(:document, :with_text_block, organization: organization, owner: person_teammate)
+    album.clarity_album_documents.create!(document: document)
+
+    get organization_insights_clarity_library_path(organization)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include("Current distribution by album")
+    expect(response.body).to include("Insight Album")
+  end
 end

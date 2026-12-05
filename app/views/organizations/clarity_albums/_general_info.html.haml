@@ -1,0 +1,30 @@
+.card{ role: "region", "aria-labelledby": "clarity-album-general" }
+  .card-header
+    %h5.mb-0{ id: "clarity-album-general" }
+      %i.bi.bi-info-circle.me-2
+      General
+  .card-body
+    %dl.row.mb-0
+      %dt.col-sm-4 Name
+      %dd.col-sm-8= @album.name
+
+      %dt.col-sm-4 Parent #{clarity_album_label.downcase}
+      %dd.col-sm-8
+        - if @album.parent_album
+          = link_to @album.parent_album.name, organization_clarity_album_path(@organization, @album.parent_album), class: "text-decoration-none"
+        - else
+          %em.text-muted Root #{clarity_album_label.downcase}
+
+      %dt.col-sm-4 Path
+      %dd.col-sm-8= @album.display_name
+
+      %dt.col-sm-4 Documents filed here
+      %dd.col-sm-8= pluralize(@direct_documents.size, "document")
+
+      %dt.col-sm-4 Documents in this #{clarity_album_label.downcase} and children
+      %dd.col-sm-8
+        = pluralize(@documents.size, "document")
+        = render "organizations/clarity_albums/restricted_count", count: @restricted_document_count
+
+      %dt.col-sm-4.mb-0 Child #{clarity_album_label_plural.downcase}
+      %dd.col-sm-8.mb-0= pluralize(@album_tree.size, clarity_album_label.downcase)

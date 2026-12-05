@@ -1,0 +1,69 @@
+- content_for :title, "Manage Docs · #{@album.name}"
+- page_help_id = "clarityLibraryAlbumManageDocumentsPageHelp"
+
+- content_for :header do
+  .d-flex.flex-wrap.align-items-center.gap-2
+    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+      Manage Docs
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "File documents in this #{clarity_album_label.downcase}. Click for details."
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: organization_clarity_albums_path(@organization) }, { label: @album.name, url: organization_clarity_album_path(@organization, @album) }, { label: "Manage Docs", url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/clarity_albums/page_help_manage_documents"
+
+%p.text-muted.mb-4
+  #{clarity_album_label}:
+  = link_to @album.name, organization_clarity_album_path(@organization, @album), class: "text-decoration-none"
+
+= form_with url: manage_documents_organization_clarity_album_path(@organization, @album), method: :patch, local: true do |form|
+  .card.mb-4
+    .card-body{data: {controller: "selection-toolbar options-filter"}}
+      = render "shared/selection_pages/toolbar",
+        form: form,
+        save_label: "Save documents",
+        can_manage: @can_manage_album_documents,
+        search_placeholder: "Search by title...",
+        search_aria_label: "Filter documents",
+        disabled_tooltip: "Only people who can publish a document can file documents in this #{clarity_album_label.downcase}."
+
+      %div{data: {options_filter_target: "list"}}
+        .selection-page-columns
+          - @candidate_documents.each do |document|
+            - checked = @selected_document_ids.include?(document.id)
+            - can_file = @publishable_document_ids.include?(document.id)
+            %label.card.filterable-option.text-decoration-none{for: "document_#{document.id}", style: "cursor: pointer;"}
+              .card-body.py-2
+                .d-flex.align-items-start.gap-2
+                  .form-check.mt-1
+                    = check_box_tag "document_ids[]",
+                      document.id,
+                      checked,
+                      class: "form-check-input",
+                      id: "document_#{document.id}",
+                      disabled: !can_file,
+                      data: {selection_toolbar_label: document.title}
+                  %div
+                    %strong= document.title
+                    %br
+                    %small.text-muted
+                      = document.kind_label
+                      %span.mx-1 ·
+                      Viewable by #{document.viewer_display_name}
+                      - unless can_file
+                        %span.mx-1 ·
+                        Only publishers can file this document
+
+  .d-flex.gap-2
+    - if @can_manage_album_documents
+      = render "shared/selection_pages/save_button", form: form, label: "Save documents", can_manage: true
+    - else
+      = render "shared/selection_pages/save_button",
+        form: form,
+        label: "Save documents",
+        can_manage: false,
+        disabled_tooltip: "Only people who can publish a document can file documents in this #{clarity_album_label.downcase}."
+    = link_to "Back to #{clarity_album_label.downcase}", organization_clarity_album_path(@organization, @album), class: "btn btn-outline-secondary"

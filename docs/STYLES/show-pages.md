@@ -205,6 +205,8 @@ The spotlight section should contain:
 - **Simple headers**: No colored backgrounds, just clean card headers
 - **Consistent spacing**: `mb-4` between sections
 - **Spotlight content**: Analytics, tidbits, and secondary actions in right sidebar
+- **Audit footer**: `Created by` / `Last updated by` / `View full change history` sit in the right column, preferably at the bottom of Actions (or Spotlight if there is no Actions card). Keep General for current facts. Cursor rule: `.cursor/rules/show-page-audit-footer.mdc`.
+- **General label layout**: On a wide General/details column, short facts use a horizontal `%dl.row` label/value. Stack the label above the value only when the content is usually multi-line. Cursor rule: `.cursor/rules/show-page-general-label-layout.mdc`.
 
 ## Mode Switchers
 

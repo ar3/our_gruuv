@@ -1,0 +1,14 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Browse Clarity Library documents by #{clarity_album_label_plural.downcase}. #{clarity_album_label_plural} are nested browse places. A document can sit in more than one.
+
+  %h3.fw-semibold.mb-2 Context
+  = render "shared/maap/definition"
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %ul.mb-0
+    %li Kind still says what job a document does. Object links still say what work it supports.
+    %li #{clarity_album_label_plural} do not change who can view a document.
+    %li Unfiled documents stay on the full library list.
+    %li If an #{clarity_album_label.downcase} holds documents you cannot view, this page shows a restricted count and keeps those titles hidden.

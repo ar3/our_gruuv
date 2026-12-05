@@ -1,0 +1,51 @@
+- content_for :title, @album.name
+- page_help_id = "clarityLibraryAlbumShowPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: organization_clarity_albums_path(@organization) }, { label: @album.name, url: nil }])
+
+- content_for :header do
+  .d-flex.flex-wrap.align-items-center.gap-2
+    %h1.mb-0.d-flex.align-items-center.flex-wrap.gap-2
+      = @album.name
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "Read this Clarity Library #{clarity_album_label.downcase}. Click for details."
+      - if @can_edit
+        = link_to edit_organization_clarity_album_path(@organization, @album),
+                  class: "btn btn-primary",
+                  title: "Edit #{clarity_album_label}",
+                  "aria-label" => "Edit #{clarity_album_label}",
+                  data: { "bs-toggle" => "tooltip" } do
+          %i.bi.bi-pencil
+      - else
+        %span.d-inline-flex.align-items-center
+          .btn.btn-primary.disabled{style: "opacity: 0.6; cursor: not-allowed;", "aria-label" => "Edit #{clarity_album_label}"}
+            %i.bi.bi-pencil
+          %i.bi.bi-exclamation-triangle.text-warning.ms-2{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need to be a teammate in this organization to edit this #{clarity_album_label.downcase}."}
+
+- content_for :header_action do
+  = render "mode_switcher"
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/clarity_albums/page_help_show"
+
+.row.justify-content-center
+  .col-12
+    .row.g-4.mb-4.align-items-start
+      .col-lg-8
+        = render "organizations/clarity_albums/general_info"
+      .col-lg-4
+        = render "organizations/clarity_albums/actions_card"
+
+.mb-4
+  %h2.h5.mb-3 #{clarity_album_label} and Quick View
+  = render "organizations/clarity_documents/quick_view_layout",
+           documents: @documents,
+           album_tree: @album_tree,
+           album_counts: @album_counts || {},
+           selected_document: @quick_view_document,
+           quick_view_album: @album,
+           rail_docs: @direct_documents,
+           rail_docs_heading: "In this #{clarity_album_label.downcase}",
+           empty_message: "No documents you can view in this #{clarity_album_label.downcase}."

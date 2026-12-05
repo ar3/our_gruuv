@@ -171,6 +171,77 @@
   opacity: 0.85;
 }
 
+.clarity-quick-view-layout {
+  min-height: 28rem;
+}
+
+.clarity-quick-view-rail {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.clarity-quick-view-rail-col {
+  border-right: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.clarity-quick-view-pane {
+  min-height: 16rem;
+}
+
+.clarity-quick-view-album__summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.clarity-quick-view-album__summary::-webkit-details-marker {
+  display: none;
+}
+
+.clarity-quick-view-album__summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  margin-right: 0.15rem;
+  color: #6c757d;
+}
+
+details[open] > .clarity-quick-view-album__summary::before {
+  transform: rotate(45deg);
+  margin-top: -0.15rem;
+}
+
+.clarity-quick-view-doc__link {
+  color: inherit;
+}
+
+.clarity-quick-view-empty {
+  min-height: 12rem;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 991.98px) {
+  .clarity-quick-view-rail {
+    max-height: none;
+    margin-bottom: 1rem;
+  }
+
+  .clarity-quick-view-rail-col {
+    border-right: 0;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+  }
+}
+
 // Compact Clarity iframe embeds (?embed=1)
 body.embed-mode {
   background: #fff;

@@ -15,7 +15,8 @@ module ClarityLibrary
                .to_a
       {
         kind_distribution: kind_distribution(docs),
-        status_over_time: status_over_time(docs)
+        status_over_time: status_over_time(docs),
+        album_distribution: album_distribution(docs)
       }
     end
 
@@ -39,6 +40,19 @@ module ClarityLibrary
           needs_attention: counts["needs_attention"],
           total: counts.values.sum
         }
+      end
+    end
+
+    def album_distribution(docs)
+      visible_ids = docs.map(&:id)
+      ClarityAlbum.active.for_organization(@organization).ordered.map do |album|
+        count = Document.unarchived
+                        .where(id: visible_ids)
+                        .joins(:clarity_album_documents)
+                        .where(clarity_album_documents: { clarity_album_id: album.self_and_descendant_ids })
+                        .distinct
+                        .count
+        { name: album.display_name, count: count }
       end
     end
 

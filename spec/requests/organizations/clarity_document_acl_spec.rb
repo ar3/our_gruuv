@@ -48,6 +48,20 @@ RSpec.describe "Clarity Library view ACL", type: :request do
       expect(response.body).not_to include("Secret Escalation Playbook")
     end
 
+    it "keeps restricted Quick View content hidden" do
+      sign_in_as_teammate_for_request(viewer_person, organization)
+      get organization_clarity_documents_path(organization, doc: document.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include("Secret Escalation Playbook")
+      expect(response.body).not_to include("Hidden body text.")
+
+      get quick_view_organization_clarity_document_path(organization, document),
+          headers: { "Turbo-Frame" => "clarity_quick_view" }
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include("Secret Escalation Playbook")
+      expect(response.body).not_to include("Hidden body text.")
+    end
+
     it "renders a 403 page without title, owner, or body for a teammate without access" do
       sign_in_as_teammate_for_request(viewer_person, organization)
       get organization_clarity_document_path(organization, document)

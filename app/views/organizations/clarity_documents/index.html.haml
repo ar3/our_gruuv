@@ -58,6 +58,35 @@
             = link_to "Show docs with drafts I can publish",
                       clarity_library_index_path_with(@organization, drafts: "publishable", view: "drafts", spotlight: "drafts"),
                       class: "btn btn-outline-primary btn-sm"
+      - elsif @spotlight == "unfiled" && @spotlight_stats
+        .card-body
+          .row.text-center.g-3
+            .col-md-6
+              .h3.mb-0.text-primary= @spotlight_stats[:unfiled_docs]
+              %small.text-muted Unfiled documents
+            .col-md-6
+              .h3.mb-0.text-primary= @spotlight_stats[:filed_docs]
+              %small.text-muted Documents in #{clarity_album_label_plural.downcase}
+          .mt-3.text-center
+            = link_to "Show unfiled documents",
+                      clarity_library_index_path_with(@organization, unfiled: "1", spotlight: "unfiled"),
+                      class: "btn btn-outline-primary btn-sm"
+      - elsif @spotlight == "albums" && @spotlight_stats
+        .card-body
+          .row.text-center.g-3
+            .col-md-4
+              .h3.mb-0.text-primary= @spotlight_stats[:album_count]
+              %small.text-muted= clarity_album_label_plural
+            .col-md-4
+              .h3.mb-0.text-primary= @spotlight_stats[:docs_in_albums]
+              %small.text-muted Documents in #{clarity_album_label_plural.downcase}
+            .col-md-4
+              .h3.mb-0.text-primary= @spotlight_stats[:unfiled_docs]
+              %small.text-muted Unfiled documents
+          .mt-3.text-center
+            = link_to "Browse #{clarity_album_label_plural.downcase}",
+                      organization_clarity_albums_path(@organization),
+                      class: "btn btn-outline-primary btn-sm"
       .card-footer.bg-light
         .row.align-items-start
           .col-md-6
@@ -75,19 +104,63 @@
                      icon: "eye",
                      current_label: clarity_library_view_style_label(@view_style),
                      current_value: @view_style,
-                     options: [["List", "list"], ["Drafts", "drafts"]],
-                     path_for: ->(value) { clarity_library_index_path_with(@organization, view: value) }
+                     options: [["#{clarity_album_label} and Quick View", "quick_view"], ["List", "list"], ["Drafts", "drafts"], [clarity_album_label_plural, "albums"]],
+                     path_for: ->(value) { clarity_library_index_path_with(@organization, view: value, doc: nil) }
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "Spotlight",
                      icon: "lightning",
                      current_label: clarity_library_spotlight_label(@spotlight),
                      current_value: @spotlight,
-                     options: [["None", "none"], ["Drafts", "drafts"]],
+                     options: [["None", "none"], ["Drafts", "drafts"], ["Unfiled", "unfiled"], [clarity_album_label_plural, "albums"]],
                      path_for: ->(value) { clarity_library_index_path_with(@organization, spotlight: value) }
+
+- unless @view_style == "quick_view"
+  .row.justify-content-center.mb-4
+    .col-lg-12
+      .card.border-0.shadow-sm
+        .card-body
+          .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+            %h2.h5.mb-0= clarity_album_label_plural
+            = link_to "All #{clarity_album_label_plural.downcase}", organization_clarity_albums_path(@organization), class: "btn btn-outline-secondary btn-sm"
+          - if @album_tree.any?
+            = render "organizations/clarity_albums/tree", nodes: @album_tree
+          - else
+            %p.small.text-muted.mb-0 No #{clarity_album_label_plural.downcase} yet.
 
 .row.justify-content-center
   .col-lg-12
-    - if @documents.any?
+    - if @view_style == "quick_view"
+      - empty_message = @draft_filter == "publishable" ? "No documents with drafts you can publish." : "No documents yet."
+      = render "organizations/clarity_documents/quick_view_layout",
+               documents: @documents,
+               album_tree: @album_tree,
+               album_counts: @album_counts || {},
+               selected_document: @quick_view_document,
+               show_unfiled: true,
+               empty_message: empty_message
+      - if @documents.blank? && @can_create && @draft_filter != "publishable"
+        %p.mt-3.mb-0
+          = link_to "Create the first document", new_organization_clarity_document_path(@organization), class: "btn btn-primary btn-sm"
+    - elsif @view_style == "albums"
+      .card.border-0.shadow-sm
+        .card-body
+          - documents_by_album = Hash.new { |h, k| h[k] = [] }
+          - @documents.each do |document|
+            - document.clarity_albums.each { |album| documents_by_album[album.id] << document }
+          - if @album_tree.any?
+            = render "organizations/clarity_albums/tree",
+                     nodes: @album_tree,
+                     show_docs: true,
+                     documents_by_album: documents_by_album
+          - else
+            %p.small.text-muted.mb-0 No #{clarity_album_label_plural.downcase} yet.
+          - unfiled_docs = @documents.select { |document| document.clarity_albums.empty? }
+          - if unfiled_docs.any?
+            %h3.h6.mt-4 Unfiled
+            - unfiled_docs.each do |document|
+              .small
+                = link_to document.title, organization_clarity_document_path(@organization, document), class: "text-decoration-none"
+    - elsif @documents.any?
       .list-group
         - @documents.each do |document|
           - show_path = @view_style == "drafts" ? organization_clarity_document_path(@organization, document, anchor: "clarity-document-drafts") : organization_clarity_document_path(@organization, document)

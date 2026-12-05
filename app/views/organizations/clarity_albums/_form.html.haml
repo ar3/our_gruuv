@@ -1,0 +1,30 @@
+- parent_depth = @album.parent_album&.ancestry_depth
+- warn_depth = parent_depth.present? && parent_depth >= 1
+
+= form_with model: @album, url: form_url, local: true do |form|
+  - if @album.errors.any?
+    .alert.alert-danger
+      %ul.mb-0
+        - @album.errors.full_messages.each do |message|
+          %li= message
+
+  .mb-3
+    = form.label :name, class: "form-label"
+    = form.text_field :name, class: "form-control", required: true
+
+  .mb-3
+    = form.label :parent_album_id, "Parent #{clarity_album_label} (optional)", class: "form-label"
+    = form.select :parent_album_id,
+                  options_from_collection_for_select(@available_parents, :id, :display_name, @album.parent_album_id),
+                  { include_blank: "None (root #{clarity_album_label.downcase})" },
+                  { class: "form-select", id: "clarity_album_parent_album_id" }
+    %small.form-text.text-muted
+      Leave blank for a root #{clarity_album_label.downcase}. Nesting can continue past two levels.
+
+  - if warn_depth || (@album.persisted? && @album.ancestry_depth >= 2)
+    .alert.alert-warning
+      This #{clarity_album_label.downcase} is nested more than two levels deep. Deeper trees may get confusing.
+
+  .d-flex.gap-2
+    = form.submit submit_label, class: "btn btn-primary"
+    = link_to "Cancel", cancel_url, class: "btn btn-outline-secondary"

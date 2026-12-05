@@ -1,0 +1,35 @@
+- content_for :title, "Edit #{clarity_album_label}"
+- page_help_id = "clarityLibraryAlbumEditPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: @album.name, url: organization_clarity_album_path(@organization, @album) }, { label: "Edit", url: nil }])
+
+- content_for :header do
+  %h1.mb-0.d-flex.align-items-center.gap-2
+    Edit #{clarity_album_label}
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Rename or re-parent this Clarity Library #{clarity_album_label.downcase}. Click for details."
+
+- content_for :header_action do
+  = render "mode_switcher"
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-3 Rename this #{clarity_album_label.downcase} or move it under a different parent.
+    %h3.fw-semibold.mb-2 Context
+    = render "shared/maap/definition"
+    %h3.fw-semibold.mb-2 Specifics of this page
+    %ul.mb-0
+      %li Parent can change later, same pattern as Department.
+      %li After two levels, this form warns that deeper trees may get confusing.
+
+.row.justify-content-center
+  .col-lg-8
+    .card
+      .card-body
+        = render "form",
+                 form_url: organization_clarity_album_path(@organization, @album),
+                 submit_label: "Save #{clarity_album_label}",
+                 cancel_url: organization_clarity_album_path(@organization, @album)

@@ -25,28 +25,80 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
   describe "GET index" do
     before { sign_in_as_teammate_for_request(person, organization) }
 
-    it "renders the OG Clarity Library list" do
-      create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Shared Process")
+    it "renders the default Album and Quick View" do
+      album = create(:clarity_album, organization: organization, name: "Playbooks")
+      document = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Shared Process", body: "How we do the work.")
+      album.clarity_album_documents.create!(document: document)
 
       get organization_clarity_documents_path(organization)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Clarity Library")
-      expect(response.body).to include("List")
+      expect(response.body).to include("Album and Quick View")
       expect(response.body).to include("Switch object")
       expect(response.body).to include("Switch page type")
       expect(response.body).to include("clarityLibraryIndexPageHelp")
       expect(response.body).to include("Goal of this page")
+      expect(response.body).to include("Playbooks")
       expect(response.body).to include("Shared Process")
-      expect(response.body).to include("Owned by")
-      expect(response.body).to include("Viewable by Everyone at #{organization.display_name}")
+      expect(response.body).to include("Select a document to read it here.")
+      expect(response.body).not_to include("How we do the work.")
       expect(response.body).to include("Add new Document")
       expect(response.body).to include("Spotlight")
       expect(response.body).to include("Customize View")
+      expect(response.body).to include("Albums")
+      expect(response.body).to include(organization_clarity_albums_path(organization))
+      expect(response.body).to include(organization_clarity_album_path(organization, album))
+      expect(response.body).to include(quick_view_organization_clarity_document_path(organization, document))
+      expect(response.body).to include("clarity_quick_view")
+      expect(response.body).to include("clarity-quick-view-rail-col")
+      expect(response.body).to include("<details")
+      expect(response.body).to include("Healthy")
+      expect(response.body).to include("bi-link-45deg")
       expect(response.body).to include(customize_view_organization_clarity_documents_path(organization))
       expect(response.body).not_to include('aria-label="Drafts filter"')
       # Spotlight card (with footer) comes before the document list.
       expect(response.body.index("card-footer")).to be < response.body.index("Shared Process")
+    end
+
+    it "keeps the list view available" do
+      create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Shared Process")
+
+      get organization_clarity_documents_path(organization, view: "list")
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Shared Process")
+      expect(response.body).to include("Owned by")
+      expect(response.body).to include("Viewable by Everyone at #{organization.display_name}")
+    end
+
+    it "renders selected document content on the index and lazy-loads Quick View" do
+      document = create(:document, :with_text_block,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Quick Read Doc",
+                        body: "Lazy loaded body text.")
+
+      get organization_clarity_documents_path(organization, doc: document.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Quick Read Doc")
+      expect(response.body).to include("Lazy loaded body text.")
+      expect(response.body).to include("Open full page")
+      expect(response.body).to include(organization_clarity_document_path(organization, document))
+      expect(response.body).not_to include("Edit document")
+      expect(response.body).not_to include("React to the document:")
+
+      get quick_view_organization_clarity_document_path(organization, document),
+          headers: { "Turbo-Frame" => "clarity_quick_view" }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Quick Read Doc")
+      expect(response.body).to include("Lazy loaded body text.")
+      expect(response.body).to include("Open full page")
+
+      get quick_view_organization_clarity_document_path(organization, document)
+      expect(response).to redirect_to(organization_clarity_documents_path(organization, doc: document.id))
     end
 
     it "renders customize view and applies params back to the index" do
@@ -55,7 +107,10 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Customize OG Clarity Library View")
       expect(response.body).to include("Has drafts I can publish")
       expect(response.body).to include("How-to / SOP")
+      expect(response.body).to include("Album and Quick View")
       expect(response.body).to include("Drafts")
+      expect(response.body).to include("Unfiled")
+      expect(response.body).to include("Albums")
 
       patch update_view_organization_clarity_documents_path(organization),
             params: {
@@ -75,7 +130,25 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       )
     end
 
+    it "renders the albums view and filters unfiled documents" do
+      album = create(:clarity_album, organization: organization, name: "Browse Album")
+      filed = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Filed List Doc")
+      create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Unfiled List Doc")
+      album.clarity_album_documents.create!(document: filed)
+
+      get organization_clarity_documents_path(organization, view: "albums")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Browse Album")
+      expect(response.body).to include("Filed List Doc")
+      expect(response.body).to include("Unfiled List Doc")
+
+      get organization_clarity_documents_path(organization, view: "list", unfiled: "1")
+      expect(response.body).to include("Unfiled List Doc")
+      expect(response.body).not_to include("Filed List Doc")
+    end
+
     it "filters the list by selected kinds" do
+
       create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "SOP Doc", kind: "how_to")
       create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Playbook Doc", kind: "playbook")
 

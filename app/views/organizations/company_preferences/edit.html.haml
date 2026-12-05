@@ -51,6 +51,18 @@
                          class: 'form-control',
                          disabled: !can_customize
 
+      .row.mb-4
+        .col-6
+          %h5.mb-3 Album
+          %p.text-muted.small.mb-0
+            Label for Clarity Library albums. Leave blank to use "Album". URL path stays /clarity-library/albums.
+        .col-6
+          = f.text_field "preferences[clarity_album]",
+                         value: @preferences['clarity_album'],
+                         placeholder: 'Album',
+                         class: 'form-control',
+                         disabled: !can_customize
+
       .row
         .col-6
           %h5.mb-3 Get Shit Done

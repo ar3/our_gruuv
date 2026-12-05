@@ -8,11 +8,11 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   before_action :authenticate_person!, except: %i[show blocks]
   before_action :set_organization, if: :cross_org_or_anonymous_clarity_read?
   before_action :set_document, only: %i[
-    show edit update archive unarchive reverify unlink_assignment manage_links blocks
+    show edit update archive unarchive reverify unlink_assignment     manage_links manage_albums blocks quick_view
     autosave_draft review_draft publish discard_draft
   ]
   before_action :gate_clarity_document_access!, only: %i[
-    show edit update archive unarchive reverify unlink_assignment manage_links blocks
+    show edit update archive unarchive reverify unlink_assignment manage_links manage_albums blocks quick_view
     autosave_draft review_draft publish discard_draft
   ]
   after_action :verify_authorized
@@ -34,15 +34,33 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @selected_kinds = index_result.selected_kinds
     @spotlight = index_result.spotlight
     @spotlight_stats = index_result.spotlight_stats
+    @album_filter = index_result.album_filter
+    @unfiled_filter = index_result.unfiled_filter
+    @selected_document_id = index_result.selected_document_id
+    albums = policy_scope(ClarityAlbum).for_organization(@organization).ordered
+    @album_tree = ClarityLibrary::AlbumTree.build(albums)
+    @album_counts = ClarityLibrary::AlbumDocumentCounts.call(
+      albums: albums,
+      organization: @organization,
+      viewable_relation: policy_scope(Document)
+    ) if @view_style == "quick_view"
+    @quick_view_document = load_quick_view_document(index_result.selected_document_id) if @view_style == "quick_view"
     @can_create = DocumentPolicy.new(pundit_user, Document.new(organization: @organization)).create?
   end
 
   def customize_view
     authorize Document, :index?
-    @view_style = clarity_index_param(params[:view], ClarityLibrary::DocumentsIndex::VIEW_STYLES, "list")
+    @view_style = clarity_index_param(
+      params[:view],
+      ClarityLibrary::DocumentsIndex::VIEW_STYLES,
+      ClarityLibrary::DocumentsIndex::DEFAULT_VIEW_STYLE
+    )
     @draft_filter = clarity_index_param(params[:drafts], ClarityLibrary::DocumentsIndex::DRAFT_FILTERS, "all")
     @selected_kinds = ClarityLibrary::DocumentsIndex.normalize_kinds(params[:kinds])
     @spotlight = clarity_index_param(params[:spotlight], ClarityLibrary::DocumentsIndex::SPOTLIGHTS, "none")
+    @album_filter = params[:album_id].to_s
+    @unfiled_filter = params[:unfiled].to_s == "1"
+    @albums_for_filter = policy_scope(ClarityAlbum).for_organization(@organization).ordered
     return_params = params.except(:controller, :action, :page).permit!.to_h
     @return_url = organization_clarity_documents_path(@organization, return_params)
     @return_text = "Back to OG Clarity Library"
@@ -57,6 +75,9 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     redirect_params[:spotlight] = params[:spotlight] if params[:spotlight].present?
     kinds = ClarityLibrary::DocumentsIndex.normalize_kinds(params[:kinds])
     redirect_params[:kinds] = kinds if kinds.any?
+    redirect_params[:album_id] = params[:album_id] if params[:album_id].present?
+    redirect_params[:unfiled] = "1" if params[:unfiled].to_s == "1"
+    redirect_params[:doc] = params[:doc] if params[:doc].present? && params[:view].to_s == "quick_view"
     redirect_to organization_clarity_documents_path(@organization, redirect_params)
   end
 
@@ -78,10 +99,12 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       @adopt_outcomes = []
       @linked_assignments = []
       @linked_teams = []
+      @document_albums = []
       @latest_reaction_by_me = nil
     else
       @linked_assignments = @document.linked_assignments.ordered.includes(:department)
       @linked_teams = @document.linked_teams.active.ordered.includes(:department)
+      @document_albums = @document.clarity_albums.active.ordered
       @can_edit = policy(@document).edit?
       @can_publish = policy(@document).publish?
       @can_manage_links = policy(@document).manage_links?
@@ -103,6 +126,16 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def blocks
     authorize @document, :show?
     @public_clarity_view = public_clarity_visitor?
+    @blocks = @document.blocks.to_a
+  end
+
+  def quick_view
+    authorize @document, :show?
+    unless turbo_frame_request?
+      redirect_to organization_clarity_documents_path(@organization, doc: @document.id)
+      return
+    end
+
     @blocks = @document.blocks.to_a
   end
 
@@ -291,6 +324,24 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @selected_team_ids = @document.linked_teams.pluck(:id).to_set
     @coming_soon_types = DocumentLink::COMING_SOON_LINKABLE_TYPES
     @latest_document_link = @document.document_links.order(updated_at: :desc, id: :desc).first
+  end
+
+  def manage_albums
+    authorize @document, :manage_albums?
+
+    if request.patch?
+      ClarityLibrary::SyncDocumentAlbums.call(
+        document: @document,
+        album_ids: params[:album_ids]
+      )
+      redirect_to manage_albums_organization_clarity_document_path(@organization, @document),
+                  notice: "#{helpers.clarity_album_label_plural} updated."
+      return
+    end
+
+    @candidate_albums = policy_scope(ClarityAlbum).for_organization(@organization).ordered
+    @selected_album_ids = @document.clarity_album_documents.pluck(:clarity_album_id).to_set
+    @latest_album_membership = @document.clarity_album_documents.order(updated_at: :desc, id: :desc).first
   end
 
   private
@@ -631,6 +682,14 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return scope if policy(@document).publish?
 
     scope.where(company_teammate: current_company_teammate)
+  end
+
+  def load_quick_view_document(selected_document_id)
+    return if selected_document_id.blank?
+
+    policy_scope(Document).for_organization(@organization)
+                          .includes(:blocks)
+                          .find_by(id: selected_document_id)
   end
 
   def load_viewer_select_options

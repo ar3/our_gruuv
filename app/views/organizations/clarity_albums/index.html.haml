@@ -1,0 +1,38 @@
+- content_for :title, clarity_album_label_plural
+- page_help_id = "clarityLibraryAlbumsIndexPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: nil }])
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Browse Clarity Library #{clarity_album_label_plural.downcase}. Click for details."
+    - if @can_create
+      = link_to new_organization_clarity_album_path(@organization),
+                class: "btn btn-primary",
+                title: "Add new #{clarity_album_label}",
+                "aria-label" => "Add new #{clarity_album_label}",
+                data: { "bs-toggle" => "tooltip", "bs-placement" => "top" } do
+        %i.bi.bi-plus
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :clarity_library,
+           current_lens: :list,
+           trailing: object_lens_trailing
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/clarity_albums/page_help_index"
+
+.row.justify-content-center
+  .col-lg-12
+    - if @album_tree.any?
+      .card.border-0.shadow-sm
+        .card-body
+          = render "organizations/clarity_albums/tree", nodes: @album_tree, counts: @album_counts
+    - else
+      .alert.alert-light.border
+        %p.mb-2 No #{clarity_album_label_plural.downcase} yet.
+        - if @can_create
+          = link_to "Create the first #{clarity_album_label.downcase}", new_organization_clarity_album_path(@organization), class: "btn btn-primary btn-sm"

@@ -22,6 +22,8 @@ RSpec.describe 'Organizations::CompanyPreferences', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Acme Co Preferences')
       expect(response.body).to include('Terminology &amp; labels').or include('Terminology & labels')
+      expect(response.body).to include('Album')
+      expect(response.body).to include('preferences[clarity_album]')
       expect(response.body).to include('Clarity check-ins')
       expect(response.body).to include('Required Clarity windows')
       expect(response.body).to include('Job description defaults')

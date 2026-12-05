@@ -23,6 +23,8 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
     'Department' => Department,
     'Document' => Document,
     'DocumentLink' => DocumentLink,
+    'ClarityAlbum' => ClarityAlbum,
+    'ClarityAlbumDocument' => ClarityAlbumDocument,
     'Goal' => Goal,
     'GoalCheckIn' => GoalCheckIn,
     'Observation' => Observation,
@@ -42,6 +44,8 @@ class Organizations::PaperTrailController < Organizations::OrganizationNamespace
 
     @auditable = find_auditable_in_organization(klass, item_id)
     if @auditable.is_a?(Block)
+      authorize @auditable.document, :show?
+    elsif @auditable.is_a?(ClarityAlbumDocument)
       authorize @auditable.document, :show?
     else
       authorize @auditable, :show?

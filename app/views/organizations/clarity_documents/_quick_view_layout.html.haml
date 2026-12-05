@@ -1,0 +1,57 @@
+- documents = local_assigns.fetch(:documents)
+- album_tree = local_assigns.fetch(:album_tree)
+- album_counts = local_assigns.fetch(:album_counts, {})
+- selected_document = local_assigns[:selected_document]
+- quick_view_album = local_assigns[:quick_view_album]
+- show_unfiled = local_assigns.fetch(:show_unfiled, false)
+- rail_docs = local_assigns.fetch(:rail_docs, [])
+- rail_docs_heading = local_assigns[:rail_docs_heading]
+- empty_message = local_assigns.fetch(:empty_message, "No documents yet.")
+- documents_by_album = Hash.new { |h, k| h[k] = [] }
+- documents.each do |document|
+  - document.clarity_albums.each { |album| documents_by_album[album.id] << document }
+- unfiled_docs = show_unfiled ? documents.select { |document| document.clarity_albums.empty? } : []
+
+.card.border-0.shadow-sm.clarity-quick-view-layout{data: { controller: "clarity-quick-view" }}
+  .card-body
+    .row.g-0
+      .col-lg-4.clarity-quick-view-rail-col
+        .clarity-quick-view-rail.pe-lg-3
+          .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+            %h2.h5.mb-0= clarity_album_label_plural
+            - unless quick_view_album
+              = link_to "All #{clarity_album_label_plural.downcase}", organization_clarity_albums_path(@organization), class: "btn btn-outline-secondary btn-sm"
+          - if rail_docs.any?
+            %h3.h6= rail_docs_heading.presence || "In this #{clarity_album_label.downcase}"
+            - rail_docs.each do |document|
+              = render "organizations/clarity_documents/quick_view_doc_link",
+                       document: document,
+                       selected_document: selected_document,
+                       quick_view_album: quick_view_album
+          - if album_tree.any?
+            - if rail_docs.any?
+              %h3.h6.mt-3 Child #{clarity_album_label_plural.downcase}
+            = render "organizations/clarity_albums/quick_view_tree",
+                     nodes: album_tree,
+                     counts: album_counts,
+                     documents_by_album: documents_by_album,
+                     selected_document: selected_document,
+                     quick_view_album: quick_view_album
+          - elsif rail_docs.blank?
+            %p.small.text-muted No #{clarity_album_label_plural.downcase} yet.
+          - if unfiled_docs.any?
+            %h3.h6.mt-3 Unfiled
+            - unfiled_docs.each do |document|
+              = render "organizations/clarity_documents/quick_view_doc_link",
+                       document: document,
+                       selected_document: selected_document,
+                       quick_view_album: quick_view_album
+          - elsif documents.blank? && rail_docs.blank?
+            .alert.alert-light.border.mb-0
+              %p.mb-0= empty_message
+      .col-lg-8.clarity-quick-view-pane-col
+        .clarity-quick-view-pane.ps-lg-3
+          - if selected_document
+            = render "organizations/clarity_documents/quick_view", document: selected_document
+          - else
+            = render "organizations/clarity_documents/quick_view_empty"
