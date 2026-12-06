@@ -97,6 +97,30 @@ FactoryBot.define do
       end
     end
 
+    trait :jira_connected do
+      provider { 'jira' }
+      raw_data do
+        {
+          'info' => {
+            'accountId' => 'jira_user_123',
+            'displayName' => 'Jira Test User',
+            'emailAddress' => 'jira@example.com'
+          },
+          'credentials' => {
+            'token' => 'jira-access-token',
+            'refresh_token' => 'jira-refresh-token',
+            'scope' => 'read:jira-work read:jira-user write:jira-work offline_access',
+            'cloud_id' => 'cloud-1',
+            'site_url' => 'https://ourgruuv.atlassian.net',
+            'site_name' => 'OurGruuv',
+            'sites' => [
+              { 'id' => 'cloud-1', 'url' => 'https://ourgruuv.atlassian.net', 'name' => 'OurGruuv' }
+            ]
+          }
+        }
+      end
+    end
+
     trait :linear do
       provider { 'linear' }
       sequence(:uid) { |n| "linear_user_#{n}" }

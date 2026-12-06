@@ -101,6 +101,9 @@ Rails.application.routes.draw do
 
   # Asana OAuth callback (fixed URL for Asana)
   get 'asana/oauth/callback', to: 'organizations/company_teammates/asana/oauth#callback'
+
+  # Jira Cloud OAuth callback (fixed URL for per-teammate Jira identity)
+  get 'jira/oauth/callback', to: 'organizations/company_teammates/jira/oauth#callback', as: :jira_oauth_callback
   
   # Pingram (NotificationAPI) inbound SMS — configured as https://ourgruuv.com/sms-webhook
   post 'sms-webhook', to: 'sms_webhook#create'
@@ -811,6 +814,10 @@ Rails.application.routes.draw do
       get 'slack_search/oauth/authorize', to: 'company_teammates/slack_search/oauth#authorize', as: :slack_search_oauth_authorize
       delete 'slack_search/disconnect', to: 'company_teammates/slack_search/oauth#disconnect', as: :slack_search_disconnect
 
+      # Jira Cloud OAuth (nested under company_teammates)
+      get 'jira/oauth/authorize', to: 'company_teammates/jira/oauth#authorize', as: :jira_oauth_authorize
+      delete 'jira/disconnect', to: 'company_teammates/jira/oauth#disconnect', as: :jira_disconnect
+
       # Google Meet transcript OAuth (nested under company_teammates; distinct from login Google)
       get 'google_meet/oauth/authorize', to: 'company_teammates/google_meet/oauth#authorize', as: :google_meet_oauth_authorize
       delete 'google_meet/disconnect', to: 'company_teammates/google_meet/oauth#disconnect', as: :google_meet_disconnect
@@ -1027,6 +1034,7 @@ Rails.application.routes.draw do
           post :refresh_all
           get :asana
           get :slack
+          get :jira
           post :interest
         end
       end

@@ -13,6 +13,10 @@ class GoalLinkedWorkPolicy < ApplicationPolicy
     create?
   end
 
+  def jira?
+    create?
+  end
+
   def interest?
     create?
   end

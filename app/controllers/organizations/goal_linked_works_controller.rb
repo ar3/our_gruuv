@@ -22,6 +22,11 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
     load_slack_attach_page
   end
 
+  def jira
+    authorize GoalLinkedWork.new(goal: @goal), :jira?
+    load_jira_attach_page
+  end
+
   def interest
     authorize GoalLinkedWork.new(goal: @goal), :interest?
 
@@ -54,6 +59,9 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
       if slack_attach?
         load_slack_attach_page
         render :slack, status: :unprocessable_content
+      elsif jira_attach?
+        load_jira_attach_page
+        render :jira, status: :unprocessable_content
       else
         load_attach_page
         render :asana, status: :unprocessable_content
@@ -132,8 +140,25 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
     end
   end
 
+  def load_jira_attach_page
+    connection = LinkedWork::JiraConnection.new(current_company_teammate)
+    @jira_connected = connection.connected?
+    @jira_work_ready = connection.work_ready?
+    @jira_needs_reconnect = connection.needs_reconnect?
+    @query = params[:q].to_s.strip
+    @cloud_id = params[:cloud_id].presence || connection.cloud_id
+    @catalog = if @jira_work_ready
+      LinkedWork::JiraCatalog.new(teammate: current_company_teammate, query: @query, cloud_id: @cloud_id).call
+    end
+  end
+
   def slack_attach?
     params[:source].to_s == "slack" || params[:url].to_s.include?("slack.com")
+  end
+
+  def jira_attach?
+    url = params[:url].to_s
+    params[:source].to_s == "jira" || url.include?("atlassian.net") || url.include?("/browse/")
   end
 
   def attach_linked_work
@@ -145,6 +170,15 @@ class Organizations::GoalLinkedWorksController < Organizations::OrganizationName
         object_type: params[:object_type],
         external_id: params[:external_id],
         parent_external_id: params[:parent_external_id]
+      ).call
+    elsif jira_attach?
+      LinkedWork::AttachJira.new(
+        goal: @goal,
+        teammate: current_company_teammate,
+        url: params[:url],
+        object_type: params[:object_type],
+        external_id: params[:external_id],
+        cloud_id: params[:cloud_id]
       ).call
     else
       LinkedWork::AttachAsana.new(

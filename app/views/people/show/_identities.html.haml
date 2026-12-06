@@ -68,6 +68,19 @@
                         data: { turbo: false, confirm: "Are you sure you want to disconnect your Asana account? You won't be able to sync Asana projects until you reconnect." } do
               %i.bi.bi-x-circle.me-2
               Disconnect Asana Account
+          - jira_ready = @teammate && LinkedWork::JiraConnection.new(@teammate).work_ready?
+          - if @teammate && current_person == @teammate.person && !jira_ready
+            = link_to organization_company_teammate_jira_oauth_authorize_path(organization, @teammate, source: "identities"), class: "btn btn-outline-primary" do
+              %i.bi.bi-kanban.me-2
+              = @teammate.jira_identity.present? ? "Reconnect Jira Account" : "Connect Jira Account"
+          - if @teammate && current_person == @teammate.person && @teammate.has_jira_identity?
+            = button_to organization_company_teammate_jira_disconnect_path(organization, @teammate),
+                        method: :delete,
+                        class: "btn btn-outline-danger",
+                        style: 'width: 100%;',
+                        data: { turbo: false, confirm: "Disconnect Jira? You will not be able to attach Jira Linked Work until you reconnect." } do
+              %i.bi.bi-x-circle.me-2
+              Disconnect Jira Account
           - if @teammate && current_person == @teammate.person && !@teammate.has_slack_search_identity?
             = link_to organization_company_teammate_slack_search_oauth_authorize_path(organization, @teammate, source: "identities"), class: "btn btn-outline-primary" do
               %i.bi.bi-slack.me-2

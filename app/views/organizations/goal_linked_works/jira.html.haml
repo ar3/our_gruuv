@@ -1,0 +1,77 @@
+- content_for :title, "Attach Jira Linked Work"
+
+- content_for :header do
+  %h1.mb-0 Attach Jira Linked Work
+  %p.text-muted.mb-0= @goal.title
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: @goal.title, url: organization_goal_path(@organization, @goal) }, { label: "Choose a work system", url: new_organization_goal_goal_linked_work_path(@organization, @goal) }, { label: "Jira", url: nil }])
+
+- connect_jira_path = organization_company_teammate_jira_oauth_authorize_path(@organization, current_company_teammate, return_to: jira_organization_goal_goal_linked_works_path(@organization, @goal))
+
+.card.mb-4
+  .card-body
+    %p.text-muted
+      Paste a Jira issue, epic, or project URL, or search Jira and attach an existing item. Linked Work is cached here and stays owned by Jira.
+
+    - if !@jira_connected
+      .alert.alert-light.border
+        %p.mb-2 Connect Jira to attach Linked Work to this goal.
+        = link_to "Connect Jira", connect_jira_path, class: "btn btn-primary"
+    - elsif @jira_needs_reconnect
+      .alert.alert-light.border
+        %p.mb-2 Reconnect Jira to link work. Your existing Jira connection does not include work access yet.
+        = link_to "Reconnect Jira", connect_jira_path, class: "btn btn-primary"
+    - else
+      = form_with url: organization_goal_goal_linked_works_path(@organization, @goal), method: :post, local: true, class: "mb-4" do
+        = hidden_field_tag :source, "jira"
+        = hidden_field_tag :cloud_id, @cloud_id
+        = label_tag :url, "Jira URL", class: "form-label"
+        .input-group
+          = url_field_tag :url, params[:url], class: "form-control", placeholder: "https://your-site.atlassian.net/browse/OG-123", required: true
+          = submit_tag "Attach URL", class: "btn btn-primary"
+
+      = form_with url: jira_organization_goal_goal_linked_works_path(@organization, @goal), method: :get, local: true, class: "mb-4" do
+        - if @catalog&.sites.to_a.size > 1
+          .mb-3
+            = label_tag :cloud_id, "Jira site", class: "form-label"
+            = select_tag :cloud_id, options_from_collection_for_select(@catalog.sites, ->(site) { site["id"] }, ->(site) { site["name"].presence || site["url"] }, @catalog.cloud_id), class: "form-select"
+        = label_tag :q, "Search Jira", class: "form-label"
+        .input-group
+          = text_field_tag :q, @query, class: "form-control", placeholder: "Issue, epic, or project name"
+          = submit_tag "Search", class: "btn btn-outline-primary"
+
+      - if @catalog && !@catalog.success?
+        .alert.alert-warning= @catalog.error
+      - elsif @catalog
+        .row.g-4
+          .col-lg-4
+            %h2.h5 Projects
+            - if @catalog.projects.any?
+              .list-group
+                - @catalog.projects.each do |project|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span= project["name"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { source: "jira", object_type: "project", external_id: project["id"], cloud_id: @catalog.cloud_id }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Jira projects found.
+          .col-lg-4
+            %h2.h5 Epics
+            - if @catalog.epics.any?
+              .list-group
+                - @catalog.epics.each do |epic|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span= epic["title"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { source: "jira", object_type: "epic", external_id: epic["id"], cloud_id: @catalog.cloud_id }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Jira epics found.
+          .col-lg-4
+            %h2.h5 Issues
+            - if @catalog.issues.any?
+              .list-group
+                - @catalog.issues.each do |issue|
+                  .list-group-item.d-flex.justify-content-between.align-items-center.gap-2
+                    %span= issue["title"]
+                    = button_to "Attach", organization_goal_goal_linked_works_path(@organization, @goal), method: :post, params: { source: "jira", object_type: "task", external_id: issue["id"], cloud_id: @catalog.cloud_id }, class: "btn btn-sm btn-outline-primary"
+            - else
+              %em.text-muted No Jira issues found.

@@ -12,7 +12,7 @@
     %h5.mb-0 Where does this work live?
   .card-body
     %p.text-muted.mb-3
-      Link existing work to this goal. Asana and Slack Lists are available now. Other systems are coming soon.
+      Link existing work to this goal. Asana, Slack Lists, and Jira are available now. Other systems are coming soon.
 
     .list-group.mb-4
       = link_to asana_organization_goal_goal_linked_works_path(@organization, @goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center" do
@@ -30,7 +30,12 @@
           %strong OG Tasks
           %small.text-muted.d-block Need a simple list of tasks without a new software... Give OG Tasks a try
         %span.badge.bg-secondary Coming soon
-      - [["Jira", "jira"], ["Monday", "monday"], ["Linear", "linear"], ["GitHub", "github"], ["Trello", "trello"]].each do |label, _key|
+      = link_to jira_organization_goal_goal_linked_works_path(@organization, @goal), class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center" do
+        %span
+          %strong Jira
+          %small.text-muted.d-block Attach an existing Jira issue, epic, or project
+        %span.badge.bg-success Available
+      - [["Monday", "monday"], ["Linear", "linear"], ["GitHub", "github"], ["Trello", "trello"]].each do |label, _key|
         .list-group-item.d-flex.justify-content-between.align-items-center
           %span
             %strong= label

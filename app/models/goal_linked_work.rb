@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class GoalLinkedWork < ApplicationRecord
-  SOURCES = %w[asana slack].freeze
-  OBJECT_TYPES = %w[task project].freeze
+  SOURCES = %w[asana slack jira].freeze
+  OBJECT_TYPES = %w[task project epic].freeze
 
   belongs_to :goal
   belongs_to :linked_by, class_name: "CompanyTeammate", optional: true
@@ -23,6 +23,10 @@ class GoalLinkedWork < ApplicationRecord
     source == "slack"
   end
 
+  def jira?
+    source == "jira"
+  end
+
   def task?
     object_type == "task"
   end
@@ -31,12 +35,16 @@ class GoalLinkedWork < ApplicationRecord
     object_type == "project"
   end
 
+  def epic?
+    object_type == "epic"
+  end
+
   def status_label
     completed? ? "Done" : "Open"
   end
 
   def apply_snapshot!(snapshot)
-    update!(
+    attrs = {
       title: snapshot[:title],
       url: snapshot[:url],
       assignee_name: snapshot[:assignee_name],
@@ -45,7 +53,9 @@ class GoalLinkedWork < ApplicationRecord
       parent_external_id: snapshot[:parent_external_id],
       last_synced_at: Time.current,
       last_sync_error: nil
-    )
+    }
+    attrs[:object_type] = snapshot[:object_type] if snapshot[:object_type].present?
+    update!(attrs)
   end
 
   def mark_sync_error!(message)

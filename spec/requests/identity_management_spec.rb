@@ -44,6 +44,12 @@ RSpec.describe 'Identity Management', type: :request do
         expect(response.body).not_to include('Slack Integration')
       end
 
+      it 'shows Connect Jira Account button when Jira work is not connected' do
+        get organization_company_teammate_path(company, teammate)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Connect Jira Account')
+      end
+
       it 'shows Connect Asana Account button when not connected' do
         asana_identity.destroy
         get organization_company_teammate_path(company, teammate)

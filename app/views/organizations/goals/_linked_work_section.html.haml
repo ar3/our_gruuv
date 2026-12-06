@@ -1,7 +1,8 @@
 - linked_works = local_assigns.fetch(:linked_works) { goal.goal_linked_works.ordered }
 - asana_connected = local_assigns.fetch(:asana_connected) { false }
 - slack_lists_ready = local_assigns.fetch(:slack_lists_ready) { false }
-- can_refresh_linked_work = asana_connected || slack_lists_ready
+- jira_ready = local_assigns.fetch(:jira_ready) { false }
+- can_refresh_linked_work = asana_connected || slack_lists_ready || jira_ready
 - can_edit_linked_work = policy(goal).update?
 
 %section#linked-work.mb-5

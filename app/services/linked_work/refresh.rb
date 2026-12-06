@@ -14,7 +14,13 @@ module LinkedWork
     end
 
     def call
-      snapshot = @linked_work.slack? ? fetch_slack_snapshot : fetch_asana_snapshot
+      snapshot = if @linked_work.slack?
+        fetch_slack_snapshot
+      elsif @linked_work.jira?
+        fetch_jira_snapshot
+      else
+        fetch_asana_snapshot
+      end
       if snapshot[:error]
         @linked_work.mark_sync_error!(snapshot[:error])
         return failure(snapshot[:error])
@@ -61,6 +67,25 @@ module LinkedWork
         return { error: result[:message] || "Could not refresh that Slack List." } unless result[:success] && result[:list]
 
         { snapshot: SlackSnapshot.from_list(result[:list], team_id: connection.team_id) }
+      end
+    end
+
+    def fetch_jira_snapshot
+      connection = JiraConnection.new(@teammate)
+      return { error: "Connect Jira to refresh Linked Work." } unless connection.connected?
+      return { error: "Reconnect Jira to link work." } unless connection.work_ready?
+
+      service = JiraService.new(@teammate)
+      if @linked_work.project?
+        result = service.fetch_project(@linked_work.external_id, cloud_id: connection.cloud_id)
+        return { error: result[:message] || "Could not refresh that Jira project." } unless result[:success] && result[:project]
+
+        { snapshot: JiraSnapshot.from_project(result[:project], site_url: connection.site_url) }
+      else
+        result = service.fetch_issue(@linked_work.external_id, cloud_id: connection.cloud_id)
+        return { error: result[:message] || "Could not refresh that Jira issue." } unless result[:success] && result[:issue]
+
+        { snapshot: JiraSnapshot.from_issue(result[:issue], site_url: connection.site_url) }
       end
     end
 

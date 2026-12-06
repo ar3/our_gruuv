@@ -74,14 +74,16 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
       expect(response.body).to include("Where does this work live?")
       expect(response.body).to include(asana_organization_goal_goal_linked_works_path(organization, goal))
       expect(response.body).to include(slack_organization_goal_goal_linked_works_path(organization, goal))
+      expect(response.body).to include(jira_organization_goal_goal_linked_works_path(organization, goal))
       expect(response.body).to include("Coming soon")
       expect(response.body).to include("Slack")
       expect(response.body).to include("Attach an existing Slack List or List item")
       expect(response.body).to include("OG Tasks")
       expect(response.body).to include("Need a simple list of tasks without a new software... Give OG Tasks a try")
       expect(response.body).to include("Jira")
-      expect(response.body.index("Slack")).to be < response.body.index("OG Tasks")
-      expect(response.body.index("OG Tasks")).to be < response.body.index("Jira")
+      expect(response.body).to include("Attach an existing Jira issue, epic, or project")
+      expect(response.body.index("Attach an existing Slack List or List item")).to be < response.body.index("OG Tasks")
+      expect(response.body.index("OG Tasks")).to be < response.body.index("Attach an existing Jira issue, epic, or project")
       expect(response.body).to include("None of those? What do you use?")
       expect(response.body).to include("Save what we use")
       expect(response.body).not_to include("You previously told us")
@@ -238,6 +240,132 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
     end
   end
 
+  describe "GET Jira attach page" do
+    it "prompts to connect Jira when there is no user token" do
+      get jira_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Connect Jira to attach Linked Work")
+      expect(response.body).to include("Connect Jira")
+    end
+
+    it "prompts to connect when the Jira identity has no work token" do
+      create(:teammate_identity, :jira, teammate: teammate)
+
+      get jira_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Connect Jira to attach Linked Work")
+      expect(response.body).to include("Connect Jira")
+    end
+
+    it "prompts to reconnect when the Jira token is missing work scopes" do
+      create(
+        :teammate_identity,
+        :jira,
+        :jira_connected,
+        teammate: teammate,
+        raw_data: {
+          "credentials" => {
+            "token" => "jira-access-token",
+            "scope" => "read:jira-user",
+            "cloud_id" => "cloud-1",
+            "site_url" => "https://ourgruuv.atlassian.net"
+          }
+        }
+      )
+
+      get jira_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Reconnect Jira to link work")
+      expect(response.body).to include("Reconnect Jira")
+    end
+
+    it "renders paste URL and Jira picker results" do
+      create(:teammate_identity, :jira, :jira_connected, teammate: teammate)
+      catalog = LinkedWork::JiraCatalog::Result.new(
+        success: true,
+        projects: [{ "id" => "10000", "name" => "Launch Project" }],
+        epics: [{ "id" => "20000", "title" => "OG-1 Launch epic" }],
+        issues: [{ "id" => "30000", "title" => "OG-2 Write launch note" }],
+        sites: [{ "id" => "cloud-1", "name" => "OurGruuv" }],
+        cloud_id: "cloud-1"
+      )
+      allow(LinkedWork::JiraCatalog).to receive(:new).and_return(instance_double(LinkedWork::JiraCatalog, call: catalog))
+
+      get jira_organization_goal_goal_linked_works_path(organization, goal)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Attach Jira Linked Work")
+      expect(response.body).to include("Jira URL")
+      expect(response.body).to include("Launch Project")
+      expect(response.body).to include("OG-1 Launch epic")
+      expect(response.body).to include("OG-2 Write launch note")
+    end
+  end
+
+  describe "POST Jira attach" do
+    before do
+      create(:teammate_identity, :jira, :jira_connected, teammate: teammate)
+    end
+
+    it "attaches a Jira issue by URL" do
+      service = instance_double(JiraService, work_ready?: true)
+      allow(JiraService).to receive(:new).and_return(service)
+      allow(service).to receive(:fetch_issue).with("OG-2", cloud_id: "cloud-1").and_return(
+        success: true,
+        issue: {
+          "id" => "30000",
+          "key" => "OG-2",
+          "fields" => {
+            "summary" => "Write launch note",
+            "issuetype" => { "name" => "Story", "hierarchyLevel" => 0 },
+            "status" => { "statusCategory" => { "key" => "new", "name" => "To Do" } },
+            "project" => { "id" => "10000", "key" => "OG" }
+          }
+        }
+      )
+
+      expect {
+        post organization_goal_goal_linked_works_path(organization, goal),
+             params: { source: "jira", url: "https://ourgruuv.atlassian.net/browse/OG-2" }
+      }.to change(GoalLinkedWork, :count).by(1)
+
+      linked_work = goal.goal_linked_works.last
+      expect(linked_work.source).to eq("jira")
+      expect(linked_work.object_type).to eq("task")
+      expect(linked_work.external_id).to eq("30000")
+      expect(linked_work.title).to include("Write launch note")
+      expect(response).to redirect_to(organization_goal_path(organization, goal, anchor: "linked-work"))
+    end
+
+    it "attaches a Jira epic by URL as its own type" do
+      service = instance_double(JiraService, work_ready?: true)
+      allow(JiraService).to receive(:new).and_return(service)
+      allow(service).to receive(:fetch_issue).with("OG-1", cloud_id: "cloud-1").and_return(
+        success: true,
+        issue: {
+          "id" => "20000",
+          "key" => "OG-1",
+          "fields" => {
+            "summary" => "Launch epic",
+            "issuetype" => { "name" => "Epic", "hierarchyLevel" => 1 },
+            "status" => { "statusCategory" => { "key" => "indeterminate", "name" => "In Progress" } },
+            "project" => { "id" => "10000", "key" => "OG" }
+          }
+        }
+      )
+
+      post organization_goal_goal_linked_works_path(organization, goal),
+           params: { source: "jira", url: "https://ourgruuv.atlassian.net/browse/OG-1" }
+
+      linked_work = goal.goal_linked_works.last
+      expect(linked_work.object_type).to eq("epic")
+      expect(linked_work.title).to include("Launch epic")
+    end
+  end
+
   describe "GET attach page" do
 
     it "renders paste URL and Asana picker results" do
@@ -314,6 +442,37 @@ RSpec.describe "Organizations::GoalLinkedWorks", type: :request do
 
   describe "refresh and unlink" do
     let!(:linked_work) { create(:goal_linked_work, goal: goal, external_id: "222", title: "Old title", completed: false) }
+
+    it "refreshes cached status from Jira" do
+      linked_work.update!(
+        source: "jira",
+        object_type: "task",
+        external_id: "30000",
+        title: "Old Jira title"
+      )
+      create(:teammate_identity, :jira, :jira_connected, teammate: teammate)
+      service = instance_double(JiraService, work_ready?: true)
+      allow(JiraService).to receive(:new).and_return(service)
+      allow(service).to receive(:fetch_issue).with("30000", cloud_id: "cloud-1").and_return(
+        success: true,
+        issue: {
+          "id" => "30000",
+          "key" => "OG-2",
+          "fields" => {
+            "summary" => "Updated Jira title",
+            "issuetype" => { "name" => "Story", "hierarchyLevel" => 0 },
+            "status" => { "statusCategory" => { "key" => "done", "name" => "Done" } },
+            "project" => { "id" => "10000" }
+          }
+        }
+      )
+
+      post refresh_organization_goal_goal_linked_work_path(organization, goal, linked_work)
+
+      expect(response).to redirect_to(organization_goal_path(organization, goal, anchor: "linked-work"))
+      expect(linked_work.reload.title).to include("Updated Jira title")
+      expect(linked_work).to be_completed
+    end
 
     it "refreshes cached status from Slack Lists" do
       linked_work.update!(
