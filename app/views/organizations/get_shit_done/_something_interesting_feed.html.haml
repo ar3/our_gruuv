@@ -95,6 +95,18 @@
   - else
     - quiet_categories << { title: 'New comments on observations', icon: 'bi-chat-dots', description: 'Comments on observations you wrote, received, or joined the conversation on' }
 
+  - block_comments = Array(@block_comments)
+  - if block_comments.any?
+    = render 'organizations/get_shit_done/interesting_block_comments_section',
+             comments: block_comments,
+             title: 'New comments on Clarity blocks',
+             icon: 'bi-journal-text',
+             description: 'Comments on Clarity Library blocks you own, or threads you already joined',
+             collapse_id: 'blockCommentsSection',
+             summary: "#{pluralize(block_comments.size, 'comment')} on Clarity blocks you care about"
+  - else
+    - quiet_categories << { title: 'New comments on Clarity blocks', icon: 'bi-journal-text', description: 'Comments on Clarity Library blocks you own, or threads you already joined' }
+
 - if @check_in_warnings_for_those_i_serve.any?
   = render 'organizations/get_shit_done/interesting_check_in_warnings_section',
            events: @check_in_warnings_for_those_i_serve,

@@ -6,6 +6,7 @@ class Block < ApplicationRecord
   BLOCK_TYPES = (["text"] + Blocks::Registry::BLOCK_NOTE_TYPES).uniq.freeze
 
   belongs_to :document, inverse_of: :blocks
+  has_many :comments, as: :commentable, dependent: :destroy
 
   before_validation :ensure_uuid
   before_validation :ensure_position

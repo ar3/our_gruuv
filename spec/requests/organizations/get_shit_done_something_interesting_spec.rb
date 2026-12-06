@@ -71,6 +71,7 @@ RSpec.describe 'Organizations::GetShitDone something_interesting', type: :reques
       expect(response.body).to include(CGI.escapeHTML("Abilities updated that I'm interested in"))
       expect(response.body).to include('Observations made about those I serve')
       expect(response.body).to include('Observations made about me')
+      expect(response.body).to include('New comments on Clarity blocks')
       expect(response.body).to include('Check-ins that reached Warning for those I serve')
       expect(response.body).to include('Check-ins that reached Warning for me')
     end

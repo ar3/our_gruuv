@@ -280,6 +280,35 @@ RSpec.describe SomethingInterestingQueryService do
         expect(service.observation_comments).not_to include(comment)
       end
     end
+
+    describe '#block_comments' do
+      let(:document) { create(:document, :with_text_block, organization: company, owner: viewer) }
+      let(:block) { document.blocks.first }
+
+      it 'includes comments on blocks of documents the viewer owns' do
+        commenter = create(:person)
+        create(:company_teammate, person: commenter, organization: company)
+        comment = create(:comment, organization: company, creator: commenter, commentable: block, body: 'Owner ping')
+
+        expect(service.block_comments).to include(comment)
+      end
+
+      it 'includes comments when the viewer previously commented on the block' do
+        other = create(:company_teammate, organization: company)
+        other_doc = create(:document, :with_text_block, organization: company, owner: other)
+        other_block = other_doc.blocks.first
+        create(:comment, organization: company, creator: viewer_person, commentable: other_block, body: 'I was here')
+        later = create(:comment, organization: company, creator: other.person, commentable: other_block, body: 'Follow-up')
+
+        expect(service.block_comments).to include(later)
+      end
+
+      it 'excludes the viewer\'s own comments' do
+        comment = create(:comment, organization: company, creator: viewer_person, commentable: block)
+
+        expect(service.block_comments).not_to include(comment)
+      end
+    end
   end
 
   describe '#total_count' do

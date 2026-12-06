@@ -1,0 +1,15 @@
+-# Locals: blocks:, organization:
+%section.mt-4#clarity-removed-block-comments
+  %h2.h5.mb-2 Comments on content that no longer exists
+  %p.text-muted.mb-3
+    These blocks were removed from the published document. Their comment threads stay available.
+  .list-group
+    - blocks.each do |block|
+      - snippet = block.to_markdown.to_s.strip.presence || "Removed block"
+      .list-group-item.d-flex.flex-wrap.justify-content-between.align-items-start.gap-2
+        %div
+          %span.badge.text-bg-light.border.me-2= block.block_type
+          %span= truncate(snippet, length: 140)
+        = link_to "View comments",
+                  clarity_block_comments_path(organization, block),
+                  class: "btn btn-sm btn-outline-secondary"

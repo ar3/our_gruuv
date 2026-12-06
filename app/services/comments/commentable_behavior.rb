@@ -14,6 +14,8 @@ class Comments::CommentableBehavior
       Comments::CommentableBehaviors::TalentDensity.new(root)
     when *MAAP_TYPES
       Comments::CommentableBehaviors::Maap.new(root)
+    when ::Block
+      Comments::CommentableBehaviors::ClarityBlock.new(root)
     else
       Comments::CommentableBehaviors::Unsupported.new(root)
     end

@@ -1,0 +1,25 @@
+-# Locals: document:, blocks:, comment_counts:, organization:
+- comment_counts = local_assigns.fetch(:comment_counts) { {} }
+
+- if blocks.any?
+  = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
+  .clarity-document-body.bn-root.bn-container.bn-mantine.border.rounded{"data-color-scheme" => "light", "data-mantine-color-scheme" => "light"}
+    .ProseMirror.bn-editor.bn-default-styles
+      - blocks.each do |block|
+        - count = comment_counts[block.id].to_i
+        - html = clarity_reader_block_html(document, block)
+        .clarity-reader-block.d-flex.align-items-start.gap-2.py-1{id: "block-#{block.uuid}"}
+          .flex-grow-1
+            - if html.present?
+              = html
+            - else
+              .markdown-content
+                = render_markdown(block.to_markdown.to_s)
+          = link_to clarity_block_comments_path(organization, block),
+                    class: "btn btn-sm btn-outline-secondary text-nowrap",
+                    title: (count == 1 ? "1 comment on this block" : "#{count} comments on this block") do
+            %i.bi.bi-chat-dots.me-1{"aria-hidden" => "true"}
+            = count
+- else
+  .alert.alert-light.border.mb-0
+    This document has no content blocks yet.

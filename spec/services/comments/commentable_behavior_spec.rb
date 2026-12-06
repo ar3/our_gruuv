@@ -11,6 +11,11 @@ RSpec.describe Comments::CommentableBehavior do
       expect(described_class.for(assignment)).to be_a(Comments::CommentableBehaviors::Maap)
     end
 
+    it 'returns ClarityBlock behavior for blocks' do
+      document = create(:document, :with_text_block, organization: organization)
+      expect(described_class.for(document.blocks.first)).to be_a(Comments::CommentableBehaviors::ClarityBlock)
+    end
+
     it 'returns Observation behavior for observations' do
       observation = create(:observation, :published, company: organization)
       expect(described_class.for(observation)).to be_a(Comments::CommentableBehaviors::Observation)

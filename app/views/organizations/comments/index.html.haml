@@ -6,6 +6,8 @@
       %i.bi.bi-chat-dots.me-2
       - if @commentable.is_a?(Observation)
         Comments on observation
+      - elsif @commentable.is_a?(Block)
+        Comments on this block
       - else
         Comments about the #{@commentable.class.name}, #{@commentable.to_s}
     - if @commentable_behavior&.allows_resolve?

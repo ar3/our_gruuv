@@ -11,7 +11,19 @@ RSpec.describe ClarityDocumentsHelper, type: :helper do
     end
   end
 
+  describe "#clarity_reader_block_html" do
+    it "extracts the published BlockNote HTML for one block" do
+      document = create(:document, :with_text_block, body: "Keep this paragraph.")
+      block = document.blocks.first
+
+      html = helper.clarity_reader_block_html(document, block)
+
+      expect(html).to include("Keep this paragraph.")
+    end
+  end
+
   describe "#sanitize_clarity_block_note_html" do
+
     it "strips editor-only embed chrome and legacy Edit embed text" do
       html = <<~HTML
         <div class="bn-block-group">

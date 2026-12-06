@@ -85,6 +85,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     authorize @document
     @public_clarity_view = public_clarity_visitor?
     @blocks = @document.blocks.to_a
+    @block_comment_counts = {}
+    @removed_comment_blocks = []
     @freshness = @document.freshness_result
     if @public_clarity_view
       @can_edit = false
@@ -133,6 +135,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
                                         .where(company_teammate: current_company_teammate)
                                         .newest_first
                                         .first
+      load_block_comment_state_for_show!
     end
     preload_document_owner_for_show!
   end
@@ -546,6 +549,15 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       "author_teammate_id = :id OR publisher_teammate_id = :id",
       id: current_company_teammate.id
     )
+  end
+
+  def load_block_comment_state_for_show!
+    return if public_clarity_view? || embed_mode?
+
+    @block_comment_counts = ClarityLibrary::BlockCommentCounts.call(@blocks)
+    discarded = @document.discarded_blocks.to_a
+    commented_ids = Comment.where(commentable_type: "Block", commentable_id: discarded.map(&:id)).distinct.pluck(:commentable_id)
+    @removed_comment_blocks = discarded.select { |block| commented_ids.include?(block.id) }
   end
 
   def preload_document_owner_for_show!

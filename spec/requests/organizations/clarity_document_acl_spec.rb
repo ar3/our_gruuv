@@ -148,6 +148,8 @@ RSpec.describe "Clarity Library view ACL", type: :request do
       expect(response.body).to include("Anyone can read this.")
       expect(response.body).to include("Public MAAP")
       expect(response.body).not_to include("Edit document")
+      expect(response.body).not_to include("commentable_type=Block")
+      expect(response.body).not_to include("Comments on content that no longer exists")
     end
   end
 

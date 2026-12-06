@@ -84,6 +84,34 @@ module ClarityDocumentsHelper
     document.rendered_html.to_s.strip.present?
   end
 
+  def clarity_document_show_block_comments?
+    !embed_mode? && !public_clarity_view?
+  end
+
+  def clarity_block_comments_path(organization, block)
+    organization_comments_path(organization, commentable_type: "Block", commentable_id: block.id)
+  end
+
+  def clarity_reader_block_html(document, block)
+    extracted = extract_clarity_block_html(document.rendered_html, block.uuid)
+    return sanitize_clarity_block_note_html(extracted) if extracted.present?
+
+    bn = block.settings.is_a?(Hash) ? block.settings["bn"] : nil
+    if bn.is_a?(Hash)
+      return sanitize_clarity_block_note_html(ClarityLibrary::BlockNote::RenderHtml.from_blocks([bn]))
+    end
+
+    nil
+  end
+
+  def extract_clarity_block_html(html, uuid)
+    return if html.blank? || uuid.blank?
+
+    fragment = Nokogiri::HTML::DocumentFragment.parse(html.to_s)
+    node = fragment.at_css(%([data-node-type="blockOuter"][data-id="#{uuid}"]))
+    node&.to_html
+  end
+
   # Hover popover copy for the compact (unfurled) react affordance.
   def clarity_document_compact_react_popover_html(document, latest_reaction_by_me:)
     parts = [

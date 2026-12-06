@@ -47,6 +47,7 @@ class Organizations::GetShitDoneController < Organizations::OrganizationNamespac
     @observations_about_those_i_serve = query_service.observations_about_those_i_serve
     @observations_about_me = query_service.observations_about_me
     @observation_comments = query_service.observation_comments
+    @block_comments = query_service.block_comments
     @check_in_warnings_for_those_i_serve = query_service.check_in_warnings_for_those_i_serve
     @check_in_warnings_for_me = query_service.check_in_warnings_for_me
     @public_slack_pogos_about_me = query_service.public_slack_pogos_about_me

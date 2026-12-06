@@ -974,6 +974,9 @@ module NavigationHelper
     when ::Observation
       label = commentable.story.to_s.truncate(60).presence || "Observation ##{commentable.id}"
       [label, organization_observation_path(organization, commentable)]
+    when Block
+      document = commentable.document
+      [document.title, organization_clarity_document_path(organization, document)]
     else
       [nil, nil]
     end

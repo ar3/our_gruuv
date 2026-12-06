@@ -97,6 +97,11 @@ module Digest
           items: @query_service.observation_comments.map { |c| observation_comment_line(c) }
         },
         {
+          title: 'New comments on Clarity blocks',
+          label: 'comments on Clarity blocks you care about',
+          items: @query_service.block_comments.map { |c| block_comment_line(c) }
+        },
+        {
           title: 'Check-ins that reached Warning for those you serve',
           label: 'check-ins that reached Warning for those you serve',
           items: @query_service.check_in_warnings_for_those_i_serve.map { |e| check_in_warning_line(e, include_subject: true) }
@@ -135,6 +140,15 @@ module Digest
 
     def observation_line(observation)
       record_line(observation.story, :organization_observation_url, observation)
+    end
+
+    def block_comment_line(comment)
+      block = comment.root_commentable
+      snippet = comment.body.to_s
+      snippet = "#{snippet[0, 60]}..." if snippet.length > 60
+      url = slack_app_url(:organization_comments_url, @organization, commentable_type: "Block", commentable_id: block.id)
+      author = slack_escape(comment.creator.casual_name)
+      "<#{url}|#{author}: #{slack_escape(snippet)}>"
     end
 
     def observation_comment_line(comment)

@@ -140,7 +140,16 @@ RSpec.describe NavigationHelper, type: :helper do
       expect(url).to eq(helper.organization_assignment_path(company, assignment))
     end
 
+    it 'returns the document title and path for a Block commentable' do
+      document = create(:document, :with_text_block, organization: company, title: "Playbook")
+      block = document.blocks.first
+      label, url = helper.comments_index_parent_crumb(company, block)
+      expect(label).to eq("Playbook")
+      expect(url).to eq(helper.organization_clarity_document_path(company, document))
+    end
+
     it 'returns nil pair for unknown commentable' do
+
       expect(helper.comments_index_parent_crumb(company, Object.new)).to eq([nil, nil])
     end
   end

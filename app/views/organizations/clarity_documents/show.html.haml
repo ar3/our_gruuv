@@ -60,7 +60,18 @@
     %p.mb-0 It no longer appears in the active OG Clarity Library list, but remains viewable and its history is preserved.
 
 .mb-4
-  = render "organizations/clarity_documents/body", document: @document
+  - if clarity_document_show_block_comments?
+    = render "organizations/clarity_documents/reader_blocks",
+             document: @document,
+             blocks: @blocks,
+             comment_counts: @block_comment_counts,
+             organization: @organization
+    - if @removed_comment_blocks.any?
+      = render "organizations/clarity_documents/removed_block_comments",
+               blocks: @removed_comment_blocks,
+               organization: @organization
+  - else
+    = render "organizations/clarity_documents/body", document: @document
   - unless embed_mode? || public_clarity_view?
     = render "organizations/clarity_documents/reaction_bar",
              document: @document,

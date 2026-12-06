@@ -216,6 +216,7 @@ class SomethingInterestingQueryService
       observations_about_those_i_serve.count +
       observations_about_me.count +
       observation_comments.size +
+      block_comments.size +
       check_in_warnings_for_me.size +
       check_in_warnings_for_those_i_serve.size +
       public_slack_pogos_about_me.count +
@@ -234,6 +235,19 @@ class SomethingInterestingQueryService
       .includes(:creator, :commentable)
       .order(created_at: :desc)
       .select { |comment| interesting_observation_comment?(comment) }
+  end
+
+  # New comments on Clarity blocks the viewer owns, or threads they already joined.
+  def block_comments
+    return [] unless teammate
+
+    Comment
+      .where(organization_id: company.id)
+      .where("comments.created_at > ?", since)
+      .where.not(creator_id: person.id)
+      .includes(:creator, :commentable)
+      .order(created_at: :desc)
+      .select { |comment| interesting_block_comment?(comment) }
   end
 
   private
@@ -373,6 +387,13 @@ class SomethingInterestingQueryService
         last_finalized_at: last_finalized_at
       )
     end
+  end
+
+  def interesting_block_comment?(comment)
+    root = comment.root_commentable
+    return false unless root.is_a?(::Block)
+
+    ClarityLibrary::BlockCommentInterest.audience?(comment: comment, teammate: teammate)
   end
 
   def interesting_observation_comment?(comment)
