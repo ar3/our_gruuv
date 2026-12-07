@@ -1,14 +1,10 @@
--# locals: teams:, grouped:
+-# locals: teams:
 - family = teams_index_style_family
-- face_size = family == "people" ? 40 : 28
-- avatar_size = family == "people" ? 36 : 28
 .table-responsive
   %table.table.table-hover.mb-0
     %thead.table-light
       %tr
         %th Team
-        - unless grouped
-          %th Department
         %th= teams_index_style_column_label
     %tbody
       - teams.each do |team|
@@ -16,14 +12,6 @@
           %td
             = render "organizations/teams/team_identity",
                      team: team,
-                     organization: @organization,
-                     avatar_size: avatar_size,
-                     face_size: face_size
-          - unless grouped
-            %td
-              - if team.department
-                = link_to team.department.display_name, organization_department_path(@organization, team.department)
-              - else
-                %span.text-muted No Department
+                     organization: @organization
           %td
             = render "organizations/teams/style_cell", team: team, family: family

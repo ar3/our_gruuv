@@ -2,7 +2,7 @@
 - confidence ||= { empty: true, status: EngagementHealth::NEEDS_ATTENTION, item_statuses: [], goals: [] }
 - if confidence[:empty]
   .d-flex.flex-column.gap-1
-    %span.small.text-muted No team goals
+    %span.small.text-muted No started team goals
     - if can_view_goals
       - if can_create_goals
         = link_to "Create a team goal", new_organization_goal_path(organization, owner_id: "Team_#{team.id}"), class: "btn btn-sm btn-outline-primary"
@@ -26,4 +26,4 @@
       = EngagementHealth::STATUS_LABELS[confidence[:status]]
       %span.text-muted · #{total} #{'goal'.pluralize(total)}
     - if can_view_goals
-      = link_to "Team goals", organization_goals_path(organization, owner_id: "Team_#{team.id}"), class: "small"
+      = link_to "Started Team Goals", organization_goals_path(organization, owner_id: "Team_#{team.id}"), class: "small"

@@ -114,31 +114,26 @@
 .row.justify-content-center
   .col-lg-12
     - if @teams.any?
-      - if teams_index_grouped_view?
-        - @teams_by_department.each do |department, teams|
-          - stats = @department_stats[department] || { teams_count: 0 }
-          .card.mb-4
-            .card-header.bg-primary.text-white
-              %h5.mb-0.d-flex.align-items-center.justify-content-between
-                .d-flex.align-items-center.gap-2
-                  - if department
-                    = group_avatar(department, size: 28)
-                    = department.display_name
-                    = link_to organization_department_path(@organization, department), class: "text-white ms-2", title: "View department" do
-                      %i.bi.bi-link-45deg
-                  - else
-                    %i.bi.bi-question-circle
-                    No Department
-                .d-flex.align-items-center.gap-2
-                  %span.badge.bg-light.text-dark
-                    = stats[:teams_count]
-                    team#{'s' if stats[:teams_count] != 1}
-            .card-body.p-0
-              = render "organizations/teams/index_table", teams: teams, grouped: true
-      - else
+      - @teams_by_department.each do |department, teams|
+        - stats = @department_stats[department] || { teams_count: 0 }
         .card.mb-4
+          .card-header.bg-primary.text-white
+            %h5.mb-0.d-flex.align-items-center.justify-content-between
+              .d-flex.align-items-center.gap-2
+                - if department
+                  = group_avatar(department, size: 28)
+                  = department.display_name
+                  = link_to organization_department_path(@organization, department), class: "text-white ms-2", title: "View department" do
+                    %i.bi.bi-link-45deg
+                - else
+                  %i.bi.bi-question-circle
+                  No Department
+              .d-flex.align-items-center.gap-2
+                %span.badge.bg-light.text-dark
+                  = stats[:teams_count]
+                  team#{'s' if stats[:teams_count] != 1}
           .card-body.p-0
-            = render "organizations/teams/index_table", teams: @teams, grouped: false
+            = render "organizations/teams/index_table", teams: teams
     - else
       .alert.alert-info
         %h6.mb-2

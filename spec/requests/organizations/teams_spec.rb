@@ -237,7 +237,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include(organization_insights_teams_path(organization))
       expect(response.body).to include("Customize View")
       expect(response.body).to include("Goals-focused with team listed")
-      expect(response.body).to include("Goal Confidence")
+      expect(response.body).to include("Started Team Goals")
       expect(response.body).to include("General teams")
       expect(response.body).to include("Filters:")
       expect(response.body).to include(organization_team_path(organization, team_in_dept))
@@ -257,19 +257,15 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("All team types")
     end
 
-    it "renders the huddle-focused and people-focused views" do
+    it "renders the huddle-focused view" do
       team
       get organization_teams_path(organization, view: "huddle_grouped")
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Huddle-focused with team listed")
       expect(response.body).to include("Huddle")
       expect(response.body).to include(team.name)
-
-      get organization_teams_path(organization, view: "people_flat")
-      expect(response).to have_http_status(:success)
-      expect(response.body).to include("People-focused with team listed")
-      expect(response.body).to include("Members")
-      expect(response.body).to include(team.name)
+      expect(response.body).not_to include("People-focused")
+      expect(response.body).not_to include("· Flat")
     end
 
     it "renders outcomes and other catalog views" do
@@ -280,11 +276,21 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Primary outcomes")
       expect(response.body).to include("Preferred")
 
-      get organization_teams_path(organization, view: "clarity_flat")
+      get organization_teams_path(organization, view: "clarity_grouped")
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Library-focused with team listed")
       expect(response.body).to include("Clarity Library")
       expect(response.body).to include("linked")
+    end
+
+    it "links each listed team goal title" do
+      team
+      goal = create(:goal, creator: teammate, owner: team, title: "Cut cycle time", started_at: 1.week.ago, privacy_level: "everyone_in_company")
+      get organization_teams_path(organization, view: "goals_titles_grouped")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(organization_goal_path(organization, goal))
+      expect(response.body).to include("Cut cycle time")
+      expect(response.body).to include("Started Team Goals")
     end
   end
 
@@ -306,7 +312,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       patch update_view_organization_teams_path(organization), params: {
         member_of: "me",
         team_types: "all",
-        view: "people_flat",
+        view: "huddle_grouped",
         sort: "name",
         direction: "desc",
         spotlight: "none"
@@ -316,7 +322,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
           organization,
           member_of: "me",
           team_types: "all",
-          view: "people_flat",
+          view: "huddle_grouped",
           sort: "name",
           direction: "desc",
           spotlight: "none"
@@ -379,10 +385,9 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Library co-owners')
       expect(response.body).to include('Clarity docs this team owns')
       expect(response.body).to include('Team Playbook')
+      expect(response.body).to include(organization_clarity_document_path(organization, Document.find_by!(title: 'Team Playbook')))
       expect(response.body).to include('MAAP objects this team maintains')
       expect(response.body).to include('Maintained Assignment')
-      expect(response.body).to include('bi-hand-thumbs-up')
-      expect(response.body).to include('data-hover-popover')
     end
 
     it 'renders a compact react strip below linked unfurled clarity docs' do

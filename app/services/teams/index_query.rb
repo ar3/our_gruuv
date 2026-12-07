@@ -5,17 +5,15 @@ module Teams
   # other modern OG indexes. Membership filters must not clip preloaded members.
   class IndexQuery
     VIEW_STYLES = %w[
-      goals_grouped goals_flat
+      goals_grouped
       goals_titles_grouped
-      huddle_grouped huddle_flat
-      people_grouped people_flat
-      people_roster_flat
-      outcomes_grouped outcomes_flat
-      outcomes_detail_flat
+      huddle_grouped
+      outcomes_grouped
+      outcomes_detail_grouped
       assignments_grouped
-      clarity_flat
+      clarity_grouped
       maap_grouped
-      asana_flat
+      asana_grouped
       kudos_grouped
     ].freeze
     DEFAULT_VIEW_STYLE = "goals_grouped"

@@ -343,7 +343,6 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
       .where(owner_type: "Team", owner_id: @team.id)
       .unarchived
       .ordered
-      .includes(:blocks)
       .to_a
     linked_clarity = @team.clarity_documents.unarchived.ordered.includes(:owner, :blocks).to_a
     @owned_clarity_documents = owned_clarity.select { |document| policy(document).show? }

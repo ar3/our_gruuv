@@ -2,53 +2,39 @@
 
 module TeamsIndexHelper
   VIEW_STYLE_LABELS = {
-    "goals_grouped" => "Goals-focused with team listed · Grouped",
-    "goals_flat" => "Goals-focused with team listed · Flat",
-    "goals_titles_grouped" => "Goals-focused with titles · Grouped",
-    "huddle_grouped" => "Huddle-focused with team listed · Grouped",
-    "huddle_flat" => "Huddle-focused with team listed · Flat",
-    "people_grouped" => "People-focused with team listed · Grouped",
-    "people_flat" => "People-focused with team listed · Flat",
-    "people_roster_flat" => "People-focused with names · Flat",
-    "outcomes_grouped" => "Outcomes-focused with team listed · Grouped",
-    "outcomes_flat" => "Outcomes-focused with team listed · Flat",
-    "outcomes_detail_flat" => "Outcomes-focused with assignments · Flat",
-    "assignments_grouped" => "Assignments-focused with team listed · Grouped",
-    "clarity_flat" => "Library-focused with team listed · Flat",
-    "maap_grouped" => "MAAP-focused with team listed · Grouped",
-    "asana_flat" => "Asana-focused with team listed · Flat",
-    "kudos_grouped" => "Kudos-focused with team listed · Grouped"
+    "goals_grouped" => "Goals-focused with team listed",
+    "goals_titles_grouped" => "Goals-focused with titles",
+    "huddle_grouped" => "Huddle-focused with team listed",
+    "outcomes_grouped" => "Outcomes-focused with team listed",
+    "outcomes_detail_grouped" => "Outcomes-focused with assignments",
+    "assignments_grouped" => "Assignments-focused with team listed",
+    "clarity_grouped" => "Library-focused with team listed",
+    "maap_grouped" => "MAAP-focused with team listed",
+    "asana_grouped" => "Asana-focused with team listed",
+    "kudos_grouped" => "Kudos-focused with team listed"
   }.freeze
 
   VIEW_STYLE_GROUPS = [
     ["Preferred", [
-      ["Goals-focused with team listed · Grouped", "goals_grouped"],
-      ["Goals-focused with team listed · Flat", "goals_flat"],
-      ["Outcomes-focused with team listed · Grouped", "outcomes_grouped"],
-      ["Outcomes-focused with team listed · Flat", "outcomes_flat"],
-      ["People-focused with team listed · Grouped", "people_grouped"],
-      ["People-focused with team listed · Flat", "people_flat"]
+      ["Goals-focused with team listed", "goals_grouped"],
+      ["Outcomes-focused with team listed", "outcomes_grouped"]
     ]],
     ["More views", [
-      ["Goals-focused with titles · Grouped", "goals_titles_grouped"],
-      ["Huddle-focused with team listed · Grouped", "huddle_grouped"],
-      ["Huddle-focused with team listed · Flat", "huddle_flat"],
-      ["People-focused with names · Flat", "people_roster_flat"],
-      ["Outcomes-focused with assignments · Flat", "outcomes_detail_flat"],
-      ["Assignments-focused with team listed · Grouped", "assignments_grouped"],
-      ["Library-focused with team listed · Flat", "clarity_flat"],
-      ["MAAP-focused with team listed · Grouped", "maap_grouped"],
-      ["Asana-focused with team listed · Flat", "asana_flat"],
-      ["Kudos-focused with team listed · Grouped", "kudos_grouped"]
+      ["Goals-focused with titles", "goals_titles_grouped"],
+      ["Huddle-focused with team listed", "huddle_grouped"],
+      ["Outcomes-focused with assignments", "outcomes_detail_grouped"],
+      ["Assignments-focused with team listed", "assignments_grouped"],
+      ["Library-focused with team listed", "clarity_grouped"],
+      ["MAAP-focused with team listed", "maap_grouped"],
+      ["Asana-focused with team listed", "asana_grouped"],
+      ["Kudos-focused with team listed", "kudos_grouped"]
     ]]
   ].freeze
 
   STYLE_COLUMN_LABELS = {
-    "goals" => "Goal Confidence",
-    "goals_titles" => "Team goals",
+    "goals" => "Started Team Goals",
+    "goals_titles" => "Started Team Goals",
     "huddle" => "Huddle",
-    "people" => "Members",
-    "people_roster" => "Roster",
     "outcomes" => "Primary outcomes",
     "outcomes_detail" => "Outcomes and assignments",
     "assignments" => "Assignment needs",
@@ -84,12 +70,12 @@ module TeamsIndexHelper
     organization_teams_path(organization, query)
   end
 
-  def teams_index_grouped_view?(view = @view_style)
-    view.to_s.end_with?("_grouped")
+  def teams_index_grouped_view?(_view = @view_style)
+    true
   end
 
   def teams_index_style_family(view = @view_style)
-    view.to_s.sub(/_(grouped|flat)\z/, "")
+    view.to_s.sub(/_grouped\z/, "")
   end
 
   def teams_index_style_column_label(view = @view_style)

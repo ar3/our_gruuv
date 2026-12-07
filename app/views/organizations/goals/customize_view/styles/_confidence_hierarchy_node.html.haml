@@ -27,7 +27,7 @@
           %span.confidence-hierarchy-row__twisty
         %span.confidence-hierarchy-row__owner
           = goal_owner_image(goal, size: 20)
-        %span.confidence-hierarchy-row__title{tabindex: 0, data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "top", bs_custom_class: "confidence-hierarchy-goal-popover text-start", bs_content: confidence_hierarchy_goal_popover(goal, row) }}= goal.title
+        = link_to goal.title, organization_goal_path(@organization, goal), class: "confidence-hierarchy-row__title text-decoration-none", tabindex: 0, data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "top", bs_custom_class: "confidence-hierarchy-goal-popover text-start", bs_content: confidence_hierarchy_goal_popover(goal, row) }
         - if row.parent_count > 1
           %span.badge.text-bg-light.border.ms-1 shared ×#{row.parent_count}
         - if reference && shown_under

@@ -14,7 +14,10 @@
     %ul.list-unstyled.mb-0.small
       - goals.each do |goal|
         %li
-          = goal.title
+          - if @can_view_goals
+            = link_to goal.title, organization_goal_path(@organization, goal)
+          - else
+            = goal.title
           - if goal.most_likely_target_date
             %span.text-muted · #{format_date_in_user_timezone(goal.most_likely_target_date, nil, format: "%b %d")}
     - extra = Array((@confidence_by_team_id[team.id] || {})[:goals]).size - goals.size
@@ -29,20 +32,6 @@
              can_create_goals: @can_create_goals
 - when "huddle"
   = render "organizations/teams/huddle_cell", team: team
-- when "people"
-  %span.small.text-muted
-    = team.team_members.size
-    = "member".pluralize(team.team_members.size)
-    - if team.department
-      · #{team.department.display_name}
-- when "people_roster"
-  - names = team.team_members.first(8).map { |member| member.company_teammate.person.preferred_first_then_last_display_name }
-  - if names.any?
-    %span.small= names.join(", ")
-    - if team.team_members.size > 8
-      %span.small.text-muted and more
-  - else
-    %span.small.text-muted No members
 - when "outcomes"
   - outcomes = Array(data[:outcomes])
   - if outcomes.any?
