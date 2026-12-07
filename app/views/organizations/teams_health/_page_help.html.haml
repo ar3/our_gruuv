@@ -1,27 +1,35 @@
 .alert.alert-light.border
   %h3.fw-semibold.mb-2 Goal of this page
-  %p.mb-3 See whether teams are healthy on Team-owned Goal Confidence so the org can track progress toward more healthy teams.
+  %p.mb-3 See which teams need Goal Confidence or owned-document attention, then open the team that needs work.
 
   %h3.fw-semibold.mb-2 Context
   %p.mb-3
-    Team Goal Confidence uses the same Gruuv Health rules as teammate Goal Confidence (Healthy / Warning / Needs Attention).
-    Only goals owned by the Team are scored. Drafts are not scored; completed goals stay in-scope for #{TeamsHealthHelper::COMPLETED_GOAL_WINDOW_DAYS} days.
-    Best status wins for the team. Teams with no scored Team-owned goals are Needs Attention.
+    Team health uses two Gruuv Health indicators. Team Goal Confidence follows the same Healthy / Warning / Needs Attention rules as teammate Goal Confidence.
+    Owned-document health uses Clarity Library freshness on docs the team owns. Overall status is the worse of those two indicators.
 
   %h3.fw-semibold.mb-2 Specifics of this page
   %h5.fw-semibold.mb-2 What you see
   %ul.mb-3
-    %li Counts of active teams in each Goal Confidence status.
-    %li This v1 is a status summary only — open a team or Goals list for individual goals.
+    %li Spotlight counts of teams in the current type filter, by overall status.
+    %li Teams grouped by department. Default is general teams; switch to all team types to include Library co-owners and MAAP maintainers.
+    %li Each row shows overall status, Team Goal Confidence, and owned-document health, with links to the team and its goals.
+
+  %h5.fw-semibold.mb-2 Example
+  %p.mb-3
+    Fun committee has one started team goal last checked 91 days ago, and owns no documents. Goal Confidence is Needs Attention, owned documents are Healthy, overall is Needs Attention.
 
   %h5.fw-semibold.mb-2 Status legend
   %ul.list-unstyled.mb-0
     %li.mb-1
       %span.d-inline-block.rounded-circle.me-2.bg-success{style: "width:0.65rem;height:0.65rem;"}
-      Healthy — a scored Team-owned goal checked within #{TeamsHealthHelper::GOAL_CONFIDENCE_HEALTHY_DAYS} days
+      Healthy — overall is Healthy only when both indicators are Healthy
     %li.mb-1
       %span.d-inline-block.rounded-circle.me-2.bg-warning{style: "width:0.65rem;height:0.65rem;"}
-      Warning — best scored goal last checked #{TeamsHealthHelper::GOAL_CONFIDENCE_HEALTHY_DAYS + 1}–#{TeamsHealthHelper::GOAL_CONFIDENCE_NEEDS_ATTENTION_DAYS - 1} days ago
-    %li.mb-0
+      Warning — worse indicator is Warning
+    %li.mb-1
       %span.d-inline-block.rounded-circle.me-2.bg-danger{style: "width:0.65rem;height:0.65rem;"}
-      Needs Attention — ≥ #{TeamsHealthHelper::GOAL_CONFIDENCE_NEEDS_ATTENTION_DAYS} days, never checked, or no scored Team-owned goals
+      Needs Attention — worse indicator is Needs Attention
+    %li.mb-1
+      Goal Confidence — scored Team-owned goal checked within #{TeamsHealthHelper::GOAL_CONFIDENCE_HEALTHY_DAYS} days is Healthy; no scored team goals is Needs Attention
+    %li.mb-0
+      Owned documents — worst owned doc wins; a team with no owned documents is Healthy

@@ -5,7 +5,7 @@
   - object_lens_trailing = capture do
     = render "shared/page_help/header_info_button",
              collapse_id: page_help_id,
-             tooltip: "See how many teams are healthy on Team-owned Goal Confidence. Click for details."
+             tooltip: "See which teams need Goal Confidence or owned-document attention. Click for details."
   = render "shared/object_lens_header/switchers",
            organization: @organization,
            current_object: :teams,
@@ -30,30 +30,43 @@
             .teams-health-spotlight
               .row.text-center.align-items-end.g-3
                 .col-6.col-md-3
-                  .h3.text-primary.mb-0= @summary.total_teams
-                  %small.text-muted Total Active Teams
+                  .h3.text-primary.mb-0= @overview.total_teams
+                  %small.text-muted Teams in this view
                 .col-6.col-md-3
-                  .h3.text-success.mb-0= @summary.healthy_count
+                  .h3.text-success.mb-0= @overview.healthy_count
                   %small.text-muted Healthy
                 .col-6.col-md-3
-                  .h3.text-warning.mb-0= @summary.warning_count
+                  .h3.text-warning.mb-0= @overview.warning_count
                   %small.text-muted Warning
                 .col-6.col-md-3
-                  .h3.text-danger.mb-0= @summary.needs_attention_count
+                  .h3.text-danger.mb-0= @overview.needs_attention_count
                   %small.text-muted Needs Attention
           .col-md-3
-            - if @summary.needs_attention_count.positive?
+            - if @overview.needs_attention_count.positive?
               .alert.alert-danger.small.mb-0
                 %i.bi.bi-exclamation-triangle.me-2
-                %strong= "#{@summary.needs_attention_pct}% need attention"
-            - elsif @summary.total_teams.positive?
+                %strong= "#{@overview.needs_attention_pct}% need attention"
+            - elsif @overview.total_teams.positive?
               .alert.alert-success.small.mb-0
                 %i.bi.bi-check-circle.me-2
-                %strong= "#{@summary.healthy_pct}% healthy"
+                %strong= "#{@overview.healthy_pct}% healthy"
       .card-footer.bg-light
-        .small.text-muted
-          - teams_health_definition_lines.each do |line|
-            %div.mb-1= line
+        .row.align-items-start
+          .col-md-5
+            %small.text-muted.d-block.mb-2
+              %i.bi.bi-funnel.me-1
+              Filters:
+              - if @team_types == "all"
+                %span.badge.rounded-pill.text-bg-secondary.me-1 All team types
+              - else
+                %span.badge.rounded-pill.text-bg-secondary.me-1 General teams
+            .btn-group{role: "group", "aria-label" => "Team type filter"}
+              = link_to "General teams", teams_health_path_with(@organization, team_types: "general"), class: "btn btn-sm #{@team_types == 'all' ? 'btn-outline-secondary' : 'btn-primary'}"
+              = link_to "All team types", teams_health_path_with(@organization, team_types: "all"), class: "btn btn-sm #{@team_types == 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
+          .col-md-7
+            .small.text-muted
+              - teams_health_definition_lines.each do |line|
+                %div.mb-1= line
 
 .row.justify-content-center.mb-3
   .col-lg-12
@@ -63,3 +76,65 @@
       manager_id: nil,
       show_switcher: true,
       other_actions: []
+
+.row.justify-content-center
+  .col-lg-12
+    - if @overview.rows.empty?
+      .alert.alert-info.mb-0
+        %i.bi.bi-info-circle.me-2
+        No teams in this view.
+        - if @team_types != "all"
+          = link_to "Show all team types", teams_health_path_with(@organization, team_types: "all"), class: "alert-link ms-1"
+    - else
+      - @overview.teams_by_department.each do |department, rows|
+        .card.mb-4
+          .card-header.bg-primary.text-white
+            %h5.mb-0.d-flex.align-items-center.justify-content-between
+              .d-flex.align-items-center.gap-2
+                - if department
+                  = group_avatar(department, size: 28)
+                  = department.display_name
+                  = link_to organization_department_path(@organization, department), class: "text-white ms-2", title: "View department" do
+                    %i.bi.bi-link-45deg
+                - else
+                  %i.bi.bi-question-circle
+                  No Department
+              %span.badge.bg-light.text-dark
+                = rows.size
+                team#{'s' if rows.size != 1}
+          .card-body.p-0
+            .table-responsive
+              %table.table.table-hover.align-middle.mb-0
+                %thead.table-light
+                  %tr
+                    %th Team
+                    %th Overall
+                    %th Team Goal Confidence
+                    %th Owned documents
+                %tbody
+                  - rows.each do |row|
+                    %tr
+                      %td
+                        = link_to row.team.name, organization_team_path(@organization, row.team), class: "text-decoration-none fw-semibold"
+                        - if @team_types == "all" && !row.team.general?
+                          %span.badge.bg-light.text-dark.border.ms-1= row.team.team_type_label
+                      %td
+                        %span.badge{class: teams_health_status_badge_class(row.overall_status)}= teams_health_status_label(row.overall_status)
+                      %td
+                        .fw-semibold{class: teams_health_status_text_class(row.goal_status)}= teams_health_status_label(row.goal_status)
+                        .small.text-muted
+                          - if row.goals_empty
+                            No scored team goals
+                          - else
+                            = row.goal_count
+                            scored #{'goal'.pluralize(row.goal_count)}
+                        = link_to "Team goals", organization_goals_path(@organization, owner_id: "Team_#{row.team.id}"), class: "small"
+                      %td
+                        .fw-semibold{class: teams_health_status_text_class(row.doc_status)}= teams_health_status_label(row.doc_status)
+                        .small.text-muted
+                          - if row.doc_count.zero?
+                            No owned documents
+                          - else
+                            = row.doc_count
+                            owned #{'document'.pluralize(row.doc_count)}
+                        = link_to "Team page", organization_team_path(@organization, row.team), class: "small"

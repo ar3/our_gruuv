@@ -6,7 +6,11 @@ class Organizations::TeamsHealthController < Organizations::OrganizationNamespac
 
   def index
     authorize @organization, :teams_health?
-    @summary = TeamsHealth::Summary.new(organization: @organization).call
+    @team_types = TeamsHealth::Overview.normalize_team_types(params[:team_types])
+    @overview = TeamsHealth::Overview.new(
+      organization: @organization,
+      team_types: @team_types
+    ).call
   end
 
   private

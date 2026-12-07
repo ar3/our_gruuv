@@ -15,24 +15,43 @@ RSpec.describe "Teams Health", type: :request do
   end
 
   describe "GET /organizations/:organization_id/teams_health" do
-    it "returns success and shows Team Goal Confidence summary" do
-      create(:team, company: company, name: "Alpha Squad")
+    it "returns success and shows Team Health summary plus team rows" do
+      team = create(:team, company: company, name: "Alpha Squad")
+      create(:team, :library_co_owners, company: company, name: "Library owners")
 
       get organization_teams_health_path(company)
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Teams Health")
       expect(response.body).to include("teamsHealthPageHelp")
       expect(response.body).to include("Goal of this page")
-      expect(response.body).to include("Total Active Teams")
+      expect(response.body).to include("Teams in this view")
       expect(response.body).to include("Healthy")
       expect(response.body).to include("Warning")
       expect(response.body).to include("Needs Attention")
-      expect(response.body).to include("Team-owned")
+      expect(response.body).to include("Team Goal Confidence")
+      expect(response.body).to include("Owned documents")
+      expect(response.body).to include("General teams")
+      expect(response.body).to include("All team types")
+      expect(response.body).to include("Alpha Squad")
+      expect(response.body).to include(organization_team_path(company, team))
+      expect(response.body).not_to include("Library owners")
       expect(response.body).to include("Switch object")
       expect(response.body).to include("Switch page type")
       expect(response.body).to include(organization_teams_path(company))
       expect(response.body).to include(organization_insights_teams_path(company))
       expect(response.body).to include("health-dashboard-toolbar")
+    end
+
+    it "lists special team types when the all-types filter is on" do
+      create(:team, company: company, name: "Alpha Squad")
+      library_team = create(:team, :library_co_owners, company: company, name: "Library owners")
+
+      get organization_teams_health_path(company, team_types: "all")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Alpha Squad")
+      expect(response.body).to include("Library owners")
+      expect(response.body).to include(organization_team_path(company, library_team))
+      expect(response.body).to include("All team types")
     end
   end
 end

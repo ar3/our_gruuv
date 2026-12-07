@@ -6,9 +6,10 @@ RSpec.describe TeamsHealth::Summary do
   let(:company) { create(:organization, :company) }
   let(:creator) { create(:teammate, organization: company) }
 
-  it "counts active teams by Goal Confidence status using Team-owned goals" do
+  it "counts all active teams by overall health, including special team types" do
     healthy_team = create(:team, company: company, name: "Healthy")
     empty_team = create(:team, company: company, name: "Empty")
+    create(:team, :library_co_owners, company: company, name: "Library owners")
     create(:team, company: company, name: "Archived", deleted_at: Time.current)
 
     goal = create(
@@ -23,9 +24,9 @@ RSpec.describe TeamsHealth::Summary do
 
     result = described_class.new(organization: company).call
 
-    expect(result.total_teams).to eq(2)
+    expect(result.total_teams).to eq(3)
     expect(result.healthy_count).to eq(1)
-    expect(result.needs_attention_count).to eq(1)
+    expect(result.needs_attention_count).to eq(2)
     expect(result.warning_count).to eq(0)
     expect(empty_team).to be_present
   end
