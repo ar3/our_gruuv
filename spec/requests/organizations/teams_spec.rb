@@ -235,6 +235,93 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("teamsListPageHelp")
       expect(response.body).to include(organization_teams_health_path(organization))
       expect(response.body).to include(organization_insights_teams_path(organization))
+      expect(response.body).to include("Customize View")
+      expect(response.body).to include("Goals-focused with team listed")
+      expect(response.body).to include("Goal Confidence")
+      expect(response.body).to include("General teams")
+      expect(response.body).to include("Filters:")
+      expect(response.body).to include(organization_team_path(organization, team_in_dept))
+      expect(response.body).not_to include(edit_organization_team_path(organization, team_in_dept))
+      expect(response.body).not_to include(">Actions<")
+    end
+
+    it "hides special team types by default and shows them with a badge when asked" do
+      special = create(:team, :library_co_owners, company: organization, name: "Library Co-owners Bench")
+      get organization_teams_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include(special.name)
+
+      get organization_teams_path(organization, team_types: "all")
+      expect(response.body).to include(special.name)
+      expect(response.body).to include("Library co-owners")
+      expect(response.body).to include("All team types")
+    end
+
+    it "renders the huddle-focused and people-focused views" do
+      team
+      get organization_teams_path(organization, view: "huddle_grouped")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Huddle-focused with team listed")
+      expect(response.body).to include("Huddle")
+      expect(response.body).to include(team.name)
+
+      get organization_teams_path(organization, view: "people_flat")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("People-focused with team listed")
+      expect(response.body).to include("Members")
+      expect(response.body).to include(team.name)
+    end
+
+    it "renders outcomes and other catalog views" do
+      team
+      get organization_teams_path(organization, view: "outcomes_grouped")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Outcomes-focused with team listed")
+      expect(response.body).to include("Primary outcomes")
+      expect(response.body).to include("Preferred")
+
+      get organization_teams_path(organization, view: "clarity_flat")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Library-focused with team listed")
+      expect(response.body).to include("Clarity Library")
+      expect(response.body).to include("linked")
+    end
+  end
+
+  describe "GET /organizations/:organization_id/teams/customize_view" do
+    it "returns success and renders the customize form" do
+      get customize_view_organization_teams_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Customize Teams View")
+      expect(response.body).to include("Just my teams")
+      expect(response.body).to include("All team types")
+      expect(response.body).to include("Goals-focused with team listed")
+      expect(response.body).to include("Outcomes-focused with team listed")
+      expect(response.body).to include("Apply View")
+    end
+  end
+
+  describe "PATCH /organizations/:organization_id/teams/update_view" do
+    it "redirects back to the teams list with the chosen view params" do
+      patch update_view_organization_teams_path(organization), params: {
+        member_of: "me",
+        team_types: "all",
+        view: "people_flat",
+        sort: "name",
+        direction: "desc",
+        spotlight: "none"
+      }
+      expect(response).to redirect_to(
+        organization_teams_path(
+          organization,
+          member_of: "me",
+          team_types: "all",
+          view: "people_flat",
+          sort: "name",
+          direction: "desc",
+          spotlight: "none"
+        )
+      )
     end
   end
 
@@ -548,6 +635,22 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Show all Teams')
       expect(response.body).to include('Show Just My Teams')
+    end
+
+    it 'still shows every teammate on a filtered team' do
+      other_person = create(:person, first_name: 'Riley', last_name: 'Chen')
+      other_teammate = create(:teammate, person: other_person, organization: organization,
+                             first_employed_at: 1.year.ago, last_terminated_at: nil)
+      create(:team_member, team: team, company_teammate: teammate)
+      create(:team_member, team: team, company_teammate: other_teammate)
+
+      get organization_teams_path(organization, member_of: 'me')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(team.name)
+      expect(response.body).to match(/2\s+members/)
+      expect(response.body).to include(other_teammate.person.preferred_first_then_last_display_name)
+      expect(response.body).to include(organization_company_teammate_path(organization, other_teammate))
     end
   end
 end

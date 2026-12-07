@@ -11,6 +11,7 @@ module ApplicationHelper
   include GroupAvatarHelper
   include AssociableGoalsHelper
   include TeamAssignmentNeedsHelper
+  include TeamsIndexHelper
   include OgCandidateIdentityHelper
 
   # For +*_organization_company_teammate_path(organization, teammate)+ — pass this as the teammate

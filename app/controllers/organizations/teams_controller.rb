@@ -17,21 +17,29 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
 
   def index
     authorize @organization, :show?
-    @teams = Team.for_company(@organization).active.ordered
-      .includes(:team_members, :company_teammates, :huddles, department: { profile_image_attachment: :blob })
-      .with_attached_profile_image
-    if params[:member_of] == 'me' && current_company_teammate
-      @teams = @teams.joins(:team_members).where(team_members: { company_teammate_id: current_company_teammate.id }).distinct
-      @my_teams_filter = true
-    end
-    teams_array = @teams.to_a
-    grouped = teams_array.group_by(&:department)
-    @teams_by_department = grouped.sort_by { |dept, _| dept ? [1, dept.display_name.to_s.downcase] : [0, ''] }.to_h
-    @teams_by_department.each_value { |list| list.sort_by! { |team| team.name.to_s.downcase } }
-    @department_stats = {}
-    @teams_by_department.each do |dept, list|
-      @department_stats[dept] = { teams_count: list.size }
-    end
+    load_teams_index
+  end
+
+  def customize_view
+    authorize @organization, :show?
+    load_teams_index
+    return_params = params.except(:controller, :action, :page).permit!.to_h
+    @return_url = organization_teams_path(@organization, return_params)
+    @return_text = "Back to Teams"
+    render layout: "overlay"
+  end
+
+  def update_view
+    authorize @organization, :show?
+    redirect_params = {}
+    redirect_params[:member_of] = "me" if params[:member_of].to_s == "me"
+    team_types = Teams::IndexQuery.normalize(params[:team_types], Teams::IndexQuery::TEAM_TYPE_FILTERS, Teams::IndexQuery::DEFAULT_TEAM_TYPES)
+    redirect_params[:team_types] = team_types if team_types == "all"
+    redirect_params[:view] = Teams::IndexQuery.normalize(params[:view], Teams::IndexQuery::VIEW_STYLES, Teams::IndexQuery::DEFAULT_VIEW_STYLE)
+    redirect_params[:sort] = Teams::IndexQuery.normalize(params[:sort], Teams::IndexQuery::SORTS, Teams::IndexQuery::DEFAULT_SORT)
+    redirect_params[:direction] = Teams::IndexQuery.normalize(params[:direction], Teams::IndexQuery::DIRECTIONS, Teams::IndexQuery::DEFAULT_DIRECTION)
+    redirect_params[:spotlight] = Teams::IndexQuery.normalize(params[:spotlight], Teams::IndexQuery::SPOTLIGHTS, Teams::IndexQuery::DEFAULT_SPOTLIGHT)
+    redirect_to organization_teams_path(@organization, redirect_params)
   end
 
   def show
@@ -261,6 +269,32 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
   end
 
   private
+
+  def load_teams_index
+    result = Teams::IndexQuery.call(
+      organization: @organization,
+      params: params,
+      current_teammate: current_company_teammate,
+      current_person: current_person
+    )
+    @teams = result.teams
+    @teams_by_department = result.teams_by_department
+    @view_style = result.view_style
+    @sort = result.sort
+    @direction = result.direction
+    @current_spotlight = result.spotlight
+    @my_teams_filter = result.member_of_me
+    @team_types_filter = result.team_types
+    @confidence_by_team_id = result.confidence_by_team_id
+    @style_data_by_team_id = result.style_data_by_team_id
+    @spotlight_stats = result.spotlight_stats
+    @can_view_goals = policy(@organization).view_goals?
+    @can_create_goals = policy(Goal).create?
+    @department_stats = {}
+    @teams_by_department.each do |dept, list|
+      @department_stats[dept] = { teams_count: list.size }
+    end
+  end
 
   def set_team
     # Extract ID from params (handles both "123" and "123-name" formats)

@@ -1,0 +1,97 @@
+-# locals: team:, family:
+- data = (@style_data_by_team_id || {})[team.id] || {}
+- case family
+- when "goals"
+  = render "organizations/teams/confidence_bar",
+           team: team,
+           organization: @organization,
+           confidence: @confidence_by_team_id[team.id],
+           can_view_goals: @can_view_goals,
+           can_create_goals: @can_create_goals
+- when "goals_titles"
+  - goals = Array((@confidence_by_team_id[team.id] || {})[:goals]).first(3)
+  - if goals.any?
+    %ul.list-unstyled.mb-0.small
+      - goals.each do |goal|
+        %li
+          = goal.title
+          - if goal.most_likely_target_date
+            %span.text-muted · #{format_date_in_user_timezone(goal.most_likely_target_date, nil, format: "%b %d")}
+    - extra = Array((@confidence_by_team_id[team.id] || {})[:goals]).size - goals.size
+    - if extra.positive?
+      %span.small.text-muted and #{extra} more
+  - else
+    = render "organizations/teams/confidence_bar",
+             team: team,
+             organization: @organization,
+             confidence: @confidence_by_team_id[team.id],
+             can_view_goals: @can_view_goals,
+             can_create_goals: @can_create_goals
+- when "huddle"
+  = render "organizations/teams/huddle_cell", team: team
+- when "people"
+  %span.small.text-muted
+    = team.team_members.size
+    = "member".pluralize(team.team_members.size)
+    - if team.department
+      · #{team.department.display_name}
+- when "people_roster"
+  - names = team.team_members.first(8).map { |member| member.company_teammate.person.preferred_first_then_last_display_name }
+  - if names.any?
+    %span.small= names.join(", ")
+    - if team.team_members.size > 8
+      %span.small.text-muted and more
+  - else
+    %span.small.text-muted No members
+- when "outcomes"
+  - outcomes = Array(data[:outcomes])
+  - if outcomes.any?
+    %ul.list-unstyled.mb-0.small
+      - outcomes.first(2).each do |row|
+        %li= row.assignment_outcome.description
+    - if outcomes.size > 2
+      %span.small.text-muted and #{outcomes.size - 2} more
+  - else
+    %span.small.text-muted No primary outcomes
+- when "outcomes_detail"
+  - outcomes = Array(data[:outcomes])
+  - if outcomes.any?
+    %ul.list-unstyled.mb-0.small
+      - outcomes.first(3).each do |row|
+        %li
+          = row.assignment_outcome.description
+          %span.text-muted · #{row.assignment_outcome.assignment.title}
+  - else
+    %span.small.text-muted No primary outcomes
+- when "assignments"
+  - needs = Array(data[:assignment_needs])
+  - if needs.any?
+    %span.small
+      = needs.size
+      = "assignment".pluralize(needs.size)
+    %div.small.text-muted= needs.first(3).map { |need| need.assignment.title }.join(", ")
+  - else
+    %span.small.text-muted No assignment needs
+- when "clarity"
+  %span.small
+    = data[:linked_clarity_count].to_i
+    linked
+    ·
+    = data[:owned_clarity_count].to_i
+    owned
+- when "maap"
+  %span.small
+    = data[:maintained_count].to_i
+    maintained
+    = "object".pluralize(data[:maintained_count].to_i)
+- when "asana"
+  - if data[:asana_url].present?
+    = link_to "Asana linked", data[:asana_url], class: "small", target: "_blank", rel: "noopener"
+  - else
+    %span.small.text-muted No Asana link
+- when "kudos"
+  %span.small
+    = data[:kudos_count].to_i
+    in 14 days
+- else
+  %span.small.text-muted —

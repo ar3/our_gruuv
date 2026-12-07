@@ -1,5 +1,7 @@
 - content_for :title, @my_teams_filter ? "My Teams" : "Teams"
 - page_help_id = "teamsListPageHelp"
+- filter_pills = Teams::IndexFilterDisplay.pills(params: request.query_parameters)
+- customize_params = request.query_parameters.except("controller", "action", "page")
 
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: (@my_teams_filter ? "My Teams" : "Teams"), url: nil }])
@@ -8,7 +10,7 @@
   - object_lens_trailing = capture do
     = render "shared/page_help/header_info_button",
              collapse_id: page_help_id,
-             tooltip: "Browse teams and membership. Click for details."
+             tooltip: "Browse teams, membership, and Team-owned Goal Confidence. Click for details."
     - if policy(@organization).manage_departments_and_teams?
       = link_to new_organization_team_path(@organization),
                 class: "btn btn-primary",
@@ -27,89 +29,116 @@
            current_lens: :list,
            trailing: object_lens_trailing
 
+- content_for :header_action do
+  = link_to customize_view_organization_teams_path(@organization, customize_params), class: "btn btn-outline-secondary" do
+    %i.bi.bi-funnel.me-2
+    Customize View
+
 .collapse.mb-4{id: page_help_id}
   = render "organizations/teams/page_help"
 
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      - if @current_spotlight == "confidence_overview"
+        .card-body
+          .row.text-center.g-3
+            .col-6.col-md-3
+              .h3.text-primary.mb-0= @spotlight_stats[:total_teams]
+              %small.text-muted Teams in this view
+            .col-6.col-md-3
+              .h3.text-success.mb-0= @spotlight_stats[:healthy_count]
+              %small.text-muted Healthy
+            .col-6.col-md-3
+              .h3.text-warning.mb-0= @spotlight_stats[:warning_count]
+              %small.text-muted Warning
+            .col-6.col-md-3
+              .h3.text-danger.mb-0= @spotlight_stats[:needs_attention_count]
+              %small.text-muted Needs Attention
+          %p.small.text-muted.mb-0.mt-3.text-center
+            Team-owned Goal Confidence for the teams currently listed.
+            = @spotlight_stats[:teams_without_goals]
+            with no scored team goals.
+            = link_to "Open Teams Health", organization_teams_health_path(@organization), class: "ms-1"
+      .card-footer.bg-light
+        .row.align-items-start
+          .col-md-6
+            %small.text-muted.d-block.mb-2
+              %i.bi.bi-funnel.me-1
+              Filters:
+              - if filter_pills.any?
+                - filter_pills.each do |pill|
+                  %span.badge.rounded-pill.text-bg-secondary.me-1= pill.label
+              - else
+                %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1 General teams
+            .d-flex.flex-wrap.gap-2.mb-2
+              .btn-group{role: "group", "aria-label" => "Team membership filter"}
+                = link_to "Show all Teams", teams_index_path_with(@organization, member_of: nil), class: "btn btn-sm #{@my_teams_filter ? 'btn-outline-secondary' : 'btn-primary'}"
+                = link_to "Show Just My Teams", teams_index_path_with(@organization, member_of: "me"), class: "btn btn-sm #{@my_teams_filter ? 'btn-primary' : 'btn-outline-secondary'}"
+              .btn-group{role: "group", "aria-label" => "Team type filter"}
+                = link_to "General teams", teams_index_path_with(@organization, team_types: nil), class: "btn btn-sm #{@team_types_filter == 'all' ? 'btn-outline-secondary' : 'btn-primary'}"
+                = link_to "All team types", teams_index_path_with(@organization, team_types: "all"), class: "btn btn-sm #{@team_types_filter == 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
+            %small.text-muted.d-block
+              Same filters can be set in
+              = link_to "Customize View", customize_view_organization_teams_path(@organization, customize_params), class: "link-secondary"
+          .col-md-6.text-md-end.mt-2.mt-md-0
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "View",
+                     icon: "eye",
+                     current_label: teams_index_view_style_label(@view_style),
+                     current_value: @view_style,
+                     groups: TeamsIndexHelper::VIEW_STYLE_GROUPS,
+                     path_for: ->(value) { teams_index_path_with(@organization, view: value) }
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "Sort",
+                     icon: "sort-down",
+                     current_label: teams_index_sort_label(@sort),
+                     current_value: @sort,
+                     options: TeamsIndexHelper::SORT_OPTIONS,
+                     path_for: ->(value) { teams_index_path_with(@organization, sort: value) }
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "Direction",
+                     icon: "arrow-down-up",
+                     current_label: teams_index_direction_label(@direction),
+                     current_value: @direction,
+                     options: TeamsIndexHelper::DIRECTION_OPTIONS,
+                     path_for: ->(value) { teams_index_path_with(@organization, direction: value) }
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "Spotlight",
+                     icon: "lightning",
+                     current_label: teams_index_spotlight_label(@current_spotlight),
+                     current_value: @current_spotlight,
+                     options: TeamsIndexHelper::SPOTLIGHT_OPTIONS,
+                     path_for: ->(value) { teams_index_path_with(@organization, spotlight: value) }
+
 .row.justify-content-center
   .col-lg-12
-    .mb-3
-      .btn-group{role: "group"}
-        = link_to "Show all Teams", organization_teams_path(@organization), class: "btn #{@my_teams_filter ? 'btn-outline-secondary' : 'btn-primary'}"
-        = link_to "Show Just My Teams", organization_teams_path(@organization, member_of: "me"), class: "btn #{@my_teams_filter ? 'btn-primary' : 'btn-outline-secondary'}"
-    - if @teams_by_department.any?
-      - @teams_by_department.each do |department, teams|
-        - stats = @department_stats[department] || { teams_count: 0 }
+    - if @teams.any?
+      - if teams_index_grouped_view?
+        - @teams_by_department.each do |department, teams|
+          - stats = @department_stats[department] || { teams_count: 0 }
+          .card.mb-4
+            .card-header.bg-primary.text-white
+              %h5.mb-0.d-flex.align-items-center.justify-content-between
+                .d-flex.align-items-center.gap-2
+                  - if department
+                    = group_avatar(department, size: 28)
+                    = department.display_name
+                    = link_to organization_department_path(@organization, department), class: "text-white ms-2", title: "View department" do
+                      %i.bi.bi-link-45deg
+                  - else
+                    %i.bi.bi-question-circle
+                    No Department
+                .d-flex.align-items-center.gap-2
+                  %span.badge.bg-light.text-dark
+                    = stats[:teams_count]
+                    team#{'s' if stats[:teams_count] != 1}
+            .card-body.p-0
+              = render "organizations/teams/index_table", teams: teams, grouped: true
+      - else
         .card.mb-4
-          .card-header.bg-primary.text-white
-            %h5.mb-0.d-flex.align-items-center.justify-content-between
-              .d-flex.align-items-center.gap-2
-                - if department
-                  = group_avatar(department, size: 28)
-                  = department.display_name
-                  = link_to organization_department_path(@organization, department), class: "text-white ms-2", title: "View department" do
-                    %i.bi.bi-link-45deg
-                - else
-                  %i.bi.bi-question-circle
-                  No Department
-              .d-flex.align-items-center.gap-2
-                %span.badge.bg-light.text-dark
-                  = stats[:teams_count]
-                  team#{'s' if stats[:teams_count] != 1}
           .card-body.p-0
-            .table-responsive
-              %table.table.table-hover.mb-0
-                %thead.table-light
-                  %tr
-                    %th Name
-                    %th Huddle
-                    %th Actions
-                %tbody
-                  - teams.each do |team|
-                    - last_huddle = team.huddles.max_by(&:started_at)
-                    - active_huddle = team.huddles.select { |h| h.expires_at && h.expires_at > Time.current }.max_by(&:started_at)
-                    %tr
-                      %td
-                        .d-flex.flex-column
-                          = link_to organization_team_path(@organization, team), class: "text-decoration-none d-flex align-items-center gap-2" do
-                            = group_avatar(team, size: 28)
-                            %span= team.name
-                          - member_teammates = team.team_members.first(10).map(&:company_teammate)
-                          - member_count = team.team_members.count
-                          .d-flex.align-items-center.mt-1.flex-wrap
-                            - if member_teammates.any?
-                              .d-flex.align-items-center{style: "margin-left: -0.25rem;"}
-                                - member_teammates.each_with_index do |teammate, idx|
-                                  = link_to organization_company_teammate_path(@organization, teammate), class: "d-inline-block text-decoration-none rounded-circle border border-2 border-white shadow-sm", style: "width: 28px; height: 28px; overflow: hidden; box-sizing: content-box; margin-left: #{idx.zero? ? 0 : -0.5}rem; z-index: #{member_teammates.size - idx};", title: teammate.person.preferred_first_then_last_display_name, data: { bs_toggle: "tooltip", bs_placement: "top" } do
-                                    = teammate_profile_image(teammate, size: 28)
-                              - if member_count > 10
-                                %span.small.text-muted.ms-1 and more
-                            %span.small.text-muted.ms-1
-                              |
-                              = member_count
-                              = "member".pluralize(member_count)
-                      %td
-                        .d-flex.flex-column.gap-1
-                          - if last_huddle
-                            %span.small.text-muted
-                              Last:
-                              = format_date_in_user_timezone(last_huddle.started_at, nil, format: "%b %d, %Y")
-                          - else
-                            %span.small.text-muted Never
-                          - if active_huddle
-                            = link_to join_huddle_path(active_huddle), class: "btn btn-sm btn-success" do
-                              %i.bi.bi-box-arrow-in-right.me-1
-                              Join
-                          - elsif team.huddle_slack_configured?
-                            = button_to start_huddle_from_team_huddles_path(team_id: team.id), method: :post, class: "btn btn-sm btn-primary", data: { turbo: false } do
-                              %i.bi.bi-plus-circle.me-1
-                              Start
-                      %td
-                        .d-flex.gap-2
-                          = link_to organization_team_path(@organization, team), class: "btn btn-sm btn-outline-primary" do
-                            %i.bi.bi-eye
-                          - if policy(team).update?
-                            = link_to edit_organization_team_path(@organization, team), class: "btn btn-sm btn-outline-secondary" do
-                              %i.bi.bi-pencil
+            = render "organizations/teams/index_table", teams: @teams, grouped: false
     - else
       .alert.alert-info
         %h6.mb-2
@@ -120,7 +149,7 @@
             You're not a member of any teams yet.
             = link_to "View all teams", organization_teams_path(@organization), class: "alert-link"
           - else
-            This organization doesn't have any teams yet.
+            This organization doesn't have any general teams in this view yet.
             Create your first team to get started!
         - if !@my_teams_filter && policy(@organization).manage_departments_and_teams?
           = link_to "Create First Team", new_organization_team_path(@organization), class: "btn btn-primary btn-sm"

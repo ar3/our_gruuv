@@ -72,23 +72,28 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
       expect(body).to include('>ositions</span>')
       expect(body.index('Explore:')).to be > body.index('og_academy_quick_start')
       expect(body.index('Explore:')).to be < body.index('og-academy-milestones')
+      health_label = "you and your team&#39;s OG Health"
       library_label = "#{company.name} Library"
+      teams_label = "#{company.name} teams"
       scorecard_label = "#{company.name} OG Scorecard"
       leaderboard_label = "#{company.name} OG Leaderboard"
-      expect(body).to include('… or explore the')
+      expect(body).to include('… or explore')
+      expect(body).to include(health_label)
       expect(body).to include(library_label)
+      expect(body).to include(teams_label)
       expect(body).to include(scorecard_label)
-      expect(body).to include('OG Health')
       expect(body).to include(leaderboard_label)
-      expect(body).to include(organization_clarity_documents_path(company))
-      expect(body).to include(organization_insights_og_scorecard_path(company))
       expect(body).to include(organization_protect_flow_path(company))
+      expect(body).to include(organization_clarity_documents_path(company))
+      expect(body).to include(organization_teams_path(company))
+      expect(body).to include(organization_insights_og_scorecard_path(company))
       expect(body).to include(organization_insights_real_og_leaders_path(company))
-      expect(body.index(library_label)).to be > body.index('Explore:')
-      expect(body.index(library_label)).to be < body.index(scorecard_label)
-      expect(body.index(scorecard_label)).to be < body.index('OG Health')
-      expect(body.index('OG Health')).to be < body.index(leaderboard_label)
-      expect(body.index(library_label)).to be < body.index('og-academy-milestones')
+      expect(body.index(health_label)).to be > body.index('Explore:')
+      expect(body.index(health_label)).to be < body.index(library_label)
+      expect(body.index(library_label)).to be < body.index(teams_label)
+      expect(body.index(teams_label)).to be < body.index(scorecard_label)
+      expect(body.index(scorecard_label)).to be < body.index(leaderboard_label)
+      expect(body.index(health_label)).to be < body.index('og-academy-milestones')
     end
   end
 

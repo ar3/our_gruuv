@@ -1,0 +1,23 @@
+-# locals: team:, organization:, avatar_size: 28, face_size: 28
+- avatar_size = local_assigns.fetch(:avatar_size, 28)
+- face_size = local_assigns.fetch(:face_size, 28)
+.d-flex.flex-column
+  = link_to organization_team_path(organization, team), class: "text-decoration-none d-flex align-items-center gap-2" do
+    = group_avatar(team, size: avatar_size)
+    %span= team.name
+    - if teams_index_show_type_badge?(team)
+      %span.badge.bg-light.text-dark.border= team.team_type_label
+  - member_teammates = team.team_members.first(10).map(&:company_teammate)
+  - member_count = team.team_members.size
+  .d-flex.align-items-center.mt-1.flex-wrap
+    - if member_teammates.any?
+      .d-flex.align-items-center{style: "margin-left: -0.25rem;"}
+        - member_teammates.each_with_index do |teammate, idx|
+          = link_to organization_company_teammate_path(organization, teammate), class: "d-inline-block text-decoration-none rounded-circle border border-2 border-white shadow-sm", style: "width: #{face_size}px; height: #{face_size}px; overflow: hidden; box-sizing: content-box; margin-left: #{idx.zero? ? 0 : -0.5}rem; z-index: #{member_teammates.size - idx};", title: teammate.person.preferred_first_then_last_display_name, data: { bs_toggle: "tooltip", bs_placement: "top" } do
+            = teammate_profile_image(teammate, size: face_size)
+      - if member_count > 10
+        %span.small.text-muted.ms-1 and more
+    %span.small.text-muted.ms-1
+      |
+      = member_count
+      = "member".pluralize(member_count)

@@ -47,10 +47,12 @@
           = og_academy_explore_dropcap_label(label)
   - org_name = current_organization.name.presence || "Company"
   %p.small.text-muted.mt-2.mb-0
-    … or explore the
-    #{link_to "#{org_name} Library", organization_clarity_documents_path(current_organization), class: "link-secondary"},
+    … or explore
+    #{link_to "you and your team's OG Health", organization_protect_flow_path(current_organization), class: "link-secondary"},
+    the #{link_to "#{org_name} Library", organization_clarity_documents_path(current_organization), class: "link-secondary"},
+    the #{link_to "#{org_name} teams", organization_teams_path(current_organization), class: "link-secondary"},
     the #{link_to "#{org_name} OG Scorecard", organization_insights_og_scorecard_path(current_organization), class: "link-secondary"},
-    #{link_to "OG Health", organization_protect_flow_path(current_organization), class: "link-secondary"}, or the
+    or the
     = link_to "#{org_name} OG Leaderboard", organization_insights_real_og_leaders_path(current_organization), class: "link-secondary"
 
 -# ——— 2. Practice milestones ———

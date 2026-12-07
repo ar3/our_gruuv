@@ -1,0 +1,29 @@
+-# locals: team:, organization:, confidence:, can_view_goals:, can_create_goals:
+- confidence ||= { empty: true, status: EngagementHealth::NEEDS_ATTENTION, item_statuses: [], goals: [] }
+- if confidence[:empty]
+  .d-flex.flex-column.gap-1
+    %span.small.text-muted No team goals
+    - if can_view_goals
+      - if can_create_goals
+        = link_to "Create a team goal", new_organization_goal_path(organization, owner_id: "Team_#{team.id}"), class: "btn btn-sm btn-outline-primary"
+      - else
+        = link_to "View team goals", organization_goals_path(organization, owner_id: "Team_#{team.id}"), class: "btn btn-sm btn-outline-secondary"
+- else
+  - statuses = Array(confidence[:item_statuses])
+  - total = statuses.size
+  - healthy = statuses.count(EngagementHealth::HEALTHY)
+  - warning = statuses.count(EngagementHealth::WARNING)
+  - needs = statuses.count(EngagementHealth::NEEDS_ATTENTION)
+  .d-flex.flex-column.gap-1
+    .progress{style: "height: 0.65rem;", role: "img", "aria-label" => "#{EngagementHealth::STATUS_LABELS[confidence[:status]]} team goal confidence"}
+      - if healthy.positive?
+        .progress-bar.bg-success{style: "width: #{(healthy.to_f / total * 100).round}%"}
+      - if warning.positive?
+        .progress-bar.bg-warning{style: "width: #{(warning.to_f / total * 100).round}%"}
+      - if needs.positive?
+        .progress-bar.bg-danger{style: "width: #{(needs.to_f / total * 100).round}%"}
+    %span.small{class: teams_index_confidence_text_class(confidence[:status])}
+      = EngagementHealth::STATUS_LABELS[confidence[:status]]
+      %span.text-muted · #{total} #{'goal'.pluralize(total)}
+    - if can_view_goals
+      = link_to "Team goals", organization_goals_path(organization, owner_id: "Team_#{team.id}"), class: "small"

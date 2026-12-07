@@ -1231,6 +1231,10 @@ Rails.application.routes.draw do
 
     # Teams management (new standalone model)
     resources :teams, module: :organizations do
+      collection do
+        get :customize_view
+        patch :update_view
+      end
       member do
         patch :archive
         get :manage_members

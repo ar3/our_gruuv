@@ -1,0 +1,80 @@
+- content_for :title, "Customize View"
+
+- content_for :header do
+  Customize Teams View
+- content_for :return_url do
+  = @return_url || organization_teams_path(@organization)
+- content_for :return_text do
+  = @return_text || "Back to Teams"
+
+= form_with url: update_view_organization_teams_path(@organization), method: :patch, local: true do
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select which teams you see
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold Membership
+          .mb-3
+            .form-check
+              = radio_button_tag "member_of", "", !@my_teams_filter, class: "form-check-input", id: "member_of_all"
+              = label_tag "member_of_all", "All teams", class: "form-check-label"
+            .form-check
+              = radio_button_tag "member_of", "me", @my_teams_filter, class: "form-check-input", id: "member_of_me"
+              = label_tag "member_of_me", "Just my teams", class: "form-check-label"
+
+          %hr.my-3
+          %label.form-label.fw-bold Team types
+          .mb-0
+            .form-check
+              = radio_button_tag "team_types", "general", @team_types_filter != "all", class: "form-check-input", id: "team_types_general"
+              = label_tag "team_types_general", "General teams", class: "form-check-label"
+            .form-check
+              = radio_button_tag "team_types", "all", @team_types_filter == "all", class: "form-check-input", id: "team_types_all"
+              = label_tag "team_types_all", "All team types", class: "form-check-label"
+
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select how you see them
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold View style
+          - TeamsIndexHelper::VIEW_STYLE_GROUPS.each do |group_label, options|
+            %p.small.text-muted.mb-2.mt-3= group_label
+            - options.each do |label, value|
+              .form-check
+                = radio_button_tag "view", value, @view_style == value, class: "form-check-input", id: "view_#{value}"
+                = label_tag "view_#{value}", "#{group_label} · #{label}", class: "form-check-label"
+
+          %hr.my-3
+          %label.form-label.fw-bold Sort
+          .mb-3
+            - TeamsIndexHelper::SORT_OPTIONS.each do |label, value|
+              .form-check
+                = radio_button_tag "sort", value, @sort == value, class: "form-check-input", id: "sort_#{value}"
+                = label_tag "sort_#{value}", label, class: "form-check-label"
+          %label.form-label.fw-bold Direction
+          .mb-0
+            - TeamsIndexHelper::DIRECTION_OPTIONS.each do |label, value|
+              .form-check
+                = radio_button_tag "direction", value, @direction == value, class: "form-check-input", id: "direction_#{value}"
+                = label_tag "direction_#{value}", label, class: "form-check-label"
+
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select the spotlight
+    .col-md-8
+      .card.mb-4
+        .card-body
+          - TeamsIndexHelper::SPOTLIGHT_OPTIONS.each do |label, value|
+            .form-check
+              = radio_button_tag "spotlight", value, @current_spotlight == value, class: "form-check-input", id: "spotlight_#{value}"
+              = label_tag "spotlight_#{value}", label, class: "form-check-label"
+
+  .d-flex.gap-2.mt-4.mb-4
+    = submit_tag "Apply View", class: "btn btn-primary"
+    = link_to "Cancel", @return_url || organization_teams_path(@organization), class: "btn btn-outline-secondary"
