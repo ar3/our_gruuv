@@ -11,7 +11,10 @@ module AgentTools
         kind_label: Document.kind_label(document.kind),
         owner: document.owner_display_name,
         path: RecordPaths.clarity_document_path(context, document),
-        albums: album_rows(context, document)
+        albums: album_rows(context, document),
+        source_system: document.source_system,
+        source_id: document.source_id,
+        source_url: document.source_url
       }
     end
 

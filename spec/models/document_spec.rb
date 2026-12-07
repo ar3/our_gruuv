@@ -16,6 +16,46 @@ RSpec.describe Document, type: :model do
       document.owner_type = "CompanyTeammate"
       expect(document).to be_valid
     end
+
+    it "normalizes source identity and keeps unarchived source ids unique" do
+      create(
+        :document,
+        organization: organization,
+        owner: teammate,
+        source_system: "Guru",
+        source_id: " card-1 "
+      )
+      duplicate = build(
+        :document,
+        organization: organization,
+        owner: teammate,
+        source_system: "guru",
+        source_id: "card-1"
+      )
+
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:source_id]).to be_present
+    end
+
+    it "allows the same source id after the original document is archived" do
+      original = create(
+        :document,
+        organization: organization,
+        owner: teammate,
+        source_system: "guru",
+        source_id: "card-1"
+      )
+      original.archive!
+
+      replacement = build(
+        :document,
+        organization: organization,
+        owner: teammate,
+        source_system: "guru",
+        source_id: "card-1"
+      )
+      expect(replacement).to be_valid
+    end
   end
 
   describe "staleness_exempt?" do

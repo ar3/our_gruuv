@@ -9,9 +9,12 @@ class ClarityAlbum < ApplicationRecord
   has_many :clarity_album_documents, dependent: :destroy, inverse_of: :clarity_album
   has_many :documents, through: :clarity_album_documents
 
+  before_validation :normalize_name
+
   validates :name, presence: true
   validate :parent_belongs_to_same_organization
   validate :parent_is_not_self_or_descendant
+  validate :name_unique_among_active_siblings
 
   after_commit :refresh_member_document_search_indexes, on: [:update]
 
@@ -53,7 +56,27 @@ class ClarityAlbum < ApplicationRecord
     documents.unarchived.exists? || child_albums.active.exists?
   end
 
+  def self.normalize_name(value)
+    value.to_s.strip
+  end
+
   private
+
+  def normalize_name
+    self.name = self.class.normalize_name(name)
+  end
+
+  def name_unique_among_active_siblings
+    return if archived?
+    return if name.blank? || organization_id.blank?
+
+    siblings = self.class.active.for_organization(organization).where(parent_album_id: parent_album_id)
+    siblings = siblings.where.not(id: id) if persisted?
+    clash = siblings.where("lower(btrim(name)) = ?", name.downcase).exists?
+    return unless clash
+
+    errors.add(:name, "is already used under this parent")
+  end
 
   def refresh_member_document_search_indexes
     return unless saved_change_to_name? || saved_change_to_deleted_at?

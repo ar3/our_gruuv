@@ -38,10 +38,16 @@ module Mcp
       mint_feedback_link finds or creates a Feedback Request for observer→observed + topics and
       returns answer_url / public_answer_url (no send). External observers get /f/:token.
       list_clarity_documents / get_clarity_document return only docs you can see. get includes
-      published markdown, BlockNote blocks with ids, and your own dirty draft. create_draft_clarity_document
-      makes a live owner-only doc and cannot set viewer. Draft body writes must be BlockNote JSON
+      published markdown, BlockNote blocks with ids, your own dirty draft, and source fields.
+      Before create, call find_clarity_document_matches. Viewable matches may include title/path.
+      A hidden source match warns that the source is claimed and never returns title, path, or content.
+      create_draft_clarity_document makes a live owner-only doc and cannot set viewer. Optional
+      source_system/source_id/source_url; reuse a viewable unarchived source match without changing
+      content. Optional album_paths file the new doc. Draft body writes must be BlockNote JSON
       with existing ids kept; markdown is read-only. update_clarity_document_draft never publishes.
       add_clarity_document_link adds a see-both link and never unlinks.
+      list_clarity_albums / get_clarity_album expose the album tree. create_clarity_album errors if
+      an active sibling already has that name. file_clarity_document files or unfiles one doc.
     TEXT
 
     def self.build(agent_tools_context:)

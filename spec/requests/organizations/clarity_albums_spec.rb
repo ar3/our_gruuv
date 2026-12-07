@@ -192,6 +192,19 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       expect(response).to redirect_to(organization_clarity_album_path(organization, created))
       expect(created.parent_album).to eq(child)
     end
+
+    it "rejects a duplicate active album name under the same parent" do
+      create(:clarity_album, organization: organization, name: "HR Docs")
+
+      expect {
+        post organization_clarity_albums_path(organization), params: {
+          clarity_album: { name: "hr docs" }
+        }
+      }.not_to change(ClarityAlbum, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("already used under this parent")
+    end
   end
 
   describe "document manage albums" do

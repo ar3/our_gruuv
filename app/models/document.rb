@@ -146,6 +146,7 @@ class Document < ApplicationRecord
 
   before_validation :normalize_owner_type
   before_validation :normalize_viewer_acl
+  before_validation :normalize_source_identity
   before_validation :ensure_published_at
   before_validation :ensure_verified_at
 
@@ -156,6 +157,7 @@ class Document < ApplicationRecord
   validates :viewer_type, inclusion: { in: VIEWER_TYPES }, allow_nil: true
   validate :owner_belongs_to_organization
   validate :viewer_belongs_to_organization
+  validate :source_identity_unique_among_unarchived
 
   scope :for_organization, ->(organization) { where(organization: organization) }
   scope :ordered, -> { order(:title) }
@@ -466,6 +468,22 @@ class Document < ApplicationRecord
     teammate.department_ids_with_ancestors
   end
 
+  def self.normalize_source_system(value)
+    value.to_s.strip.downcase.presence
+  end
+
+  def self.normalize_source_id(value)
+    value.to_s.strip.presence
+  end
+
+  def self.normalize_source_url(value)
+    value.to_s.strip.presence
+  end
+
+  def source_identity?
+    source_system.present? && source_id.present?
+  end
+
   def primary_text_block
     blocks.detect { |block| block.block_type == "text" } || blocks.first
   end
@@ -531,6 +549,25 @@ class Document < ApplicationRecord
 
   def ensure_verified_at
     self.verified_at ||= published_at || Time.current
+  end
+
+  def normalize_source_identity
+    self.source_system = self.class.normalize_source_system(source_system)
+    self.source_id = self.class.normalize_source_id(source_id)
+    self.source_url = self.class.normalize_source_url(source_url)
+  end
+
+  def source_identity_unique_among_unarchived
+    return if archived?
+    return unless source_identity?
+    return if organization_id.blank?
+
+    clash = self.class.unarchived.for_organization(organization)
+                .where(source_system: source_system, source_id: source_id)
+    clash = clash.where.not(id: id) if persisted?
+    return unless clash.exists?
+
+    errors.add(:source_id, "is already used by another unarchived document")
   end
 
   def owner_belongs_to_organization

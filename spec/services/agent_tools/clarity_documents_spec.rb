@@ -129,6 +129,129 @@ RSpec.describe "AgentTools Clarity documents", type: :service do
       expect(result.ok?).to be(false)
       expect(result.error).to include("viewer cannot be set on create")
     end
+
+    it "stores source identity and reuses a viewable unarchived source match" do
+      first = described_class.call(
+        context: context,
+        title: "Imported card",
+        source_system: "Guru",
+        source_id: "card-9",
+        source_url: "https://app.getguru.com/card/card-9"
+      )
+      expect(first.ok?).to be(true)
+      expect(first.data[:reused]).to be(false)
+
+      second = described_class.call(
+        context: context,
+        title: "Imported card again",
+        source_system: "guru",
+        source_id: "card-9"
+      )
+      expect(second.ok?).to be(true)
+      expect(second.data[:reused]).to be(true)
+      expect(second.data[:path]).to eq(first.data[:path])
+      expect(Document.unarchived.where(source_id: "card-9").count).to eq(1)
+      expect(Document.find_by!(source_id: "card-9").title).to eq("Imported card")
+    end
+
+    it "does not leak a hidden source match on reuse" do
+      hidden = create(
+        :document,
+        :owner_only,
+        organization: organization,
+        owner: other_teammate,
+        title: "Secret Guru Card",
+        source_system: "guru",
+        source_id: "secret-1"
+      )
+
+      result = described_class.call(
+        context: context,
+        title: "Attempted copy",
+        source_system: "guru",
+        source_id: "secret-1"
+      )
+
+      expect(result.ok?).to be(false)
+      expect(result.error_code).to eq("source_claimed")
+      expect(result.error).to include("already claimed")
+      expect(result.error).not_to include("Secret Guru Card")
+      expect(result.data).to be_nil
+      expect(Document.unarchived.where(source_id: "secret-1")).to eq([hidden])
+    end
+
+    it "creates a new document when the matching source is archived" do
+      archived = create(
+        :document,
+        organization: organization,
+        owner: teammate,
+        title: "Old import",
+        source_system: "guru",
+        source_id: "card-old"
+      )
+      archived.archive!
+
+      result = described_class.call(
+        context: context,
+        title: "New import",
+        source_system: "guru",
+        source_id: "card-old"
+      )
+      expect(result.ok?).to be(true)
+      expect(result.data[:reused]).to be(false)
+      expect(Document.unarchived.where(source_id: "card-old").count).to eq(1)
+    end
+  end
+
+  describe AgentTools::FindClarityDocumentMatches do
+    it "returns a viewable source match and a draft title near-duplicate" do
+      visible_document.update!(source_system: "guru", source_id: "card-visible", source_url: "https://guru.example/card-visible")
+      create(
+        :document_draft,
+        document: visible_document,
+        company_teammate: teammate,
+        title: "Drafted onboarding SOP",
+        blocks_json: visible_document.block_note_initial_content
+      )
+
+      source_result = described_class.call(context: context, source_system: "guru", source_id: "card-visible")
+      expect(source_result.ok?).to be(true)
+      expect(source_result.data[:matches].map { |row| row[:path] }).to include(path_for(visible_document))
+      expect(source_result.data[:matches].first[:reasons]).to include("source_id")
+
+      title_result = described_class.call(context: context, title: "Drafted onboarding SOP")
+      expect(title_result.data[:matches].map { |row| row[:title] }).to include("Visible MCP Clarity Doc")
+    end
+
+    it "warns on a hidden source match without title, path, or content" do
+      create(
+        :document,
+        :owner_only,
+        :with_text_block,
+        organization: organization,
+        owner: other_teammate,
+        title: "Hidden payroll card",
+        body: "Secret payroll steps",
+        source_system: "guru",
+        source_id: "hidden-2"
+      )
+
+      result = described_class.call(context: context, source_system: "guru", source_id: "hidden-2")
+      payload = result.data.to_s
+
+      expect(result.ok?).to be(true)
+      expect(result.data[:matches]).to eq([])
+      expect(result.data[:source_claimed_inaccessible]).to be(true)
+      expect(result.data[:warning]).to include("already claimed")
+      expect(payload).not_to include("Hidden payroll card")
+      expect(payload).not_to include("Secret payroll steps")
+      expect(payload).not_to include("clarity-library")
+    end
+
+    it "does not return hidden docs as title or body near-duplicates" do
+      result = described_class.call(context: context, title: "Restricted MCP Clarity Doc", body: "Secret MCP body")
+      expect(result.data[:matches]).to eq([])
+    end
   end
 
   describe AgentTools::UpdateClarityDocumentDraft do
