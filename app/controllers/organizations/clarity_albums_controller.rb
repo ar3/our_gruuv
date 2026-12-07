@@ -132,6 +132,8 @@ class Organizations::ClarityAlbumsController < Organizations::OrganizationNamesp
     return unless document
 
     document.blocks.load
+    document.owner
+    document.all_blocks.load
     document
   end
 

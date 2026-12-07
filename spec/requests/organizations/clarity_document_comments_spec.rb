@@ -38,6 +38,49 @@ RSpec.describe "Clarity Library block comments", type: :request do
       expect(response.body).to include("commentable_type=Block")
       expect(response.body).to include("commentable_id=#{block.id}")
       expect(response.body).to include("1 comment on this block")
+      expect(response.body).to include("clarity-reader-block--has-comments")
+    end
+
+    it "counts unresolved comments in the Quick View caption" do
+      create(:comment, organization: organization, creator: viewer_person, commentable: block, body: "Still open")
+      sign_in_as_teammate_for_request(viewer_person, organization)
+
+      get organization_clarity_documents_path(organization, doc: document.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("1 open comment")
+    end
+
+    it "hides comment controls on empty lines" do
+      ClarityLibrary::BlockNote::SyncBlocks.call(
+        document: document,
+        blocks_json: [
+          {
+            "id" => block.uuid,
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Escalate to the on-call lead.", "styles" => {} }],
+            "children" => []
+          },
+          {
+            "id" => "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [],
+            "children" => []
+          }
+        ]
+      )
+      empty_block = document.blocks.find_by!(uuid: "cccccccc-cccc-cccc-cccc-cccccccccccc")
+      sign_in_as_teammate_for_request(viewer_person, organization)
+
+      get organization_clarity_document_path(organization, document)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Escalate to the on-call lead.")
+      expect(response.body).to include("commentable_id=#{block.id}")
+      expect(response.body).not_to include("commentable_id=#{empty_block.id}")
+      expect(response.body).to include("clarity-reader-block__comments")
     end
 
     it "keeps comments for removed blocks on the document" do
@@ -56,6 +99,48 @@ RSpec.describe "Clarity Library block comments", type: :request do
   end
 
   describe "block comment thread" do
+    it "shows the commented block with faded neighbors" do
+      ClarityLibrary::BlockNote::SyncBlocks.call(
+        document: document,
+        blocks_json: [
+          {
+            "id" => "dddddddd-dddd-dddd-dddd-dddddddddddd",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Previous context line.", "styles" => {} }],
+            "children" => []
+          },
+          {
+            "id" => block.uuid,
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Escalate to the on-call lead.", "styles" => {} }],
+            "children" => []
+          },
+          {
+            "id" => "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Next context line.", "styles" => {} }],
+            "children" => []
+          }
+        ]
+      )
+      current = document.blocks.find_by!(uuid: block.uuid)
+      sign_in_as_teammate_for_request(viewer_person, organization)
+
+      get organization_comments_path(organization, commentable_type: "Block", commentable_id: current.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Commenting on")
+      expect(response.body).to include("Commentable Playbook")
+      expect(response.body).to include("Previous context line.")
+      expect(response.body).to include("Escalate to the on-call lead.")
+      expect(response.body).to include("Next context line.")
+      expect(response.body).to include("clarity-comment-neighbor")
+      expect(response.body).to include("clarity-comment-block-current")
+    end
+
     it "lets a viewer comment, reply, and resolve" do
       sign_in_as_teammate_for_request(viewer_person, organization)
 

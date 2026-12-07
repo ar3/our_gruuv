@@ -8,18 +8,22 @@
       - blocks.each do |block|
         - count = comment_counts[block.id].to_i
         - html = clarity_reader_block_html(document, block)
-        .clarity-reader-block.d-flex.align-items-start.gap-2.py-1{id: "block-#{block.uuid}"}
+        - commentable = clarity_block_commentable?(block)
+        - row_classes = ["clarity-reader-block", "d-flex", "align-items-start", "gap-2", "py-1"]
+        - row_classes << "clarity-reader-block--has-comments" if count.positive?
+        .clarity-reader-block-row{id: "block-#{block.uuid}", class: row_classes}
           .flex-grow-1
             - if html.present?
               = html
             - else
               .markdown-content
                 = render_markdown(block.to_markdown.to_s)
-          = link_to clarity_block_comments_path(organization, block),
-                    class: "btn btn-sm btn-outline-secondary text-nowrap",
-                    title: (count == 1 ? "1 comment on this block" : "#{count} comments on this block") do
-            %i.bi.bi-chat-dots.me-1{"aria-hidden" => "true"}
-            = count
+          - if commentable
+            = link_to clarity_block_comments_path(organization, block),
+                      class: "clarity-reader-block__comments btn btn-sm btn-outline-secondary text-nowrap",
+                      title: (count.zero? ? "Comment on this block" : (count == 1 ? "1 comment on this block" : "#{count} comments on this block")) do
+              %i.bi.bi-chat-dots.me-1{"aria-hidden" => "true"}
+              = count
 - else
   .alert.alert-light.border.mb-0
     This document has no content blocks yet.

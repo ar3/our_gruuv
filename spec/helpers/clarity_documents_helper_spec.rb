@@ -11,6 +11,12 @@ RSpec.describe ClarityDocumentsHelper, type: :helper do
     end
   end
 
+  describe "#clarity_album_document_count_label" do
+    it "shows the viewable document count in parentheses" do
+      expect(helper.clarity_album_document_count_label(3)).to eq("(3)")
+    end
+  end
+
   describe "#clarity_reader_block_html" do
     it "extracts the published BlockNote HTML for one block" do
       document = create(:document, :with_text_block, body: "Keep this paragraph.")
@@ -19,6 +25,53 @@ RSpec.describe ClarityDocumentsHelper, type: :helper do
       html = helper.clarity_reader_block_html(document, block)
 
       expect(html).to include("Keep this paragraph.")
+    end
+  end
+
+  describe "#clarity_document_owner_path" do
+    it "points a teammate owner at that teammate's show page" do
+      organization = create(:organization)
+      teammate = create(:teammate, :unassigned_employee, organization: organization)
+      document = create(:document, organization: organization, owner: teammate)
+
+      expect(helper.clarity_document_owner_path(organization, document)).to eq(
+        helper.organization_company_teammate_path(organization, teammate)
+      )
+    end
+
+    it "points a team owner at that team's show page" do
+      organization = create(:organization)
+      team = create(:team, company: organization)
+      document = create(:document, organization: organization, owner: team)
+
+      expect(helper.clarity_document_owner_path(organization, document)).to eq(
+        helper.organization_team_path(organization, team)
+      )
+    end
+  end
+
+  describe "#clarity_block_commentable?" do
+    it "allows comments on a filled paragraph" do
+      document = create(:document, :with_text_block, body: "Keep this paragraph.")
+      expect(helper.clarity_block_commentable?(document.blocks.first)).to eq(true)
+    end
+
+    it "skips comments on an empty paragraph" do
+      document = create(:document, organization: create(:organization))
+      ClarityLibrary::BlockNote::SyncBlocks.call(
+        document: document,
+        blocks_json: [
+          {
+            "id" => "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [],
+            "children" => []
+          }
+        ]
+      )
+
+      expect(helper.clarity_block_commentable?(document.blocks.first)).to eq(false)
     end
   end
 

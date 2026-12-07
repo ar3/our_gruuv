@@ -43,7 +43,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       albums: albums,
       organization: @organization,
       viewable_relation: policy_scope(Document)
-    ) if @view_style == "quick_view"
+    ) if %w[quick_view albums].include?(@view_style)
     @quick_view_document = load_quick_view_document(index_result.selected_document_id) if @view_style == "quick_view"
     @can_create = DocumentPolicy.new(pundit_user, Document.new(organization: @organization)).create?
   end
@@ -968,7 +968,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return if selected_document_id.blank?
 
     policy_scope(Document).for_organization(@organization)
-                          .includes(:blocks)
+                          .includes(:blocks, :owner, :all_blocks)
                           .find_by(id: selected_document_id)
   end
 

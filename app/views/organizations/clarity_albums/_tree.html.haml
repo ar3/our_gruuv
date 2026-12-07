@@ -10,7 +10,7 @@
   .mb-2{style: "margin-left: #{depth * 1.25}rem;"}
     .d-flex.flex-wrap.align-items-center.gap-2
       = link_to album.name, organization_clarity_album_path(@organization, album), class: "fw-semibold text-decoration-none"
-      %span.small.text-muted= pluralize(album_counts[:viewable_count].to_i, "document")
+      %span.small.text-muted= clarity_album_document_count_label(album_counts[:viewable_count])
       - if album_counts[:restricted_count].to_i.positive?
         %span.small.text-muted= pluralize(album_counts[:restricted_count], "restricted Clarity document")
     - if show_docs

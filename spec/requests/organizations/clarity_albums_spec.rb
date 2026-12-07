@@ -26,6 +26,7 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       expect(response.body).to include("clarityLibraryAlbumsIndexPageHelp")
       expect(response.body).to include("Goal of this page")
       expect(response.body).to include("Onboarding")
+      expect(response.body).to include("(0)")
       expect(response.body).to include("Add new Album")
       expect(response.body).to include(organization_clarity_album_path(organization, album))
     end
@@ -58,6 +59,7 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       expect(response.body).to include("Visible Album Doc")
       expect(response.body).not_to include("Hidden Album Doc")
       expect(response.body).to include("1 restricted Clarity document")
+      expect(response.body).to include("Loading document")
       expect(response.body).to include("Edit Album")
       expect(response.body).to include("General")
       expect(response.body).to include("col-sm-4")
@@ -96,6 +98,7 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       expect(response.body).to include("In this album")
       expect(response.body).to include("Direct Sales Doc")
       expect(response.body).to include("East")
+      expect(response.body).to include("(1)")
       expect(response.body).to include("East Nested Doc")
       expect(response.body).not_to include("Unrelated Album")
       expect(response.body).to include(organization_clarity_album_path(organization, child))
@@ -103,6 +106,13 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       get organization_clarity_album_path(organization, album, doc: direct.id)
       expect(response.body).to include("Direct body.")
       expect(response.body).to include("Open full page")
+      expect(response.body).to include("This doc is managed by")
+      expect(response.body).to include("teammate #{teammate.person.display_name}")
+      expect(response.body).to include(organization_company_teammate_path(organization, teammate))
+      expect(response.body).to include("was last published on")
+      expect(response.body).to include("open comment")
+      expect(response.body).to include("We keep our library clean with your help")
+      expect(response.body).to include(organization_clarity_document_path(organization, direct))
     end
 
     it "shows a disabled Manage Docs button when the teammate cannot publish any document" do

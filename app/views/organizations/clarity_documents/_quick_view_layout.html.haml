@@ -51,6 +51,11 @@
               %p.mb-0= empty_message
       .col-lg-8.clarity-quick-view-pane-col
         .clarity-quick-view-pane.ps-lg-3
+          %template#clarity-quick-view-loading
+            = turbo_frame_tag "clarity_quick_view" do
+              .clarity-quick-view-loading.text-muted{"aria-live" => "polite"}
+                .spinner-border.spinner-border-sm.me-2{role: "status", "aria-hidden" => "true"}
+                Loading document…
           - if selected_document
             = render "organizations/clarity_documents/quick_view", document: selected_document
           - else

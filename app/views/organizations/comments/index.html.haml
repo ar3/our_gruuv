@@ -34,6 +34,8 @@
 
 .row.justify-content-center
   .col-lg-10
+    - if @commentable.present?
+      = render "organizations/comments/commentable_summary", commentable: @commentable, organization: @organization
     - if @root_comments.any?
       - @root_comments.each do |comment|
         = render 'organizations/comments/comment_thread', comment: comment, comments_by_parent: @comments_by_parent, organization: @organization, depth: 0, show_resolved: @show_resolved

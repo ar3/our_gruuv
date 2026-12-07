@@ -1,0 +1,20 @@
+-# Locals: document:, organization:
+- freshness = document.freshness_result
+- open_comments = document.open_block_comment_count
+- published_on = document.published_at.present? ? format_time_in_user_timezone(document.published_at) : "an unknown date"
+- owner_caption = clarity_document_owner_caption(document)
+- owner_path = clarity_document_owner_path(organization, document)
+
+%p.small.text-muted.mt-3.mb-0.clarity-quick-view-caption
+  This doc is managed by
+  - if owner_path.present?
+    = link_to owner_caption, owner_path, class: "text-muted", data: { turbo_frame: "_top" }
+  - else
+    = owner_caption
+  ,
+  was last published on #{published_on},
+  has #{pluralize(open_comments, "open comment")},
+  and is currently #{document_freshness_label(freshness.status)}.
+  We keep our library clean with your help... go to
+  = link_to "this doc's page", organization_clarity_document_path(organization, document), class: "text-muted", data: { turbo_frame: "_top" }
+  and rate the helpfulness of the content.

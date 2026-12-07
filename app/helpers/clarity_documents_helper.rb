@@ -92,6 +92,26 @@ module ClarityDocumentsHelper
     organization_comments_path(organization, commentable_type: "Block", commentable_id: block.id)
   end
 
+  def clarity_block_commentable?(block)
+    bn = block.settings.is_a?(Hash) ? block.settings["bn"] : nil
+    return clarity_block_note_has_reader_content?(bn) if bn.is_a?(Hash)
+
+    block.content.to_s.strip.present? || block.to_markdown.to_s.strip.present?
+  end
+
+  def clarity_block_note_has_reader_content?(bn_block)
+    bn_block = bn_block.deep_stringify_keys if bn_block.respond_to?(:deep_stringify_keys)
+    type = bn_block["type"].to_s
+    props = bn_block["props"].is_a?(Hash) ? bn_block["props"] : {}
+
+    return true if %w[image video audio file iframe].include?(type) &&
+                   (props["url"].to_s.strip.present? || props["src"].to_s.strip.present?)
+    return true if type == "table" && bn_block["content"].present?
+    return true if ClarityLibrary::BlockNote::Markdown.inline_text(bn_block["content"]).to_s.strip.present?
+
+    Array(bn_block["children"]).any? { |child| clarity_block_note_has_reader_content?(child) }
+  end
+
   def clarity_reader_block_html(document, block)
     extracted = extract_clarity_block_html(document.rendered_html, block.uuid)
     return sanitize_clarity_block_note_html(extracted) if extracted.present?
@@ -215,6 +235,40 @@ module ClarityDocumentsHelper
       organization_clarity_album_path(organization, album, doc: document.id)
     else
       clarity_library_index_path_with(organization, view: "quick_view", doc: document.id)
+    end
+  end
+
+  def clarity_album_document_count_label(count)
+    "(#{count.to_i})"
+  end
+
+  def clarity_document_owner_caption(document)
+    name = document.owner_display_name
+    case document.owner
+    when CompanyTeammate
+      "teammate #{name}"
+    when Team
+      "team #{name}"
+    when Department
+      "department #{name}"
+    when Organization
+      "organization #{name}"
+    else
+      name
+    end
+  end
+
+  def clarity_document_owner_path(organization, document)
+    owner = document.owner
+    case owner
+    when CompanyTeammate
+      organization_company_teammate_path(organization, owner)
+    when Team
+      organization_team_path(organization, owner)
+    when Department
+      organization_department_path(organization, owner)
+    when Organization
+      organization_path(owner)
     end
   end
 

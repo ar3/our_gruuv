@@ -150,6 +150,7 @@
           - if @album_tree.any?
             = render "organizations/clarity_albums/tree",
                      nodes: @album_tree,
+                     counts: @album_counts || {},
                      show_docs: true,
                      documents_by_album: documents_by_album
           - else

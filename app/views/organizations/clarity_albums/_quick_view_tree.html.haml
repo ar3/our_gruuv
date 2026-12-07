@@ -17,7 +17,7 @@
       %details{details_attrs}
         %summary.clarity-quick-view-album__summary
           %span.fw-semibold= album.name
-          %span.small.text-muted= pluralize(album_counts[:viewable_count].to_i, "document")
+          %span.small.text-muted= clarity_album_document_count_label(album_counts[:viewable_count])
           - if album_counts[:restricted_count].to_i.positive?
             %span.small.text-muted= pluralize(album_counts[:restricted_count], "restricted Clarity document")
         - album_docs.each do |document|

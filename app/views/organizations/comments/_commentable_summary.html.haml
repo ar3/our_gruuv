@@ -1,0 +1,35 @@
+-# Locals: commentable:, organization:
+- commentable = local_assigns.fetch(:commentable)
+- organization = local_assigns.fetch(:organization)
+- parent_label, parent_url = comments_index_parent_crumb(organization, commentable)
+
+.card.mb-4.comment-commentable-summary
+  .card-body
+    %h2.h6.text-muted.mb-2 Commenting on
+    - if commentable.is_a?(Block)
+      - document = commentable.document
+      - previous_block, next_block = comment_block_neighbors(commentable)
+      - if parent_url.present?
+        %p.mb-3
+          = link_to document.title, parent_url, class: "text-decoration-none"
+      = stylesheet_link_tag "clarity_editor", "data-turbo-track": "reload"
+      .clarity-document-body.clarity-comment-block-context.bn-root.bn-container.bn-mantine.border.rounded{"data-color-scheme" => "light", "data-mantine-color-scheme" => "light"}
+        .ProseMirror.bn-editor.bn-default-styles
+          - if previous_block
+            .clarity-comment-neighbor{"aria-hidden" => "true"}
+              = render "organizations/comments/block_excerpt", document: document, block: previous_block
+          .clarity-comment-block-current
+            = render "organizations/comments/block_excerpt", document: document, block: commentable
+          - if next_block
+            .clarity-comment-neighbor{"aria-hidden" => "true"}
+              = render "organizations/comments/block_excerpt", document: document, block: next_block
+    - else
+      - title = commentable_summary_title(commentable)
+      - summary = commentable_medium_summary(commentable)
+      - if parent_url.present?
+        %p.fw-semibold.mb-1
+          = link_to title, parent_url, class: "text-decoration-none"
+      - else
+        %p.fw-semibold.mb-1= title
+      - if summary.present?
+        %p.mb-0.text-muted= summary

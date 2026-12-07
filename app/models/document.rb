@@ -302,6 +302,10 @@ class Document < ApplicationRecord
     freshness_result(as_of: as_of).status
   end
 
+  def open_block_comment_count
+    ClarityLibrary::BlockCommentCounts.call(all_blocks).values.sum
+  end
+
   def reverify!
     update!(verified_at: Time.current)
   end

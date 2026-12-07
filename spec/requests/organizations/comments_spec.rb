@@ -19,6 +19,9 @@ RSpec.describe "Organizations::Comments", type: :request do
     it "renders the index page" do
       get organization_comments_path(organization, commentable_type: 'Assignment', commentable_id: assignment.id)
       expect(response).to have_http_status(:success)
+      expect(response.body).to include("Commenting on")
+      expect(response.body).to include(assignment.title)
+      expect(response.body).to include(organization_assignment_path(organization, assignment))
     end
 
     context "with show_resolved=false (default)" do

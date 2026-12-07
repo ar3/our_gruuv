@@ -1,0 +1,7 @@
+-# Locals: document:, block:
+- html = clarity_reader_block_html(document, block)
+- if html.present?
+  = html
+- else
+  .markdown-content
+    = render_markdown(block.to_markdown.to_s)

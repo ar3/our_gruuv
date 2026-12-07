@@ -4,6 +4,46 @@
   padding: 1rem 1.25rem;
   background: #fff;
 
+  // BlockNote's editor CSS reserves 54px on each side for the plus / drag
+  // handles. The static reader has no side menu, so drop that gutter.
+  .bn-editor,
+  .ProseMirror {
+    padding-inline: 0;
+  }
+
+  .clarity-reader-block {
+    position: relative;
+  }
+
+  .clarity-reader-block__comments {
+    flex: 0 0 auto;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .clarity-reader-block:hover .clarity-reader-block__comments,
+  .clarity-reader-block:focus-within .clarity-reader-block__comments,
+  .clarity-reader-block--has-comments .clarity-reader-block__comments {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+.clarity-comment-block-context {
+  .clarity-comment-neighbor {
+    opacity: 0.34;
+    max-height: 4.25rem;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  }
+
+  .clarity-comment-block-current {
+    border-left: 3px solid var(--bs-primary, #0d6efd);
+    padding-left: 0.75rem;
+    margin: 0.35rem 0;
+  }
+}
+
   &--compact {
     padding: 0.75rem 1rem;
     font-size: 0.9375rem;
@@ -223,6 +263,12 @@ details[open] > .clarity-quick-view-album__summary::before {
 }
 
 .clarity-quick-view-empty {
+  min-height: 12rem;
+  display: flex;
+  align-items: center;
+}
+
+.clarity-quick-view-loading {
   min-height: 12rem;
   display: flex;
   align-items: center;
