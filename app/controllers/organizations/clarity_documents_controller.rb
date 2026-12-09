@@ -345,7 +345,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       ClarityLibrary::SyncLinks.call(
         document: @document,
         linkable_type: "Goal",
-        linkable_ids: params[:goal_ids]
+        linkable_ids: manage_links_goal_ids_from_params
       )
       ClarityLibrary::SyncLinks.call(
         document: @document,
@@ -393,8 +393,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       dept = ability.department
       [dept ? 1 : 0, dept&.display_name.to_s.downcase, ability.name.to_s.downcase]
     end.select { |ability| policy(ability).show? }
-    @selected_goal_ids = @document.linked_goals.pluck(:id).to_set
-    @candidate_goals = Goal.where(company_id: @organization.id, deleted_at: nil).order(:title).select { |goal| policy(goal).show? }
+    load_manage_links_goal_candidates!
     @selected_seat_ids = @document.linked_seats.pluck(:id).to_set
     @candidate_seats = Seat.for_organization(@organization).includes(:title).to_a.sort_by { |seat| seat.display_name.to_s.downcase }.select { |seat| policy(seat).show? }
     @selected_title_ids = @document.linked_titles.pluck(:id).to_set
@@ -879,6 +878,47 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     return if goal_id.blank?
 
     Goal.find_by(id: goal_id, company_id: @organization.id)
+  end
+
+  def load_manage_links_goal_candidates!
+    linked_goals = @document.linked_goals.to_a
+    @selected_goal_ids = linked_goals.map(&:id).to_set
+    @inaccessible_goal_ids = linked_goals.reject { |goal| policy(goal).show? }.map(&:id).to_set
+
+    candidates_by_id = {}
+    Goal.active.where(company_id: @organization.id).order(:title).each do |goal|
+      next unless policy(goal).show?
+
+      candidates_by_id[goal.id] = goal
+    end
+    linked_goals.each do |goal|
+      candidates_by_id[goal.id] = goal
+    end
+
+    @candidate_goals = candidates_by_id.values.sort_by { |goal| goal.title.to_s.downcase }
+  end
+
+  # Active visible goals may be newly linked. Already-linked accessible goals may be kept/unlinked.
+  # Inaccessible already-linked goals stay linked (locked in the UI; omitted checkboxes do not drop them).
+  def manage_links_goal_ids_from_params
+    submitted_ids = Array(params[:goal_ids]).map(&:presence).compact.map(&:to_i).uniq
+    linked_goals = @document.linked_goals.to_a
+    linked_ids = linked_goals.map(&:id).to_set
+    inaccessible_ids = linked_goals.reject { |goal| policy(goal).show? }.map(&:id)
+
+    kept_ids = inaccessible_ids.dup
+    Goal.where(company_id: @organization.id, id: submitted_ids).find_each do |goal|
+      next if inaccessible_ids.include?(goal.id)
+      next unless policy(goal).show?
+      next if goal.deleted_at.present?
+
+      if linked_ids.include?(goal.id)
+        kept_ids << goal.id
+      elsif goal.started_at.present? && goal.completed_at.blank?
+        kept_ids << goal.id
+      end
+    end
+    kept_ids.uniq
   end
 
   def seat_from_param

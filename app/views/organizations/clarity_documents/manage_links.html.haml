@@ -125,11 +125,17 @@
                       %small.text-muted= ability.department.display_name
 
         %h6.text-muted.mb-2.mt-4 Goals
+        .alert.alert-light.border.mb-3.selection-page-full-width
+          %p.mb-0.text-muted
+            Only started goals appear here. To link a draft goal, open that goal and use Clarity docs.
         .selection-page-columns
           - @candidate_goals.each do |goal|
+            - inaccessible = @inaccessible_goal_ids.include?(goal.id)
             - checked = @selected_goal_ids.include?(goal.id)
-            - pill_label = "Goal: #{goal.title}"
-            %label.card.filterable-option.text-decoration-none{for: "goal_#{goal.id}", style: "cursor: pointer;"}
+            - display_title = inaccessible ? "Inaccessible goal" : goal.title
+            - pill_label = "Goal: #{display_title}"
+            - input_id = "goal_#{goal.id}"
+            %label.card.filterable-option.text-decoration-none{for: input_id, class: ("bg-light" if inaccessible), style: "cursor: #{inaccessible ? 'default' : 'pointer'};"}
               .card-body.py-2
                 .d-flex.align-items-start.gap-2
                   .form-check.mt-1
@@ -137,10 +143,14 @@
                       goal.id,
                       checked,
                       class: "form-check-input",
-                      id: "goal_#{goal.id}",
-                      data: {selection_toolbar_label: pill_label}
+                      id: input_id,
+                      disabled: inaccessible,
+                      data: (inaccessible ? {} : {selection_toolbar_label: pill_label})
                   %div
-                    %strong= goal.title
+                    %strong= display_title
+                    - if inaccessible
+                      %br
+                      %small.text-muted Linked and locked — you cannot change this link.
 
         %h6.text-muted.mb-2.mt-4 Seats
         .selection-page-columns
