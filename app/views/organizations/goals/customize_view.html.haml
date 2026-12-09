@@ -130,6 +130,11 @@
               %i.bi.bi-bar-chart-steps.me-2
               Confidence hierarchy
           .form-check
+            = radio_button_tag 'view', 'spreadsheet', @current_view == 'spreadsheet', class: 'form-check-input', id: 'view_spreadsheet'
+            = label_tag 'view_spreadsheet', class: 'form-check-label' do
+              %i.bi.bi-file-earmark-spreadsheet.me-2
+              Spreadsheet
+          .form-check
             = radio_button_tag 'view', 'hierarchical-collapsible-hidden-checks', @current_view == 'hierarchical-collapsible-hidden-checks', class: 'form-check-input', id: 'view_hierarchical_collapsible_hidden_checks'
             = label_tag 'view_hierarchical_collapsible_hidden_checks', class: 'form-check-label' do
               %i.bi.bi-chevron-bar-contract.me-2

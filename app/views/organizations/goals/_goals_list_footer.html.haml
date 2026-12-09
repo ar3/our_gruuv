@@ -1,0 +1,54 @@
+-# Shared View / Sort / Direction / Spotlight footer for goals index and embeds.
+-# locals:
+-#   show_filters: (default false)
+-#   footer_query: hash for filter pills / status quick filter (index)
+-#   path_for_view / path_for_sort / path_for_direction / path_for_spotlight: ->(value) { url }
+-#   sort_value:, direction_value:
+-#   surface_label: optional, for embed save links (e.g. "team")
+-#   preference: Goals::EmbeddedListPreference::Resolved (optional)
+- show_filters = local_assigns.fetch(:show_filters, false)
+- footer_query = local_assigns[:footer_query] || {}
+- sort_value = local_assigns[:sort_value].presence || "most_likely_target_date"
+- direction_value = local_assigns[:direction_value].presence || "asc"
+- preference = local_assigns[:preference] || @goals_list_preference || @embedded_goals_preference
+- surface_label = local_assigns[:surface_label]
+
+.row.align-items-start
+  - if show_filters
+    .col-md-6
+      - filter_pills = goal_index_filter_pills(@organization, footer_query)
+      %div.mb-2
+        %small.text-muted
+          %i.bi.bi-funnel.me-1
+          Filters:
+        - if filter_pills.any?
+          - filter_pills.each do |pill|
+            %span.badge.rounded-pill.text-bg-secondary.me-1.mb-1= pill.label
+        - else
+          %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1.mb-1 All
+      = render "organizations/goals/status_quick_filter", filters: @current_filters, base: :index
+    .col-md-6.text-end
+      = render "organizations/goals/goals_list_footer_choosers",
+        sort_value: sort_value,
+        direction_value: direction_value,
+        path_for_view: path_for_view,
+        path_for_sort: path_for_sort,
+        path_for_direction: path_for_direction,
+        path_for_spotlight: path_for_spotlight,
+        path_for_save_object: local_assigns[:path_for_save_object],
+        path_for_save_all: local_assigns[:path_for_save_all],
+        preference: preference,
+        surface_label: surface_label
+  - else
+    .col-12.text-end
+      = render "organizations/goals/goals_list_footer_choosers",
+        sort_value: sort_value,
+        direction_value: direction_value,
+        path_for_view: path_for_view,
+        path_for_sort: path_for_sort,
+        path_for_direction: path_for_direction,
+        path_for_spotlight: path_for_spotlight,
+        path_for_save_object: local_assigns[:path_for_save_object],
+        path_for_save_all: local_assigns[:path_for_save_all],
+        preference: preference,
+        surface_label: surface_label

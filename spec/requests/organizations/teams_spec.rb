@@ -465,6 +465,11 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Team Goals')
       expect(response.body).to include('Ship the platform rock')
       expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include('View:')
+      expect(response.body).to include('Sort:')
+      expect(response.body).to include('Direction:')
+      expect(response.body).to include('Spotlight:')
+      expect(response.body).to include('persist=object')
       expect(response.body).to include("confidence-goal-#{team_goal.id}")
       expect(response.body).to include(organization_goal_path(organization, team_goal))
       expect(response.body).to include(organization_goals_path(organization, owner_id: "Team_#{team.id}"))
@@ -526,6 +531,26 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("confidence-goal-#{child.id}")
       expect(response.body).to include("confidence-children-#{parent.id}")
       expect(response.body.index("confidence-goal-#{parent.id}")).to be < response.body.index("confidence-goal-#{child.id}")
+    end
+
+    it 'persists the embedded goals view preference for this team' do
+      create(
+        :goal,
+        creator: teammate,
+        owner: team,
+        title: 'Pref team goal',
+        started_at: 1.week.ago,
+        privacy_level: 'everyone_in_company'
+      )
+
+      get organization_team_path(organization, team, view: 'spreadsheet', spotlight: 'none', persist: 'object')
+      expect(response).to redirect_to(organization_team_path(organization, team))
+
+      get organization_team_path(organization, team)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('goals-spreadsheet')
+      expect(response.body).to include('Pref team goal')
+      expect(response.body).to include('Save as default for all goal lists')
     end
   end
 

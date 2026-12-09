@@ -1,0 +1,54 @@
+- goals = local_assigns[:goals] || @goals || []
+- check_ins = @most_recent_check_ins_by_goal || {}
+
+.table-responsive
+  %table.table.table-sm.table-hover.align-middle.goals-spreadsheet
+    %thead
+      %tr
+        %th Title
+        %th Type
+        %th Owner
+        %th Aim
+        %th Track
+        %th Status
+        %th.text-end Conf %
+        %th Parent
+    %tbody
+      - goals.each do |goal|
+        - check_in = check_ins[goal.id]
+        - track_status = confidence_track_status(goal, check_in)
+        - track_title = confidence_track_title(goal, check_in, track_status)
+        - aim = goal_spreadsheet_aim(goal)
+        %tr{class: goal_warning_class(goal)}
+          %td{style: "white-space: normal; min-width: 14rem;"}
+            = link_to goal.title, organization_goal_path(@organization, goal), class: "text-decoration-none"
+          %td
+            %span.badge{class: goal_category_badge_class(goal)}
+              = goal_category_label(goal)
+          %td
+            .d-inline-flex.align-items-center.gap-1
+              = goal_owner_image(goal, size: 20)
+              %span= goal_owner_display_name(goal)
+          %td
+            %span= aim[:label]
+            - if aim[:mismatch]
+              %i.bi.bi-exclamation-triangle-fill.text-warning.ms-1{tabindex: 0, "data-bs-toggle" => "tooltip", "data-bs-title" => aim[:mismatch_title], "aria-label" => aim[:mismatch_title]}
+          %td
+            - if track_status == :future
+              %span.badge.rounded-pill.bg-info.text-dark{title: track_title, "data-bs-toggle" => "tooltip"} Future
+            - elsif track_status == :draft
+              %span.badge.rounded-pill.bg-secondary{title: track_title, "data-bs-toggle" => "tooltip"} Draft
+            - elsif track_status == :empty || track_status == :na
+              %span.badge.rounded-pill.bg-light.text-muted.border{title: track_title, "data-bs-toggle" => "tooltip"} No check
+            - else
+              = render "shared/on_track_pill", status: track_status, title: track_title
+          %td
+            %span.badge{class: status_badge_class(goal.status)}
+              = goal.status.to_s.humanize
+          %td.text-end
+            = link_to confidence_pct(check_in&.confidence_percentage),
+                      organization_goal_path(@organization, goal, anchor: "check-in"),
+                      class: "fw-semibold text-decoration-none text-body",
+                      data: { bs_toggle: "tooltip", bs_title: "This goal's own confidence (not a rollup)" }
+          %td
+            = goal_spreadsheet_parent_label(goal)

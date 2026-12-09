@@ -2542,6 +2542,8 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('Showcase this goal').or include('Showcase')
       expect(response.body).to include('Root Intent')
       expect(response.body).to include('Child Goal')
+      expect(response.body).to include('View:')
+      expect(response.body).to include('Spotlight:')
       expect(response.body).to include('font-size: 1.35rem')
       expect(response.body).to include('Expand All')
       expect(response.body).to include('Collapse All')
@@ -2677,18 +2679,96 @@ RSpec.describe 'Organizations::Goals', type: :request do
   end
 
   describe 'customize view ordering' do
-    it 'lists confidence hierarchy and hidden-checks before the divider' do
+    it 'lists confidence hierarchy, spreadsheet, and hidden-checks before the divider' do
       get customize_view_organization_goals_path(organization)
       expect(response).to have_http_status(:success)
 
       confidence_idx = response.body.index('view_confidence_hierarchy')
+      spreadsheet_idx = response.body.index('view_spreadsheet')
       hidden_idx = response.body.index('view_hierarchical_collapsible_hidden_checks')
       table_idx = response.body.index('view_table')
 
-      expect(confidence_idx).to be < hidden_idx
+      expect(confidence_idx).to be < spreadsheet_idx
+      expect(spreadsheet_idx).to be < hidden_idx
       expect(hidden_idx).to be < table_idx
       expect(response.body).not_to include('view_confidence_hierarchy_scaled')
       expect(response.body).not_to include('Confidence hierarchy (sized)')
+    end
+  end
+
+  describe 'goals index list preference' do
+    it 'persists view and spotlight as the all-lists default' do
+      create(:goal, creator: teammate, owner: teammate, title: 'Index Pref Goal',
+                    started_at: 1.week.ago, privacy_level: 'everyone_in_company')
+
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'spreadsheet',
+                                  spotlight: 'none',
+                                  persist: 'all')
+      expect(response).to redirect_to(organization_goals_path(organization, owner_id: 'everyone_in_company'))
+      expect(UserPreference.for_person(person).preference(Goals::EmbeddedListPreference::ALL_LISTS_VIEW_KEY)).to eq('spreadsheet')
+      expect(UserPreference.for_person(person).preference(Goals::EmbeddedListPreference::ALL_LISTS_SPOTLIGHT_KEY)).to eq('none')
+
+      get organization_goals_path(organization, owner_id: 'everyone_in_company')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('goals-spreadsheet')
+      expect(response.body).to include('Index Pref Goal')
+      expect(response.body).not_to include('Save as default for all goal lists')
+    end
+  end
+
+  describe 'spreadsheet view' do
+    let!(:parent_goal) do
+      create(:goal, creator: teammate, owner: teammate, title: 'Spreadsheet Parent',
+                    started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+    end
+    let!(:child_goal) do
+      create(:goal, :quantitative_key_result, creator: teammate, owner: teammate,
+                    title: 'Spreadsheet Child With A Long Title That Should Wrap',
+                    started_at: 8.weeks.ago, privacy_level: 'everyone_in_company',
+                    initial_confidence: 'stretch')
+    end
+
+    before do
+      create(:goal_link, parent: parent_goal, child: child_goal)
+      create(:goal_check_in, goal: child_goal, confidence_percentage: 55,
+             confidence_reporter: person, check_in_week_start: Date.current.beginning_of_week(:monday))
+    end
+
+    it 'renders flat spreadsheet columns with full title link and parent +N' do
+      other_parent = create(:goal, creator: teammate, owner: teammate, title: 'Other Parent',
+                                   started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+      create(:goal_link, parent: other_parent, child: child_goal)
+
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'spreadsheet')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('goals-spreadsheet')
+      expect(response.body).to include('Spreadsheet Child With A Long Title That Should Wrap')
+      expect(response.body).to include('Aim')
+      expect(response.body).to include('Track')
+      expect(response.body).to include('Conf %')
+      expect(response.body).to include('Parent')
+      expect(response.body).to include('+1')
+      expect(response.body).to include(organization_goal_path(organization, child_goal))
+    end
+
+    it 'warns on goal show when progressive aim differs from initial confidence' do
+      progressive = create(:goal, creator: teammate, owner: teammate, title: 'Progressive Mismatch',
+                                  started_at: 8.weeks.ago, privacy_level: 'everyone_in_company',
+                                  goal_type: 'progressive_outcome',
+                                  progressive_current_aim: 'commit',
+                                  initial_confidence: 'transform')
+
+      get organization_goal_path(organization, progressive)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Progressive aim and initial confidence differ')
+      expect(response.body).to include('Commit')
+      expect(response.body).to include('Transform')
     end
   end
 end

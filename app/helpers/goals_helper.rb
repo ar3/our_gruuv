@@ -1460,6 +1460,7 @@ module GoalsHelper
 
   GOAL_INDEX_VIEW_STYLES = (%w[
     confidence_hierarchy
+    spreadsheet
     hierarchical-collapsible-hidden-checks
     table cards list network tree nested timeline
     hierarchical-indented hierarchical-collapsible
@@ -1477,6 +1478,7 @@ module GoalsHelper
     "hierarchical-collapsible" => "Hierarchical collapsible (with checks)",
     "hierarchical-collapsible-hidden-checks" => "Hierarchical collapsible (hidden checks)",
     "confidence_hierarchy" => "Confidence hierarchy",
+    "spreadsheet" => "Spreadsheet",
     "hc-networkgraph" => "HC Network graph",
     "hc-treegraph" => "HC Treegraph",
     "hc-treegraph-boxes" => "HC Treegraph (boxes)",
@@ -1501,6 +1503,7 @@ module GoalsHelper
   def goal_index_view_style_groups
     featured = %w[
       confidence_hierarchy
+      spreadsheet
       hierarchical-collapsible-hidden-checks
     ]
     classic = %w[
@@ -1512,6 +1515,52 @@ module GoalsHelper
       ["More views", classic],
       ["Highcharts Prize lab", Goals::HighchartsVizData::CHART_KINDS]
     ]
+  end
+
+  def goal_index_view_style_selector_groups
+    goal_index_view_style_groups.map do |header, styles|
+      [header, styles.map { |s| [goal_index_view_style_label(s), s] }]
+    end
+  end
+
+  def goal_spreadsheet_aim(goal)
+    progressive_aim = goal.progressive_outcome? ? goal.progressive_current_aim.presence : nil
+    initial = goal.initial_confidence.presence
+    if progressive_aim.present?
+      mismatch = initial.present? && progressive_aim.to_s != initial.to_s
+      {
+        label: progressive_aim.to_s.humanize,
+        source: :progressive,
+        mismatch: mismatch,
+        mismatch_title: mismatch ? "Differs from initial confidence (#{initial.to_s.humanize})" : nil
+      }
+    else
+      {
+        label: initial.present? ? initial.to_s.humanize : "—",
+        source: :initial,
+        mismatch: false,
+        mismatch_title: nil
+      }
+    end
+  end
+
+  def goal_aim_confidence_mismatch?(goal)
+    return false unless goal.progressive_outcome?
+
+    progressive_aim = goal.progressive_current_aim.presence
+    initial = goal.initial_confidence.presence
+    progressive_aim.present? && initial.present? && progressive_aim.to_s != initial.to_s
+  end
+
+  def goal_spreadsheet_parent_label(goal)
+    parents = goal.linking_goals.to_a.sort_by(&:id)
+    return "—".html_safe if parents.empty?
+
+    primary = parents.first
+    extra = parents.size - 1
+    label = primary.title
+    label = "#{label} +#{extra}" if extra.positive?
+    link_to label, organization_goal_path(@organization, primary), class: "text-decoration-none"
   end
 
   def goal_index_path_with_view(organization, view, filters: {})
@@ -1837,6 +1886,10 @@ module GoalsHelper
     else
       "—"
     end
+  end
+
+  def goal_index_spotlight_valid?(spotlight)
+    GOAL_INDEX_SPOTLIGHT_OPTIONS.any? { |_label, value| value == spotlight.to_s }
   end
 
   def confidence_overview_hill_stacks(aggregates, hierarchy: @confidence_hierarchy)

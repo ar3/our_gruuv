@@ -1,5 +1,6 @@
 class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseController
   include ClarityLibraryObjectLinking
+  include Organizations::AssignsEmbeddedGoalsList
 
   before_action :authenticate_person!
   before_action :set_goal, only: [:show, :edit, :update, :destroy, :start, :check_in, :set_timeframe, :undelete, :weekly_update, :showcase, :choose_clarity_document, :link_clarity_documents]
@@ -132,9 +133,20 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       end
     end
     
-    # Set default spotlight (blank only — honor explicit "none")
-    spotlight_param = params[:spotlight]
-    spotlight_param = 'confidence_overview' if spotlight_param.blank?
+    preference = goals_list_preference_service
+    if params[:persist].to_s == "all" && (params[:view].present? || params[:spotlight].present?)
+      view = helpers.goal_index_view_style_valid?(params[:view]) ? params[:view].to_s : Goals::EmbeddedListPreference::DEFAULT_VIEW
+      spotlight = helpers.goal_index_spotlight_valid?(params[:spotlight]) ? params[:spotlight].to_s : Goals::EmbeddedListPreference::DEFAULT_SPOTLIGHT
+      preference.save_all_lists!(view: view, spotlight: spotlight)
+      redirect_params = request.query_parameters.except("persist", "view", "spotlight", "controller", "action", "organization_id")
+      redirect_to organization_goals_path(@organization, redirect_params)
+      return
+    end
+
+    resolved = preference.resolve_index(view_param: params[:view], spotlight_param: params[:spotlight])
+    @goals_list_preference = resolved
+    @view_style = resolved.view
+    spotlight_param = resolved.spotlight
 
     # Apply filters
     @goals = apply_timeframe_filter(@goals, params[:timeframe])
@@ -157,14 +169,10 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     # Apply sorting
     @goals = apply_sorting(@goals, params[:sort], params[:direction])
     
-    # Set view style
-    @view_style = params[:view] || 'confidence_hierarchy'
-    @view_style = 'confidence_hierarchy' unless helpers.goal_index_view_style_valid?(@view_style)
-    
-    # Eager load links for table/cards/list to avoid N+1.
+    # Eager load links for table/cards/list/spreadsheet to avoid N+1.
     # Note: owner is polymorphic so we cannot use includes(owner: :person).
-    if @view_style.in?(%w[table cards list])
-      @goals = @goals.includes(:outgoing_links, :incoming_links)
+    if @view_style.in?(%w[table cards list spreadsheet])
+      @goals = @goals.includes(:outgoing_links, incoming_links: :parent)
     end
 
     # Eager load prompt associations for hierarchical views (goal node shows "In reflection: ...").
@@ -177,7 +185,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     end
     
     # Soft-status / on-track chips for Prize viz styles that are not HierarchyWithCheckInsQuery-backed.
-    soft_status_views = %w[hierarchical-indented tree network nested] + Goals::HighchartsVizData::CHART_KINDS
+    soft_status_views = %w[spreadsheet hierarchical-indented tree network nested] + Goals::HighchartsVizData::CHART_KINDS
     if @view_style.in?(soft_status_views)
       goal_ids = @goals.unscope(:includes).pluck(:id)
       @most_recent_check_ins_by_goal = GoalCheckIn
@@ -279,19 +287,18 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
 
     descendant_ids = descendant_hierarchy_ids_for(@goal)
     subtree_ids = ([@goal.id] + descendant_ids).uniq
-    goals = policy_scope(Goal).where(id: subtree_ids, deleted_at: nil).to_a
-    goals = [@goal] + goals.reject { |g| g.id == @goal.id } unless goals.any? { |g| g.id == @goal.id }
-
-    @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
-      goals: goals,
-      root_goal_ids: [@goal.id],
-      sort: params[:sort].presence || 'most_likely_target_date',
-      direction: params[:direction]
-    )
-    @confidence_overview_aggregates = @confidence_hierarchy.aggregates
-    @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
-    assign_confidence_hierarchy_check_in_maps!(goals)
+    goals = policy_scope(Goal).where(id: subtree_ids, deleted_at: nil)
     @showcase_goal = @goal
+    @embedded_goals_root_goal_ids = [@goal.id]
+
+    redirected = assign_embedded_goals_list!(
+      goals: goals,
+      surface: :showcase,
+      object: @goal,
+      redirect_path: showcase_organization_goal_path(@organization, @goal)
+    )
+    return if redirected
+
     load_goal_linked_clarity_preview!
   end
 
@@ -891,11 +898,20 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
   
   def update_view
     authorize @organization, :show?
-    
+
     # Build redirect URL with all view customization params
     redirect_params = params.except(:controller, :action, :authenticity_token, :_method, :commit, :organization_id).permit!.to_h.compact
     apply_structural_owner_keys_to_redirect_params!(redirect_params)
-    
+
+    view = redirect_params["view"].presence || redirect_params[:view].presence
+    spotlight = redirect_params["spotlight"].presence || redirect_params[:spotlight].presence
+    if view.present? || spotlight.present?
+      goals_list_preference_service.save_all_lists!(
+        view: helpers.goal_index_view_style_valid?(view) ? view.to_s : Goals::EmbeddedListPreference::DEFAULT_VIEW,
+        spotlight: helpers.goal_index_spotlight_valid?(spotlight) ? spotlight.to_s : Goals::EmbeddedListPreference::DEFAULT_SPOTLIGHT
+      )
+    end
+
     redirect_to organization_goals_path(@organization, redirect_params), notice: 'View updated successfully.'
   end
   

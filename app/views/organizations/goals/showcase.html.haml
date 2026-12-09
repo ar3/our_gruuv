@@ -9,13 +9,11 @@
 
 .row.justify-content-center.mb-4
   .col-lg-12
-    .card.border-0.shadow-sm
-      .card-body
-        = render partial: "organizations/goals/customize_view/spotlights/confidence_overview"
+    = render "organizations/goals/embedded_goals_chrome", surface_label: "showcase"
 
 .row.justify-content-center
   .col-lg-12
-    = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
+    = render "organizations/goals/render_view_style", view_style: @view_style, goals: @goals
 
 .row.justify-content-center.mt-4
   .col-lg-12

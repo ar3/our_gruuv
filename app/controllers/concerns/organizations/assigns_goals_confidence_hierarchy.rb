@@ -6,7 +6,7 @@ module Organizations
 
     private
 
-    def assign_goals_confidence_hierarchy!(goals)
+    def assign_goals_confidence_hierarchy!(goals, root_goal_ids: nil)
       goals = goals.respond_to?(:to_a) ? goals.to_a : Array(goals)
       if goals.empty?
         @confidence_hierarchy = nil
@@ -19,8 +19,9 @@ module Organizations
 
       @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
         goals: goals,
-        sort: params[:sort].presence || "most_likely_target_date",
-        direction: params[:direction]
+        root_goal_ids: root_goal_ids,
+        sort: @goal_child_sort.presence || params[:sort].presence || "most_likely_target_date",
+        direction: @goal_child_sort_direction.presence || params[:direction]
       )
       @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
 

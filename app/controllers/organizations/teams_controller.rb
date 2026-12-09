@@ -1,7 +1,7 @@
 class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseController
   include ProfileImageParams
   include ClarityLibraryObjectLinking
-  include Organizations::AssignsGoalsConfidenceHierarchy
+  include Organizations::AssignsEmbeddedGoalsList
 
   before_action :require_authentication
   before_action :set_team, only: [
@@ -74,7 +74,14 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
                   else
                     Goal.none
                   end
-    assign_goals_confidence_hierarchy!(@team_goals)
+    redirected = assign_embedded_goals_list!(
+      goals: @team_goals,
+      surface: :team,
+      object: @team,
+      redirect_path: organization_team_path(@organization, @team)
+    )
+    return if redirected
+
     @teams_by_department_for_switcher = TeamsByDepartmentForSwitcher.call(
       scope: policy_scope(Team).where(company: @organization)
     )

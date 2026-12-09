@@ -1,6 +1,6 @@
 class Organizations::DepartmentsController < Organizations::OrganizationNamespaceBaseController
   include ProfileImageParams
-  include Organizations::AssignsGoalsConfidenceHierarchy
+  include Organizations::AssignsEmbeddedGoalsList
   include ClarityLibraryObjectLinking
 
   before_action :require_authentication
@@ -66,7 +66,14 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
                         else
                           Goal.none
                         end
-    assign_goals_confidence_hierarchy!(@department_goals)
+    redirected = assign_embedded_goals_list!(
+      goals: @department_goals,
+      surface: :department,
+      object: @department,
+      redirect_path: organization_department_path(@organization, @department)
+    )
+    return if redirected
+
     load_object_linked_clarity_preview!(@department)
   end
 

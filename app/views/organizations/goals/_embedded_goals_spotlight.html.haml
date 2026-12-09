@@ -1,0 +1,16 @@
+- spotlight = (@current_spotlight.presence || "confidence_overview").to_s
+- return if spotlight == "none"
+
+- case spotlight
+- when "confidence_overview"
+  - if @confidence_overview_aggregates.present? || @confidence_hierarchy.present?
+    = render partial: "organizations/goals/customize_view/spotlights/confidence_overview"
+- when "goals_overview"
+  - if @spotlight_stats.present?
+    = render partial: "organizations/goals/customize_view/spotlights/goals_overview"
+- when "track_status"
+  - if @track_status_spotlight.present?
+    = render partial: "organizations/goals/customize_view/spotlights/track_status"
+- when "top_priority", "recently_added", "overdue"
+  - if @filter_spotlight.present?
+    = render partial: "organizations/goals/customize_view/spotlights/filter_spotlight"

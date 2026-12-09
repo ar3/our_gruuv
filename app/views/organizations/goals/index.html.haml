@@ -164,49 +164,18 @@
             - else
               = render partial: 'organizations/goals/customize_view/spotlights/default'
       .card-footer.bg-light
-        - footer_query = request.query_parameters
-        - filter_pills = goal_index_filter_pills(@organization, footer_query)
-        .row.align-items-start
-          .col-md-6
-            %div.mb-2
-              %small.text-muted
-                %i.bi.bi-funnel.me-1
-                Filters:
-              - if filter_pills.any?
-                - filter_pills.each do |pill|
-                  %span.badge.rounded-pill.text-bg-secondary.me-1.mb-1= pill.label
-              - else
-                %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1.mb-1 All
-            = render "organizations/goals/status_quick_filter", filters: @current_filters, base: :index
-          .col-md-6.text-end
-            = render "organizations/goals/spotlight_footer_link_dropdown",
-              label: "View",
-              icon: "table",
-              current_label: goal_index_view_style_label(@view_style),
-              current_value: @view_style,
-              groups: goal_index_view_style_groups.map { |header, styles| [header, styles.map { |s| [goal_index_view_style_label(s), s] }] },
-              path_for: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, view: value) }
-            = render "organizations/goals/spotlight_footer_link_dropdown",
-              label: "Sort",
-              icon: "sort-down",
-              current_label: goal_index_sort_label(@current_filters[:sort] || "most_likely_target_date"),
-              current_value: @current_filters[:sort] || "most_likely_target_date",
-              options: GoalsHelper::GOAL_INDEX_SORT_OPTIONS,
-              path_for: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, sort: value) }
-            = render "organizations/goals/spotlight_footer_link_dropdown",
-              label: "Direction",
-              icon: "arrow-down-up",
-              current_label: goal_index_direction_label(@current_filters[:direction] || "asc"),
-              current_value: @current_filters[:direction] || "asc",
-              options: GoalsHelper::GOAL_INDEX_DIRECTION_OPTIONS,
-              path_for: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, direction: value) }
-            = render "organizations/goals/spotlight_footer_link_dropdown",
-              label: "Spotlight",
-              icon: "eye",
-              current_label: goal_index_spotlight_label(@current_spotlight),
-              current_value: @current_spotlight.presence || "confidence_overview",
-              options: GoalsHelper::GOAL_INDEX_SPOTLIGHT_OPTIONS,
-              path_for: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, spotlight: value) }
+        - footer_query = request.query_parameters.except("persist")
+        = render "organizations/goals/goals_list_footer",
+          show_filters: true,
+          footer_query: footer_query,
+          sort_value: @current_filters[:sort] || "most_likely_target_date",
+          direction_value: @current_filters[:direction] || "asc",
+          preference: @goals_list_preference,
+          path_for_view: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, view: value, persist: "all") },
+          path_for_sort: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, sort: value) },
+          path_for_direction: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, direction: value) },
+          path_for_spotlight: ->(value) { goal_index_path_with_footer_params(@organization, filters: footer_query, spotlight: value, persist: "all") },
+          path_for_save_all: -> { goal_index_path_with_footer_params(@organization, filters: footer_query, view: @view_style, spotlight: @current_spotlight, persist: "all") }
 
 / Performance warning for visualizations
 - if @show_performance_warning
@@ -221,34 +190,7 @@
 .row.justify-content-center
   .col-lg-12
     - if @goals.any?
-      - case @view_style
-      - when 'list'
-        = render partial: 'organizations/goals/customize_view/styles/list'
-      - when 'table'
-        = render partial: 'organizations/goals/customize_view/styles/table'
-      - when 'cards'
-        = render partial: 'organizations/goals/customize_view/styles/cards'
-      - when 'network'
-        = render partial: 'organizations/goals/customize_view/styles/network'
-      - when 'tree'
-        = render partial: 'organizations/goals/customize_view/styles/tree'
-      - when 'nested'
-        = render partial: 'organizations/goals/customize_view/styles/nested'
-      - when 'timeline'
-        = render partial: 'organizations/goals/customize_view/styles/timeline'
-      - when 'hierarchical-indented'
-        = render partial: 'organizations/goals/customize_view/styles/hierarchical_indented'
-      - when 'hierarchical-collapsible'
-        = render partial: 'organizations/goals/customize_view/styles/hierarchical_collapsible'
-      - when 'hierarchical-collapsible-hidden-checks'
-        = render partial: 'organizations/goals/customize_view/styles/hierarchical_collapsible_hidden_checks'
-      - when 'confidence_hierarchy'
-        = render partial: 'organizations/goals/customize_view/styles/confidence_hierarchy'
-      - when *Goals::HighchartsVizData::CHART_KINDS
-        = render partial: 'organizations/goals/customize_view/styles/highcharts', locals: { chart_kind: @view_style }
-      - else
-        / Default to confidence hierarchy view
-        = render partial: 'organizations/goals/customize_view/styles/confidence_hierarchy'
+      = render "organizations/goals/render_view_style", view_style: @view_style, goals: @goals
     - else
       .alert.alert-info
         - if @goals_empty_filter_fallback.present?

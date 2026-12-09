@@ -1,0 +1,32 @@
+- view_style = (local_assigns[:view_style] || @view_style).to_s
+- goals = local_assigns[:goals] || @goals
+
+- case view_style
+- when "list"
+  = render partial: "organizations/goals/customize_view/styles/list"
+- when "table"
+  = render partial: "organizations/goals/customize_view/styles/table"
+- when "spreadsheet"
+  = render partial: "organizations/goals/customize_view/styles/spreadsheet", locals: { goals: goals }
+- when "cards"
+  = render partial: "organizations/goals/customize_view/styles/cards"
+- when "network"
+  = render partial: "organizations/goals/customize_view/styles/network"
+- when "tree"
+  = render partial: "organizations/goals/customize_view/styles/tree"
+- when "nested"
+  = render partial: "organizations/goals/customize_view/styles/nested"
+- when "timeline"
+  = render partial: "organizations/goals/customize_view/styles/timeline"
+- when "hierarchical-indented"
+  = render partial: "organizations/goals/customize_view/styles/hierarchical_indented"
+- when "hierarchical-collapsible"
+  = render partial: "organizations/goals/customize_view/styles/hierarchical_collapsible"
+- when "hierarchical-collapsible-hidden-checks"
+  = render partial: "organizations/goals/customize_view/styles/hierarchical_collapsible_hidden_checks"
+- when "confidence_hierarchy"
+  = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
+- when *Goals::HighchartsVizData::CHART_KINDS
+  = render partial: "organizations/goals/customize_view/styles/highcharts", locals: { chart_kind: view_style }
+- else
+  = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"

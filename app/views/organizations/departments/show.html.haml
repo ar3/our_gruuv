@@ -94,7 +94,8 @@
                 Create goal
         .card-body
           - if @department_goals.any?
-            = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
+            = render "organizations/goals/embedded_goals_chrome", surface_label: "department"
+            = render "organizations/goals/render_view_style", view_style: @view_style, goals: @goals
           - else
             .alert.alert-light.mb-0
               %p.mb-2

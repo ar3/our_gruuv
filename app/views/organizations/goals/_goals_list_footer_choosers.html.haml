@@ -1,0 +1,44 @@
+- preference = local_assigns[:preference]
+- surface_label = local_assigns[:surface_label]
+- path_for_save_object = local_assigns[:path_for_save_object]
+- path_for_save_all = local_assigns[:path_for_save_all]
+
+= render "organizations/goals/spotlight_footer_link_dropdown",
+  label: "View",
+  icon: "table",
+  current_label: goal_index_view_style_label(@view_style),
+  current_value: @view_style,
+  groups: goal_index_view_style_selector_groups,
+  path_for: path_for_view
+= render "organizations/goals/spotlight_footer_link_dropdown",
+  label: "Sort",
+  icon: "sort-down",
+  current_label: goal_index_sort_label(sort_value),
+  current_value: sort_value,
+  options: GoalsHelper::GOAL_INDEX_SORT_OPTIONS,
+  path_for: path_for_sort
+= render "organizations/goals/spotlight_footer_link_dropdown",
+  label: "Direction",
+  icon: "arrow-down-up",
+  current_label: goal_index_direction_label(direction_value),
+  current_value: direction_value,
+  options: GoalsHelper::GOAL_INDEX_DIRECTION_OPTIONS,
+  path_for: path_for_direction
+= render "organizations/goals/spotlight_footer_link_dropdown",
+  label: "Spotlight",
+  icon: "eye",
+  current_label: goal_index_spotlight_label(@current_spotlight),
+  current_value: @current_spotlight.presence || "confidence_overview",
+  options: GoalsHelper::GOAL_INDEX_SPOTLIGHT_OPTIONS,
+  path_for: path_for_spotlight
+
+- if preference.present? && !preference.matches_all_lists?
+  .small.mt-1
+    - if surface_label.present? && path_for_save_object.present? && !preference.matches_object?
+      = link_to "Save as default for this #{surface_label}",
+                path_for_save_object.call,
+                class: "link-secondary me-2"
+    - if path_for_save_all.present?
+      = link_to "Save as default for all goal lists",
+                path_for_save_all.call,
+                class: "link-secondary"

@@ -147,6 +147,8 @@ RSpec.describe 'Organizations::Departments', type: :request do
       expect(response.body).to include('Department Goals')
       expect(response.body).to include('Department related rock')
       expect(response.body).to include('confidence-hierarchy')
+      expect(response.body).to include('View:')
+      expect(response.body).to include('Spotlight:')
       expect(response.body).to include('font-size: 1.35rem')
       expect(response.body).to include('confidence-hierarchy-node--objective')
       expect(response.body).to include('Expand All')

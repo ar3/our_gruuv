@@ -21,6 +21,17 @@
 - if goal_is_completed?(@goal)
   = render "organizations/goals/goal_completion_banner", goal: @goal
 
+- if goal_aim_confidence_mismatch?(@goal)
+  .alert.alert-warning.d-flex.align-items-start.gap-2.mb-4{role: "status"}
+    %i.bi.bi-exclamation-triangle-fill.flex-shrink-0.mt-1
+    %div
+      %strong Progressive aim and initial confidence differ.
+      Current aim is
+      %strong= @goal.progressive_current_aim.to_s.humanize
+      but initial confidence is
+      %strong= @goal.initial_confidence.to_s.humanize
+      \. Consider aligning them on Edit, or leave them different only if intentional.
+
 - nav_links = goal_show_section_nav_links(show_observations: @show_goal_observations_section)
 - nav_title = "On this goal"
 - initial_section = "what-is-this-goal"

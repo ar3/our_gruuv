@@ -1,0 +1,20 @@
+-# Spotlight + shared goals list footer for team / department / showcase embeds.
+- surface_label = local_assigns.fetch(:surface_label, @embedded_goals_surface.to_s.humanize.downcase)
+
+.card.border-0.shadow-sm.mb-3
+  - unless @current_spotlight.to_s == "none"
+    .card-body
+      = render "organizations/goals/embedded_goals_spotlight"
+  .card-footer.bg-light
+    = render "organizations/goals/goals_list_footer",
+      show_filters: false,
+      sort_value: @goal_child_sort || "most_likely_target_date",
+      direction_value: @goal_child_sort_direction || "asc",
+      preference: @embedded_goals_preference,
+      surface_label: surface_label,
+      path_for_view: ->(value) { embedded_goals_path_for(view: value, persist: "object") },
+      path_for_sort: ->(value) { embedded_goals_path_for(sort: value) },
+      path_for_direction: ->(value) { embedded_goals_path_for(direction: value) },
+      path_for_spotlight: ->(value) { embedded_goals_path_for(spotlight: value, persist: "object") },
+      path_for_save_object: -> { embedded_goals_path_for(persist: "object") },
+      path_for_save_all: -> { embedded_goals_path_for(persist: "all") }
