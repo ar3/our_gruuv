@@ -1809,6 +1809,9 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).not_to match(/text-bg-secondary[^>]*>\s*Customized view\s*</)
       expect(response.body).not_to match(/text-bg-secondary[^>]*>\s*Department_#{department.id}\s*</)
       expect(response.body).to include('Hierarchical collapsible (hidden checks)')
+      expect(response.body).to include('popovertarget=')
+      expect(response.body).to include('popover="auto"')
+      expect(response.body).to include('spotlight-footer-popover')
       expect(response.body).to include('HC Network graph')
       expect(response.body).to include('view=hc-networkgraph')
       expect(response.body).to include('Sort:')
@@ -2505,12 +2508,22 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('No confidence checks')
       expect(response.body).to include('On track')
       expect(response.body).to include('Off track')
-      expect(response.body).to include('Direct children:')
-      expect(response.body).to include('Full hierarchy:')
       expect(response.body).to include('Start date:')
       expect(response.body).to include('Starting confidence:')
-      expect(response.body).to include('Owner:')
+      expect(response.body).to include('Owned by:')
       expect(response.body).to include('Click Goal Title to add a confidence check')
+      expect(response.body).to include('confidence-hierarchy-expand')
+      expect(response.body).not_to include('confidence-hierarchy-goal-popover')
+
+      doc = Nokogiri::HTML(response.body)
+      root_summary = doc.at_css("#confidence-goal-#{root.id}")
+      compact_title = root_summary&.at_css('.confidence-hierarchy-row__title')
+      expect(compact_title).to be_present
+      expect(compact_title.name).to eq('span')
+      expect(compact_title['href']).to be_blank
+      expand_title = root_summary&.ancestors('details')&.first&.at_css('.confidence-hierarchy-expand a.fw-bold')
+      expect(expand_title).to be_present
+      expect(expand_title['href']).to include(organization_goal_path(organization, root))
     end
 
     it 'shows a Future pill when a started goal has a future start date' do
@@ -2606,7 +2619,7 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('shown under')
       expect(response.body).to include('confidence-hierarchy-node--reference')
       expect(response.body).to include('data-bs-toggle="popover"')
-      expect(response.body).to include('Type: ')
+      expect(response.body).not_to include('confidence-hierarchy-goal-popover')
 
       alpha_idx = response.body.index('Alpha Sibling')
       zulu_idx = response.body.index('Zulu Sibling')

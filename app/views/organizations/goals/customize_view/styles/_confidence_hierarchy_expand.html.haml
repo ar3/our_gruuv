@@ -1,5 +1,6 @@
 - goal = local_assigns[:goal]
 - most_recent_check_in = local_assigns[:most_recent_check_in]
+- first_check_in = local_assigns[:first_check_in]
 - current_week_check_in = local_assigns[:current_week_check_in]
 - can_check_in = local_assigns[:can_check_in]
 - descendants_count = local_assigns[:descendants_count]
@@ -9,6 +10,8 @@
 - teammate_owned_goal = goal.owner_type == "CompanyTeammate" && goal.owner_id.present?
 - viewer_is_goal_owner = current_company_teammate.present? && goal.owner_id == current_company_teammate.id
 - show_note_win_cta_for_viewer = teammate_owned_goal && !viewer_is_goal_owner
+- start_date_label = confidence_hierarchy_start_date_label(goal)
+- starting_confidence_label = confidence_hierarchy_starting_confidence_label(goal, first_check_in: first_check_in)
 
 .card.border-0.bg-light.mb-2
   .card-body.p-2
@@ -28,6 +31,10 @@
             = goal_visibility_display(goal)
           %span.text-muted.small
             | Owned by: #{goal_owner_display_name(goal)}
+          %span.text-muted.small.ms-1
+            | Start date: #{start_date_label}
+          %span.text-muted.small.ms-1
+            | Starting confidence: #{starting_confidence_label}
           - if descendants_count.present? || direct_children_count.present?
             %span.text-muted.small.ms-1
               |

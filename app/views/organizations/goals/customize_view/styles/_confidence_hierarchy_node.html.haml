@@ -27,7 +27,10 @@
           %span.confidence-hierarchy-row__twisty
         %span.confidence-hierarchy-row__owner
           = goal_owner_image(goal, size: 20)
-        = link_to goal.title, organization_goal_path(@organization, goal), class: "confidence-hierarchy-row__title text-decoration-none", tabindex: 0, data: { bs_toggle: "popover", bs_trigger: "hover focus", bs_html: "true", bs_placement: "top", bs_custom_class: "confidence-hierarchy-goal-popover text-start", bs_content: confidence_hierarchy_goal_popover(goal, row) }
+        - if reference
+          = link_to goal.title, organization_goal_path(@organization, goal), class: "confidence-hierarchy-row__title text-decoration-none"
+        - else
+          %span.confidence-hierarchy-row__title{title: "Expand or collapse goal details"}= goal.title
         - if row.parent_count > 1
           %span.badge.text-bg-light.border.ms-1 shared ×#{row.parent_count}
         - if reference && shown_under
@@ -65,10 +68,11 @@
           %span.confidence-hierarchy-tree{class: confidence_agreement_class(row.agreement.state), tabindex: 0, data: { bs_toggle: "tooltip", bs_title: confidence_agreement_title(row.agreement), bs_placement: "left" }}
             = confidence_agreement_glyph(row.agreement.state)
     - unless reference
-      .px-2.pb-2
+      .confidence-hierarchy-expand{style: "padding-left: #{indent}rem;"}
         = render "organizations/goals/customize_view/styles/confidence_hierarchy_expand",
           goal: goal,
           most_recent_check_in: row.latest_check_in,
+          first_check_in: row.first_check_in,
           current_week_check_in: current_week_check_ins[goal.id],
           can_check_in: can_check_in_goals.include?(goal.id),
           descendants_count: row.descendants_count,

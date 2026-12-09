@@ -421,10 +421,93 @@ function initializeCollapseSummaries() {
   })
 }
 
+let spotlightFooterPopoversWindowBound = false
+
+function placeSpotlightFooterPopover(popover) {
+  const trigger = document.querySelector(`[popovertarget="${CSS.escape(popover.id)}"]`)
+  if (!trigger) return
+
+  const pad = 8
+  const gap = 4
+  popover.style.position = 'fixed'
+  popover.style.inset = 'auto'
+  popover.style.margin = '0'
+  popover.style.right = 'auto'
+  popover.style.bottom = 'auto'
+
+  const triggerRect = trigger.getBoundingClientRect()
+  const width = Math.min(popover.offsetWidth, window.innerWidth - pad * 2)
+  const height = popover.offsetHeight
+  const menuEnd = popover.dataset.menuEnd !== 'false'
+
+  let left = menuEnd ? triggerRect.right - width : triggerRect.left
+  left = Math.min(Math.max(pad, left), window.innerWidth - width - pad)
+
+  let top = triggerRect.bottom + gap
+  if (top + height > window.innerHeight - pad) {
+    const above = triggerRect.top - height - gap
+    top = above >= pad ? above : Math.max(pad, window.innerHeight - height - pad)
+  }
+
+  popover.style.left = `${Math.round(left)}px`
+  popover.style.top = `${Math.round(top)}px`
+}
+
+function openSpotlightFooterPopovers() {
+  return Array.from(document.querySelectorAll('.spotlight-footer-popover')).filter((popover) => {
+    if (typeof popover.matches === 'function') {
+      try {
+        return popover.matches(':popover-open')
+      } catch (_error) {
+        return popover.classList.contains('is-open')
+      }
+    }
+    return popover.classList.contains('is-open')
+  })
+}
+
+function initializeSpotlightFooterPopovers() {
+  document.querySelectorAll('.spotlight-footer-popover').forEach((popover) => {
+    if (popover.dataset.footerPopoverBound === 'true') return
+    popover.dataset.footerPopoverBound = 'true'
+
+    if ('popover' in HTMLElement.prototype) {
+      popover.addEventListener('toggle', (event) => {
+        if (event.newState === 'open') {
+          requestAnimationFrame(() => placeSpotlightFooterPopover(popover))
+        }
+      })
+      return
+    }
+
+    const trigger = document.querySelector(`[popovertarget="${CSS.escape(popover.id)}"]`)
+    if (!trigger) return
+    popover.classList.remove('is-open')
+    trigger.addEventListener('click', (event) => {
+      event.preventDefault()
+      const willOpen = !popover.classList.contains('is-open')
+      document.querySelectorAll('.spotlight-footer-popover.is-open').forEach((openPopover) => {
+        openPopover.classList.remove('is-open')
+      })
+      if (willOpen) {
+        popover.classList.add('is-open')
+        placeSpotlightFooterPopover(popover)
+      }
+    })
+  })
+
+  if (spotlightFooterPopoversWindowBound) return
+  spotlightFooterPopoversWindowBound = true
+  const repositionOpen = () => openSpotlightFooterPopovers().forEach(placeSpotlightFooterPopover)
+  window.addEventListener('resize', repositionOpen)
+  window.addEventListener('scroll', repositionOpen, true)
+}
+
 // Try multiple events to ensure tooltips and toasts are initialized
 document.addEventListener('turbo:load', () => {
   initializeTooltips()
   initializePopovers()
+  initializeSpotlightFooterPopovers()
   initializeToasts()
   initializeShareHuddle()
   updateEnergyTotal()
@@ -439,10 +522,12 @@ document.addEventListener('turbo:render', () => {
 document.addEventListener('turbo:frame-load', () => {
   initializeTooltips()
   initializePopovers()
+  initializeSpotlightFooterPopovers()
 })
 document.addEventListener('DOMContentLoaded', () => {
   initializeTooltips()
   initializePopovers()
+  initializeSpotlightFooterPopovers()
   initializeToasts()
   initializeShareHuddle()
   updateEnergyTotal()

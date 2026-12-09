@@ -1821,31 +1821,22 @@ module GoalsHelper
     body
   end
 
-  def confidence_hierarchy_goal_popover(goal, row)
-    start_label = if goal.started_at.blank?
+  def confidence_hierarchy_start_date_label(goal)
+    if goal.started_at.blank?
       "Not started"
     else
       goal.started_at.to_date.strftime("%b %-d, %Y")
     end
-    starting_confidence = if row.first_check_in&.confidence_percentage
-      "#{row.first_check_in.confidence_percentage.round}%"
+  end
+
+  def confidence_hierarchy_starting_confidence_label(goal, first_check_in: nil)
+    if first_check_in&.confidence_percentage
+      "#{first_check_in.confidence_percentage.round}%"
     elsif goal.initial_confidence.present?
       goal.initial_confidence.to_s.humanize
     else
       "—"
     end
-
-    <<~HTML.squish
-      <div class="fw-semibold mb-1">#{h(goal.title)}</div>
-      <div>Type: #{h(goal_category_label(goal))}</div>
-      <div>Owner: #{h(goal_owner_display_name(goal))}</div>
-      <div>Start date: #{h(start_label)}</div>
-      <div>Starting confidence: #{h(starting_confidence)}</div>
-      <div>Direct children: #{row.direct_children_count.to_i}</div>
-      <div>Full hierarchy: #{row.descendants_count.to_i}</div>
-      <hr class="my-2">
-      <div class="small text-muted">Click Goal Title to add a confidence check</div>
-    HTML
   end
 
   def confidence_overview_hill_stacks(aggregates, hierarchy: @confidence_hierarchy)
