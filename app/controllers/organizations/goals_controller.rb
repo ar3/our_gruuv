@@ -3,7 +3,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
   include Organizations::AssignsEmbeddedGoalsList
 
   before_action :authenticate_person!
-  before_action :set_goal, only: [:show, :edit, :update, :destroy, :start, :check_in, :set_timeframe, :undelete, :weekly_update, :showcase, :choose_clarity_document, :link_clarity_documents]
+  before_action :set_goal, only: [:show, :edit, :update, :destroy, :start, :check_in, :set_timeframe, :undelete, :weekly_update, :showcase, :quick_view, :choose_clarity_document, :link_clarity_documents]
   
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
@@ -225,6 +225,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       if helpers.goal_index_confidence_hierarchy_view?(@view_style)
         @confidence_hierarchy_rows = @confidence_hierarchy.tree_rows
         assign_confidence_hierarchy_check_in_maps!(@goals)
+        assign_paned_quick_view_selection! if helpers.goal_index_paned_quick_view?(@view_style)
       end
     end
     
@@ -250,8 +251,9 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
       show_completed: show_completed ? '1' : nil,
       prompt_id: params[:prompt_id].presence,
       return_url: params[:return_url].presence,
-      return_text: params[:return_text].presence
-    }
+      return_text: params[:return_text].presence,
+      goal: (helpers.goal_index_paned_quick_view?(@view_style) ? @paned_quick_view_goal&.id : nil)
+    }.compact
     
     # Set current spotlight for view
     @current_spotlight = spotlight_param
@@ -300,6 +302,28 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
     return if redirected
 
     load_goal_linked_clarity_preview!
+  end
+
+  def quick_view
+    authorize @goal, :show?
+    unless turbo_frame_request?
+      redirect_to organization_goals_path(@organization, view: "paned_quick_view", goal: @goal.id)
+      return
+    end
+
+    descendant_ids = descendant_hierarchy_ids_for(@goal)
+    subtree_ids = ([@goal.id] + descendant_ids).uniq
+    goals = policy_scope(Goal).where(id: subtree_ids, deleted_at: nil).to_a
+    goals = [@goal] + goals.reject { |g| g.id == @goal.id } unless goals.any? { |g| g.id == @goal.id }
+
+    @confidence_hierarchy = Goals::ConfidenceHierarchy.new(
+      goals: goals,
+      root_goal_ids: [@goal.id],
+      sort: params[:sort].presence || "most_likely_target_date",
+      direction: params[:direction]
+    )
+    @paned_quick_view_row = @confidence_hierarchy.row_for(@goal, depth: 0, section_root: true)
+    assign_confidence_hierarchy_check_in_maps!(goals)
   end
 
   def show

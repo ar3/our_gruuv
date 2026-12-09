@@ -1,0 +1,30 @@
+-# Locals: goal:, row: (optional), most_recent_check_in:, first_check_in:, current_week_check_in:, can_check_in:
+- goal = local_assigns.fetch(:goal)
+- row = local_assigns[:row]
+- most_recent_check_in = local_assigns[:most_recent_check_in] || row&.latest_check_in
+- first_check_in = local_assigns[:first_check_in] || row&.first_check_in
+- current_week_check_in = local_assigns[:current_week_check_in]
+- can_check_in = local_assigns.fetch(:can_check_in, false)
+- descendants_count = row&.descendants_count
+- direct_children_count = row&.direct_children_count
+- active_descendants_count = row&.active_descendants_count
+- active_direct_children_count = row&.active_direct_children_count
+
+= turbo_frame_tag "goals_paned_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-2
+    %h2.h5.mb-0 Preview
+    = link_to "Open full page",
+              organization_goal_path(@organization, goal),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  = render "organizations/goals/customize_view/styles/confidence_hierarchy_expand",
+    goal: goal,
+    most_recent_check_in: most_recent_check_in,
+    first_check_in: first_check_in,
+    current_week_check_in: current_week_check_in,
+    can_check_in: can_check_in,
+    descendants_count: descendants_count,
+    direct_children_count: direct_children_count,
+    active_descendants_count: active_descendants_count,
+    active_direct_children_count: active_direct_children_count

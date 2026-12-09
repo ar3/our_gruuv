@@ -2679,20 +2679,73 @@ RSpec.describe 'Organizations::Goals', type: :request do
   end
 
   describe 'customize view ordering' do
-    it 'lists confidence hierarchy, spreadsheet, and hidden-checks before the divider' do
+    it 'lists confidence hierarchy, paned quick view, spreadsheet, and hidden-checks before the divider' do
       get customize_view_organization_goals_path(organization)
       expect(response).to have_http_status(:success)
 
       confidence_idx = response.body.index('view_confidence_hierarchy')
+      paned_idx = response.body.index('view_paned_quick_view')
       spreadsheet_idx = response.body.index('view_spreadsheet')
       hidden_idx = response.body.index('view_hierarchical_collapsible_hidden_checks')
       table_idx = response.body.index('view_table')
 
-      expect(confidence_idx).to be < spreadsheet_idx
+      expect(confidence_idx).to be < paned_idx
+      expect(paned_idx).to be < spreadsheet_idx
       expect(spreadsheet_idx).to be < hidden_idx
       expect(hidden_idx).to be < table_idx
       expect(response.body).not_to include('view_confidence_hierarchy_scaled')
       expect(response.body).not_to include('Confidence hierarchy (sized)')
+    end
+  end
+
+  describe 'paned quick view' do
+    let!(:root_goal) do
+      create(:goal, creator: teammate, owner: teammate, title: 'Paned Root Intent',
+                    started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
+    end
+    let!(:child_goal) do
+      create(:goal, :quantitative_key_result, creator: teammate, owner: teammate,
+                    title: 'Paned Child Goal', started_at: 8.weeks.ago,
+                    privacy_level: 'everyone_in_company')
+    end
+
+    before { create(:goal_link, parent: root_goal, child: child_goal) }
+
+    it 'renders left tree and right preview for the first root by default' do
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'paned_quick_view')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('goals-paned-quick-view-layout')
+      expect(response.body).to include('goals_paned_quick_view')
+      expect(response.body).to include('Paned Root Intent')
+      expect(response.body).to include('Paned Child Goal')
+      expect(response.body).to include('paned-quick-view-children-')
+      expect(response.body).to include(quick_view_organization_goal_path(organization, root_goal))
+      expect(response.body).to include('Owned by:')
+      expect(response.body).to include('Open full page')
+    end
+
+    it 'selects the requested goal from the goal param' do
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'paned_quick_view',
+                                  goal: child_goal.id)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('is-selected')
+      expect(response.body).to include(organization_goal_path(organization, child_goal))
+    end
+
+    it 'renders the turbo frame quick view for a goal' do
+      get quick_view_organization_goal_path(organization, child_goal),
+          headers: { 'Turbo-Frame' => 'goals_paned_quick_view' }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('goals_paned_quick_view')
+      expect(response.body).to include('Paned Child Goal')
+      expect(response.body).to include('Open full page')
     end
   end
 

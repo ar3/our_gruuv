@@ -41,7 +41,7 @@ export default class extends Controller {
   }
 
   childCollapses() {
-    return this.element.querySelectorAll("[id^='confidence-children-']")
+    return this.element.querySelectorAll("[id^='confidence-children-'], [id^='paned-quick-view-children-']")
   }
 
   goalDetails() {

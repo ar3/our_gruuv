@@ -50,7 +50,17 @@ module Organizations
       @goals = goals
       prepare_embedded_goals_view_data!(@goals)
       assign_embedded_goals_spotlight!(@goals)
+      assign_paned_quick_view_selection! if helpers.goal_index_paned_quick_view?(@view_style)
       false
+    end
+
+    def assign_paned_quick_view_selection!
+      hierarchy = @confidence_hierarchy
+      return if hierarchy.blank?
+
+      selected_id = params[:goal].presence
+      selected = selected_id.present? ? hierarchy.goal_for(selected_id) : nil
+      @paned_quick_view_goal = selected || hierarchy.root_goals.first
     end
 
     def goals_list_preference_service
@@ -146,7 +156,7 @@ module Organizations
       policy_scope(Goal).where(id: ids)
     end
 
-    def embedded_goals_path_for(view: nil, spotlight: nil, sort: nil, direction: nil, persist: nil)
+    def embedded_goals_path_for(view: nil, spotlight: nil, sort: nil, direction: nil, goal: nil, persist: nil)
       path = @embedded_goals_redirect_path
       query = {
         "view" => view.presence || @view_style,
@@ -154,6 +164,8 @@ module Organizations
         "sort" => sort.presence || @goal_child_sort,
         "direction" => direction.presence || @goal_child_sort_direction
       }
+      selected_goal_id = goal.present? ? goal.try(:id) || goal : @paned_quick_view_goal&.id
+      query["goal"] = selected_goal_id if selected_goal_id.present? && (view.presence || @view_style).to_s == "paned_quick_view"
       query["persist"] = persist if persist.present?
 
       uri = URI.parse(path.to_s)

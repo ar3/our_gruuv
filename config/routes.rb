@@ -1010,6 +1010,7 @@ Rails.application.routes.draw do
         patch :undelete
         get :weekly_update
         get :showcase
+        get :quick_view
         get :choose_clarity_document
         get :link_clarity_documents
         patch :link_clarity_documents

@@ -1,0 +1,7 @@
+= render "organizations/goals/quick_view",
+  goal: @goal,
+  row: @paned_quick_view_row,
+  most_recent_check_in: @paned_quick_view_row&.latest_check_in,
+  first_check_in: @paned_quick_view_row&.first_check_in,
+  current_week_check_in: @current_week_check_ins_by_goal&.dig(@goal.id),
+  can_check_in: Array(@can_check_in_goals).include?(@goal.id)

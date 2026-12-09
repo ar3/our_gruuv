@@ -95,7 +95,10 @@
         .card-body
           - if @department_goals.any?
             = render "organizations/goals/embedded_goals_chrome", surface_label: "department"
-            = render "organizations/goals/render_view_style", view_style: @view_style, goals: @goals
+            = render "organizations/goals/render_view_style",
+              view_style: @view_style,
+              goals: @goals,
+              index_path_for: ->(goal) { embedded_goals_path_for(view: "paned_quick_view", goal: goal) }
           - else
             .alert.alert-light.mb-0
               %p.mb-2

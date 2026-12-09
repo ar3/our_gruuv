@@ -1,0 +1,67 @@
+- hierarchy = @confidence_hierarchy
+- can_check_in_goals = @can_check_in_goals || []
+- current_week_check_ins = @current_week_check_ins_by_goal || {}
+- roots = hierarchy&.root_goals || []
+- selected_goal = @paned_quick_view_goal
+- index_path_for = local_assigns[:index_path_for]
+
+:css
+  .goals-paned-quick-view-layout .goals-paned-quick-view-rail { max-height: 70vh; overflow: auto; }
+  .goals-paned-quick-view-row { display: flex; align-items: center; gap: 0.4rem; min-width: 0; padding: 0.3rem 0.25rem; border-radius: 0.25rem; }
+  .goals-paned-quick-view-row.is-selected { background: #f1f3f5; }
+  .goals-paned-quick-view-row__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+  .goals-paned-quick-view-row__title.is-selected { font-weight: 600; }
+  .goals-paned-quick-view-node--objective > .goals-paned-quick-view-row .goals-paned-quick-view-row__title { font-weight: 700; }
+  .goals-paned-quick-view-node--objective.is-selected > .goals-paned-quick-view-row .goals-paned-quick-view-row__title,
+  .goals-paned-quick-view-node--objective > .goals-paned-quick-view-row .goals-paned-quick-view-row__title.is-selected { font-weight: 700; }
+  .goals-paned-quick-view-row__owner { flex: 0 0 auto; line-height: 0; }
+  .goals-paned-quick-view-row__owner img,
+  .goals-paned-quick-view-row__owner .rounded-circle { width: 20px !important; height: 20px !important; }
+  .goals-paned-quick-view-row__twisty { width: 1.25rem; flex: 0 0 auto; color: #6c757d; visibility: hidden; line-height: 1; padding: 0; border: 0; background: transparent; }
+  .goals-paned-quick-view-row__twisty.is-branch { visibility: visible; }
+  .goals-paned-quick-view-node--reference .goals-paned-quick-view-row__title { color: #6c757d; }
+
+- if roots.empty?
+  %p.text-muted.mb-0 No goals to show in this hierarchy.
+- else
+  .card.border-0.shadow-sm.goals-paned-quick-view-layout{data: { controller: "confirm-leave confidence-hierarchy goals-paned-quick-view", confirm_leave_single_active_form_value: true, action: "input->confirm-leave#markDirty change->confirm-leave#markDirty" }}
+    .card-body
+      .d-flex.align-items-center.justify-content-end.gap-2.mb-2
+        %button.btn.btn-outline-secondary.btn-sm{type: "button", data: { action: "click->confidence-hierarchy#expandAll" }}
+          %i.bi.bi-arrows-expand.me-1
+          Expand All
+        %button.btn.btn-outline-secondary.btn-sm{type: "button", data: { action: "click->confidence-hierarchy#collapseAll" }}
+          %i.bi.bi-arrows-collapse.me-1
+          Collapse All
+      .row.g-0
+        .col-lg-4.goals-paned-quick-view-rail-col
+          .goals-paned-quick-view-rail.pe-lg-3
+            - roots.each do |root|
+              = render "organizations/goals/customize_view/styles/paned_quick_view_node",
+                hierarchy: hierarchy,
+                goal: root,
+                depth: 0,
+                section_root: true,
+                reference: false,
+                selected_goal: selected_goal,
+                index_path_for: index_path_for
+        .col-lg-8.goals-paned-quick-view-pane-col
+          .goals-paned-quick-view-pane.ps-lg-3
+            %template#goals-paned-quick-view-loading
+              = turbo_frame_tag "goals_paned_quick_view" do
+                .goals-paned-quick-view-loading.text-muted{"aria-live" => "polite"}
+                  .spinner-border.spinner-border-sm.me-2{role: "status", "aria-hidden" => "true"}
+                  Loading goal…
+            - if selected_goal
+              - row = hierarchy.row_for(selected_goal, depth: 0, section_root: true)
+              = render "organizations/goals/quick_view",
+                goal: selected_goal,
+                row: row,
+                most_recent_check_in: row.latest_check_in,
+                first_check_in: row.first_check_in,
+                current_week_check_in: current_week_check_ins[selected_goal.id],
+                can_check_in: can_check_in_goals.include?(selected_goal.id)
+            - else
+              = turbo_frame_tag "goals_paned_quick_view" do
+                .alert.alert-light.border.mb-0
+                  %p.mb-0 Select a goal in the tree to preview it here.

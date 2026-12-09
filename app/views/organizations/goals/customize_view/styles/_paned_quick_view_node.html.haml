@@ -1,0 +1,55 @@
+- hierarchy = local_assigns[:hierarchy]
+- goal = local_assigns[:goal]
+- depth = local_assigns[:depth].to_i
+- section_root = local_assigns.fetch(:section_root, false)
+- reference = local_assigns.fetch(:reference, false)
+- selected_goal = local_assigns[:selected_goal]
+- index_path_for = local_assigns[:index_path_for]
+- row = hierarchy.row_for(goal, depth: depth, section_root: section_root, reference: reference)
+- display_children = reference ? [] : hierarchy.display_children_of(goal)
+- children_id = "paned-quick-view-children-#{goal.id}-#{depth}-#{reference ? 'ref' : 'pri'}"
+- indent = depth * 1.25
+- selected = !reference && selected_goal.present? && selected_goal.id == goal.id
+- shown_under = row.shown_under
+- index_url = index_path_for.respond_to?(:call) ? index_path_for.call(goal) : goals_paned_quick_view_index_path(@organization, goal)
+
+- node_classes = []
+- node_classes << "goals-paned-quick-view-node--reference" if reference
+- node_classes << "goals-paned-quick-view-node--objective" if goal.inspirational_objective?
+- node_classes << "is-selected" if selected
+.goals-paned-quick-view-node{class: node_classes.presence, data: { depth: depth }}
+  .goals-paned-quick-view-row{class: ("is-selected" if selected), style: "padding-left: #{indent}rem;", id: ("paned-quick-view-goal-#{goal.id}" if selected && !reference)}
+    - if display_children.any?
+      %button.goals-paned-quick-view-row__twisty.is-branch{type: "button", "aria-expanded": "true", "aria-controls": children_id, "data-bs-target": "##{children_id}", "data-action": "click->confidence-hierarchy#toggleChildren", title: "Show or hide child goals"}
+        %i.bi.bi-chevron-up.toggle-icon
+    - else
+      %span.goals-paned-quick-view-row__twisty
+    %span.goals-paned-quick-view-row__owner
+      = goal_owner_image(goal, size: 20)
+    - if reference
+      = link_to goal.title, organization_goal_path(@organization, goal), class: "goals-paned-quick-view-row__title text-decoration-none"
+    - else
+      = link_to goal.title,
+                quick_view_organization_goal_path(@organization, goal),
+                class: "goals-paned-quick-view-row__title text-decoration-none#{' is-selected' if selected}",
+                data: { turbo_frame: "goals_paned_quick_view", action: "click->goals-paned-quick-view#select", goals_paned_quick_view_index_url_param: index_url }
+    - if row.parent_count > 1
+      %span.badge.text-bg-light.border.ms-1 shared ×#{row.parent_count}
+    - if reference && shown_under
+      %span.badge.text-bg-light.border.ms-1
+        = link_to "shown under #{shown_under.title}",
+                  "#paned-quick-view-goal-#{goal.id}",
+                  class: "text-decoration-none text-muted",
+                  title: "Jump to where this goal is nested under its primary parent"
+
+  - if display_children.any?
+    .collapse.show{id: children_id}
+      - display_children.each do |entry|
+        = render "organizations/goals/customize_view/styles/paned_quick_view_node",
+          hierarchy: hierarchy,
+          goal: entry.goal,
+          depth: depth + 1,
+          section_root: false,
+          reference: entry.reference,
+          selected_goal: selected_goal,
+          index_path_for: index_path_for

@@ -190,7 +190,10 @@
 .row.justify-content-center
   .col-lg-12
     - if @goals.any?
-      = render "organizations/goals/render_view_style", view_style: @view_style, goals: @goals
+      = render "organizations/goals/render_view_style",
+        view_style: @view_style,
+        goals: @goals,
+        index_path_for: ->(goal) { goals_paned_quick_view_index_path(@organization, goal, filters: @current_filters) }
     - else
       .alert.alert-info
         - if @goals_empty_filter_fallback.present?

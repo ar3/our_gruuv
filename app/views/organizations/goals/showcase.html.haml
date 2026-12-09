@@ -13,7 +13,10 @@
 
 .row.justify-content-center
   .col-lg-12
-    = render "organizations/goals/render_view_style", view_style: @view_style, goals: @goals
+    = render "organizations/goals/render_view_style",
+      view_style: @view_style,
+      goals: @goals,
+      index_path_for: ->(goal) { embedded_goals_path_for(view: "paned_quick_view", goal: goal) }
 
 .row.justify-content-center.mt-4
   .col-lg-12
