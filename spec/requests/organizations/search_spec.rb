@@ -31,6 +31,10 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(response.body).to include('Search Results')
           expect(response.body).to include('search-page-layout')
           expect(response.body).to include('search-page-ask')
+          expect(response.body).to include('search-ask-widen')
+          expect(response.body).to include('Widen Ask OG')
+          expect(response.body).to include('search-page#toggleAskWidth')
+          expect(response.body).to include('search-page-results')
           expect(response.body).to include('Type in the search box as if you are talking to OG, then choose Ask OG to start the conversation.')
           expect(response.body).to include('Search')
           expect(response.body).to include('disabled')
@@ -488,6 +492,7 @@ RSpec.describe 'Organizations::Search', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.body).to include('is-conversation')
         expect(response.body).to include('search-page-ask')
+        expect(response.body).to include('search-page-layout')
         expect(response.body).to include('ask-og-loader')
         expect(response.body).to include('ask_ogs/panel')
       end

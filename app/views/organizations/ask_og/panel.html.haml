@@ -30,12 +30,6 @@
 
       .ask-og-error.alert.alert-warning.mb-0.rounded-0.d-none{ data: { ask_og_target: "error" } }
 
-      - if @offer
-        .px-3.py-2.border-top{ data: { ask_og_target: "continueOffer" } }
-          %button.btn.btn-outline-primary.btn-sm{ type: "button", data: { action: "ask-og#continueOffer" } }
-            %i.bi.bi-stars.me-1
-            Ask OG
-
       .ask-og-composer.border-top.p-3{ data: { ask_og_target: "composer" } }
         .input-group
           %textarea.form-control{

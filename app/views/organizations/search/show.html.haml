@@ -35,6 +35,10 @@
   .search-page-layout{ class: ("is-conversation" if conversation_started), data: { search_page_target: "layout" } }
     .search-page-results{ data: { search_page_target: "results" } }
       = render "organizations/search/results"
+    %button.search-ask-widen{ type: "button", title: "Widen Ask OG", "aria-label": "Widen Ask OG", "aria-pressed": "false", data: { search_ask_widen: true, action: "search-page#toggleAskWidth" } }
+      %span.search-ask-widen-line{ "aria-hidden": true }
+      %span.search-ask-widen-handle{ "aria-hidden": true }
+        %i.bi.bi-chevron-left
     .search-page-ask{ data: { search_page_target: "ask" } }
       - if @ask_og_id.present?
         %div{ data: { controller: "ask-og-loader", ask_og_loader_url_value: panel_organization_ask_ogs_path(@organization, id: @ask_og_id) } }

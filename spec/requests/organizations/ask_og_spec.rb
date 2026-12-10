@@ -20,6 +20,7 @@ RSpec.describe "Organizations::AskOg", type: :request do
       expect(response.body).to include("Ask OG")
       expect(response.body).to include("ask-og")
       expect(response.body).to include("Message Ask OG")
+      expect(response.body).not_to include("search-ask-widen")
     end
   end
 
@@ -28,7 +29,9 @@ RSpec.describe "Organizations::AskOg", type: :request do
       get panel_organization_ask_ogs_path(organization, q: "how do I check in", offer: 1)
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Ask OG")
-      expect(response.body).to include("continueOffer")
+      expect(response.body).to include("Message Ask OG")
+      expect(response.body).to include("Send")
+      expect(response.body).not_to include("continueOffer")
       expect(response.body).to include("data-ask-og-offer-value")
     end
   end
