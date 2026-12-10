@@ -44,6 +44,8 @@ RSpec.describe 'Admin LLM Invocations', type: :request do
         expect(response.body).to include('Ability Clarity')
         expect(response.body).to include('Slack Chunk')
         expect(response.body).to include('Anticipated')
+        expect(response.body).to include('Summary by purpose, model, and effort')
+        expect(response.body).to include('Followed up')
         expect(response.body).to include('in 1,025')
         # Oldest of 26 ability_clarity rows (1,000 in) should be omitted
         expect(response.body).not_to include('in 1,000 /')

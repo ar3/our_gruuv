@@ -15,6 +15,73 @@
         recalculated from token counts using current pricing rates.
         Anticipated cost is the average of those recent invocations.
 
+      - if @analysis_rows.present?
+        .card.border-0.shadow-sm.mb-4
+          .card-header.bg-light
+            %h5.mb-0 Summary by purpose, model, and effort
+          .card-body.p-0
+            .table-responsive
+              %table.table.table-sm.table-hover.mb-0.align-middle
+                %thead.table-light
+                  %tr
+                    %th Purpose
+                    %th Model
+                    %th Effort
+                    %th Calls
+                    %th Failure
+                    %th Cost
+                    %th Avg cost
+                    %th Median
+                    %th p90
+                    %th Tokens
+                    %th Promoted
+                    %th Dismissed
+                    %th Confirmed
+                    %th Followed up
+                %tbody
+                  - @analysis_rows.each do |row|
+                    %tr
+                      %td
+                        %small= row.purpose.to_s.tr("_", " ").titleize
+                      %td
+                        %code.small= row.model_id.to_s.truncate(40)
+                      %td
+                        %small= row.effort.presence || "—"
+                      %td
+                        %small= number_with_delimiter(row.count)
+                      %td
+                        %small= "#{row.failure_rate}%"
+                      %td
+                        %small= number_to_currency(row.total_cost_micros.to_i / 1_000_000.0, precision: 4)
+                      %td
+                        - if row.average_cost_micros
+                          %small= number_to_currency(row.average_cost_micros / 1_000_000.0, precision: 4)
+                        - else
+                          %small.text-muted —
+                      %td
+                        - if row.median_duration_ms
+                          %small= "#{number_with_delimiter(row.median_duration_ms)} ms"
+                        - else
+                          %small.text-muted —
+                      %td
+                        - if row.p90_duration_ms
+                          %small= "#{number_with_delimiter(row.p90_duration_ms)} ms"
+                        - else
+                          %small.text-muted —
+                      %td
+                        %small
+                          in #{row.average_input_tokens || "—"}
+                          \/ out #{row.average_output_tokens || "—"}
+                          \/ think #{row.average_thinking_tokens || "—"}
+                      %td
+                        %small= "#{row.promoted_rate}%"
+                      %td
+                        %small= "#{row.dismissed_rate}%"
+                      %td
+                        %small= "#{row.confirmed_rate}%"
+                      %td
+                        %small= "#{row.followed_up_rate}%"
+
       - if @invocations_by_purpose.blank?
         .alert.alert-info.mb-0
           No LLM invocations recorded yet.
@@ -50,14 +117,23 @@
                         %td
                           - status_class = case invocation.status; when 'completed' then 'success'; when 'failed' then 'danger'; when 'processing' then 'warning'; else 'secondary'; end
                           %span.badge{class: "text-bg-#{status_class}"}= invocation.status
+                          - if invocation.outcome.present?
+                            .small.text-muted= invocation.outcome
+                          - if invocation.usage_outcome.present?
+                            .small.text-muted= invocation.usage_outcome.tr("_", " ")
                         %td
                           %code.small= invocation.model_id.to_s.truncate(40)
+                          - if invocation.effort.present?
+                            .small.text-muted= invocation.effort
                           - if invocation.prompt_version.present?
                             .small.text-muted= invocation.prompt_version
                         %td
                           %small
                             in #{number_with_delimiter(invocation.input_tokens.to_i)}
                             \/ out #{number_with_delimiter(invocation.output_tokens.to_i)}
+                          - if invocation.thinking_tokens.present?
+                            .small.text-muted
+                              think #{number_with_delimiter(invocation.thinking_tokens.to_i)}
                           - if invocation.cached_tokens.to_i.positive? || invocation.cache_creation_tokens.to_i.positive?
                             .small.text-muted
                               cache r #{number_with_delimiter(invocation.cached_tokens.to_i)}

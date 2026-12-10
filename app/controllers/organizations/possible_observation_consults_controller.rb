@@ -154,6 +154,7 @@ module Organizations
       else
         save_all!(items)
       end
+      Llm::InvocationOutcome.sync_consult_review(@consult.reload)
     end
 
     # Backward-compatible route; behaves like Save all.
@@ -161,6 +162,7 @@ module Organizations
       authorize @consult
       items = normalize_items_param(params[:items])
       save_all!(items)
+      Llm::InvocationOutcome.sync_consult_review(@consult.reload)
     end
 
     # Prompt-debug hone loop: persist Include/Dismiss/edits without creating draft OGOs.
@@ -178,6 +180,7 @@ module Organizations
       notice = "Labels saved (no drafts created)."
       notice += " #{included_count} would include." if included_count.positive?
       notice += " #{dismissed_summary(dismissed_count)}" if dismissed_count.positive?
+      Llm::InvocationOutcome.sync_consult_review(@consult.reload)
       redirect_to consult_path, notice: notice
     end
 

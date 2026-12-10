@@ -34,6 +34,7 @@ class Organizations::CompanyTeammates::PossibleObservationSlackSearchBatchesCont
     else
       save_all!(items)
     end
+    Llm::InvocationOutcome.sync_slack_batch_review(@batch.reload)
   rescue ActionController::ParameterMissing
     redirect_to batch_path, alert: "Invalid candidate data."
   end
@@ -43,6 +44,7 @@ class Organizations::CompanyTeammates::PossibleObservationSlackSearchBatchesCont
     authorize @batch
     items = normalize_items_param(items_param)
     save_all!(items)
+    Llm::InvocationOutcome.sync_slack_batch_review(@batch.reload)
   rescue ActionController::ParameterMissing
     redirect_to batch_path, alert: "Invalid candidate data."
   end

@@ -3,26 +3,19 @@
 module Llm
   # Calls Bedrock via RubyLLM to extract kudos / constructive feedback moments from one transcript chunk.
   class TranscriptMomentsExtractor
-    # Default: Anthropic Claude Haiku 4.5 via Bedrock regional inference profile (e.g. `us.anthropic...`).
-    # Bare foundation IDs like `anthropic.claude-haiku-4-5-...` often fail Converse with on-demand in newer regions.
+    # Default: Anthropic Claude Haiku 5.5 via Bedrock regional inference profile (e.g. `us.anthropic...`).
+    # Bare foundation IDs often fail Converse with on-demand in newer regions.
     # Override with TRANSCRIPT_BEDROCK_MODEL_ID if your account lists a different profile ARN/id.
     #   Llm::BedrockModelCatalog.print_suggestions
     #   Llm::BedrockModelCatalog.suggested_model_id
-    HAIKU_45_FOUNDATION_SUFFIX = 'anthropic.claude-haiku-4-5-20251001-v1:0'
+    HAIKU_55_FOUNDATION_SUFFIX = Llm::PurposeDefaults::HAIKU_55_FOUNDATION_SUFFIX
     # Prompt version: <major>.<YYYYMMDD>.<minor> — see docs/RULES/prompt-versioning.md
     # Ask before bumping major; otherwise set date to today and increment minor.
     # 1.20261006.1 — display quote is summary → full quote → why (no short quote)
     PROMPT_VERSION = '1.20261006.1'
 
     def self.default_model_id
-      region = RubyLLM.config.bedrock_region.presence || ENV['AWS_REGION'].presence || 'us-east-1'
-      prefix =
-        if region.to_s.match?(/\Aus-gov-/i)
-          'us-gov'
-        else
-          region.to_s.split('-').first.presence || 'us'
-        end
-      "#{prefix}.#{HAIKU_45_FOUNDATION_SUFFIX}"
+      PurposeDefaults.haiku_55_model_id
     end
 
     def self.model_id

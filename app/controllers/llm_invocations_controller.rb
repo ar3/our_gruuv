@@ -22,6 +22,7 @@ class LlmInvocationsController < ApplicationController
   def show
     authorize LlmInvocation, :show?
 
+    @analysis_rows = Llm::InvocationAnalysis.call
     purposes = (KNOWN_PURPOSES | LlmInvocation.distinct.pluck(:purpose)).sort
     @invocations_by_purpose = purposes.filter_map do |purpose|
       rows = LlmInvocation

@@ -34,7 +34,7 @@ module Llm
       io.puts "#{e.class}: #{e.message}"
     end
 
-    # Best-effort default for transcript extraction: prefer small/fast Haiku 4.x on-demand when listed.
+    # Best-effort default for transcript extraction: prefer Haiku 5.5 when listed.
     def suggested_model_id
       ranked_text_claude_models.first&.id
     end
@@ -46,7 +46,7 @@ module Llm
       end.sort_by { |m| sort_keys(m) }
     end
 
-    # Sort keys: lower tuple sorts first (prefer Haiku 4.5, then Haiku 4.x; prefer regional inference profile ids).
+    # Sort keys: lower tuple sorts first (prefer Haiku 5.5, then Haiku 4.5; prefer regional inference profile ids).
     def sort_keys(model)
       id = model.id.to_s.downcase
       types = Array(model.metadata[:inference_types])
@@ -55,18 +55,22 @@ module Llm
       on_demand = types.include?('ON_DEMAND') ? 0 : 1
 
       primary =
-        if id.match?(/haiku-4-5/)
+        if id.match?(/haiku-5-5/)
           0
-        elsif id.match?(/haiku-4-/)
+        elsif id.match?(/haiku-4-5/)
           1
-        elsif id.include?('haiku')
+        elsif id.match?(/haiku-4-/)
           2
-        elsif id.match?(/sonnet-4/)
+        elsif id.include?('haiku')
           3
-        elsif id.include?('sonnet')
+        elsif id.match?(/sonnet-5-5/)
           4
-        else
+        elsif id.match?(/sonnet-4/)
           5
+        elsif id.include?('sonnet')
+          6
+        else
+          7
         end
 
       profile_only = types.include?('INFERENCE_PROFILE') && !types.include?('ON_DEMAND') ? 0 : 1

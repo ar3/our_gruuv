@@ -22,7 +22,8 @@ module Llm
       triggered_by_teammate_id: nil,
       parent: nil,
       prompt_version: nil,
-      store_payloads: true
+      store_payloads: true,
+      effort: nil
     )
       @purpose = purpose
       @model_id = model_id
@@ -33,6 +34,8 @@ module Llm
       @parent = parent
       @prompt_version = prompt_version
       @store_payloads = store_payloads
+      @effort = effort.presence || PurposeDefaults.effort_for(purpose)
+      @effort = nil unless PurposeDefaults.supports_effort?(@model_id)
     end
 
     def call
@@ -44,11 +47,13 @@ module Llm
         triggered_by_teammate_id: @triggered_by_teammate_id,
         parent: @parent,
         prompt_version: @prompt_version,
+        effort: @effort,
         started_at: Time.current
       )
 
       chat = RubyLLM.chat(model: @model_id, provider: :bedrock, assume_model_exists: true)
       chat.with_instructions(@system_instructions.to_s) if @system_instructions.present?
+      chat.with_thinking(effort: @effort) if @effort.present?
       response = chat.ask(@user_prompt.to_s)
       finished_at = Time.current
 
@@ -56,6 +61,7 @@ module Llm
       output_tokens = response.output_tokens.to_i
       cached_tokens = response.cached_tokens.to_i
       cache_creation_tokens = response.cache_creation_tokens.to_i
+      thinking_tokens = response.respond_to?(:thinking_tokens) ? response.thinking_tokens : nil
       cost_micros = BedrockCostCalculator.cost_micros(
         model_id: @model_id,
         input_tokens: input_tokens,
@@ -72,7 +78,10 @@ module Llm
         output_tokens: output_tokens,
         cached_tokens: cached_tokens,
         cache_creation_tokens: cache_creation_tokens,
+        thinking_tokens: thinking_tokens,
         cost_micros: cost_micros,
+        outcome: "completed",
+        outcome_recorded_at: finished_at,
         error_message: nil
       )
 
@@ -86,6 +95,8 @@ module Llm
           status: 'failed',
           finished_at: finished_at,
           duration_ms: duration_ms(invocation.started_at, finished_at),
+          outcome: "failed",
+          outcome_recorded_at: finished_at,
           error_message: e.message.to_s.truncate(10_000)
         )
         attach_payloads(invocation, nil) if @store_payloads
@@ -107,6 +118,7 @@ module Llm
         user_prompt: @user_prompt.to_s,
         model_id: @model_id,
         purpose: @purpose,
+        effort: @effort,
         prompt_version: @prompt_version
       }.to_json
 

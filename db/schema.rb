@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_07_141000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_10_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1177,6 +1177,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_07_141000) do
     t.integer "duration_ms"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "effort"
+    t.integer "thinking_tokens"
+    t.string "outcome"
+    t.string "usage_outcome"
+    t.integer "accuracy_promoted_count", default: 0, null: false
+    t.integer "accuracy_dismissed_count", default: 0, null: false
+    t.datetime "outcome_recorded_at"
     t.index ["organization_id"], name: "index_llm_invocations_on_organization_id"
     t.index ["parent_type", "parent_id"], name: "index_llm_invocations_on_parent_type_and_parent_id"
     t.index ["purpose", "status", "finished_at"], name: "index_llm_invocations_on_purpose_and_status_and_finished_at"

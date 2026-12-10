@@ -53,7 +53,7 @@ RSpec.describe PossibleObservationSlackSearchExtractionJob, type: :job do
   end
 
   it 'defaults to the Sonnet model id' do
-    expect(Llm::SlackMomentsExtractor.model_id).to include('claude-sonnet-4-5')
+    expect(Llm::SlackMomentsExtractor.model_id).to include('claude-sonnet-5-5')
     expect(Llm::SlackMomentsExtractor.default_model_id).to eq(Llm::SlackMomentsExtractor.model_id)
   end
 

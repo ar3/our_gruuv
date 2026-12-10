@@ -28,6 +28,11 @@ module Assistant
       return Result.err(tool_result.error) unless tool_result.ok?
 
       result.increment!(:confirms_count)
+      if @consultation.kind == OgConsultation::KIND_ASK_OG
+        Llm::InvocationOutcome.record_usage_for_consultation(@consultation, "confirmed")
+      elsif @consultation.kind == OgConsultation::KIND_SEAT_SUGGESTION
+        Llm::InvocationOutcome.record_confirmed_for_consultation(@consultation)
+      end
       Result.ok(tool_result.data)
     end
   end

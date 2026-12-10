@@ -104,7 +104,7 @@ RSpec.describe "Possible observation consults", type: :request do
       end.to have_enqueued_job(PossibleObservationConsultExtractionJob)
         .with(consult.id, model_id: Llm::TranscriptCueRatingsExtractor.model_id)
 
-      expect(Llm::TranscriptCueRatingsExtractor.model_id).to include("claude-sonnet-4-5")
+      expect(Llm::TranscriptCueRatingsExtractor.model_id).to include("claude-sonnet-5-5")
       expect(consult.reload.extraction_status).to eq("pending")
     end
 

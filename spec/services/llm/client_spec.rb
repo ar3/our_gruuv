@@ -11,7 +11,8 @@ RSpec.describe Llm::Client do
       input_tokens: 10,
       output_tokens: 5,
       cached_tokens: 0,
-      cache_creation_tokens: 0
+      cache_creation_tokens: 0,
+      thinking_tokens: nil
     )
   end
   let(:chat_double) { instance_double(RubyLLM::Chat) }
@@ -63,6 +64,26 @@ RSpec.describe Llm::Client do
 
     invocation = LlmInvocation.order(:id).last
     expect(invocation.status).to eq('failed')
+    expect(invocation.outcome).to eq('failed')
     expect(invocation.error_message).to eq('boom')
+  end
+
+  it 'sends effort and records thinking tokens for Haiku 5.5' do
+    allow(chat_double).to receive(:with_thinking).and_return(chat_double)
+    allow(response_double).to receive(:thinking_tokens).and_return(12)
+
+    result = described_class.call(
+      purpose: 'ask_og',
+      model_id: 'us.anthropic.claude-haiku-5-5',
+      system_instructions: 'sys',
+      user_prompt: 'user',
+      organization_id: organization.id,
+      store_payloads: false
+    )
+
+    expect(chat_double).to have_received(:with_thinking).with(effort: 'medium')
+    expect(result.invocation.effort).to eq('medium')
+    expect(result.invocation.thinking_tokens).to eq(12)
+    expect(result.invocation.outcome).to eq('completed')
   end
 end

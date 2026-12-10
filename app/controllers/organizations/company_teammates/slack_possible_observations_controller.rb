@@ -10,6 +10,7 @@ class Organizations::CompanyTeammates::SlackPossibleObservationsController < Org
     authorize @slack_possible_observation, :dismiss?
 
     @slack_possible_observation.dismiss!(by: current_company_teammate)
+    Llm::InvocationOutcome.record_slack_moment(@slack_possible_observation, "dismissed")
     redirect_to after_action_path, notice: "Slack moment dismissed as not OGO-worthy."
   end
 
@@ -25,6 +26,8 @@ class Organizations::CompanyTeammates::SlackPossibleObservationsController < Org
       redirect_to after_action_path, alert: result.error.presence || "Could not promote to OGO."
       return
     end
+
+    Llm::InvocationOutcome.record_slack_moment(@slack_possible_observation, "promoted") unless result.already_draft
 
     notice =
       if result.already_draft

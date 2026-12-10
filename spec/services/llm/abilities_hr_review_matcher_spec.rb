@@ -34,11 +34,17 @@ RSpec.describe Llm::AbilitiesHrReviewMatcher do
   let(:chat_double) do
     double('Chat', with_instructions: nil).tap do |chat|
       allow(chat).to receive(:with_instructions) { chat }
+      allow(chat).to receive(:with_thinking) { chat }
       allow(chat).to receive(:ask).and_return(
         double(
           content: {
             matches: [{ ability_id: existing.id, confidence: 88 }]
-          }.to_json
+          }.to_json,
+          input_tokens: 10,
+          output_tokens: 5,
+          cached_tokens: 0,
+          cache_creation_tokens: 0,
+          thinking_tokens: nil
         )
       )
     end
@@ -54,7 +60,14 @@ RSpec.describe Llm::AbilitiesHrReviewMatcher do
 
   it 'defaults the ability at 90% confidence or higher' do
     allow(chat_double).to receive(:ask).and_return(
-      double(content: { matches: [{ ability_id: existing.id, confidence: 92 }] }.to_json)
+      double(
+        content: { matches: [{ ability_id: existing.id, confidence: 92 }] }.to_json,
+        input_tokens: 10,
+        output_tokens: 5,
+        cached_tokens: 0,
+        cache_creation_tokens: 0,
+        thinking_tokens: nil
+      )
     )
     result = described_class.apply_to_group(group, organization: organization)
     expect(result['matched_ability_id']).to eq(existing.id)

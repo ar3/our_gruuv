@@ -26,6 +26,10 @@ module Assistant
         )
       end
 
+      if @consultation.kind == OgConsultation::KIND_ASK_OG
+        Llm::InvocationOutcome.record_usage_for_consultation(@consultation, "followed_up")
+      end
+
       OgConsultations::Kinds.fetch(@consultation.kind).job_class.perform_later(@consultation.id)
       Result.ok(consultation: @consultation, result: result)
     rescue ActiveRecord::RecordInvalid => e
