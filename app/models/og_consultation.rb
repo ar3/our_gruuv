@@ -11,6 +11,7 @@ class OgConsultation < ApplicationRecord
     ogo_search_slack
     ogo_search_consult
     ask_og
+    no_results_ask_og_offer
     seat_suggestion
     ogo_quality
     check_in_period_brief
@@ -33,6 +34,7 @@ class OgConsultation < ApplicationRecord
   KIND_OGO_SEARCH_SLACK = 'ogo_search_slack'
   KIND_OGO_SEARCH_CONSULT = 'ogo_search_consult'
   KIND_ASK_OG = 'ask_og'
+  KIND_NO_RESULTS_ASK_OG_OFFER = 'no_results_ask_og_offer'
   KIND_SEAT_SUGGESTION = 'seat_suggestion'
   KIND_OGO_QUALITY = 'ogo_quality'
   KIND_CHECK_IN_PERIOD_BRIEF = 'check_in_period_brief'

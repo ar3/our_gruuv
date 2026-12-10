@@ -18,15 +18,14 @@
           - else
             = link_to "OurGruuv", root_path, class: "navbar-brand fw-bold text-decoration-none"
         
-        .d-flex.align-items-center.gap-3
+        .header-actions.d-flex.align-items-center.gap-3
           - if current_person
             - if current_organization
-              = link_to organization_search_path(current_organization), class: "nav-link text-dark", title: "Search" do
-                %i.bi.bi-search
+              = render "layouts/header_search"
               - can_create_goal = policy(Goal).create?
               - can_create_observation = policy(Observation).create?
               - if can_create_goal || can_create_observation
-                .dropdown
+                .dropdown.header-create
                   %a.nav-link.text-dark{href: "#", role: "button", title: "Create", "aria-label": "Create", "data-bs-toggle": "dropdown", "aria-expanded": "false"}
                     %i.bi.bi-plus
                   %ul.dropdown-menu.dropdown-menu-end

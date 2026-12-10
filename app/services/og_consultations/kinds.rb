@@ -116,6 +116,15 @@ module OgConsultations
         llm_purpose: 'ask_og',
         billable: false
       ),
+      OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER => Entry.new(
+        kind: OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER,
+        label: 'No Results Ask OG Offer',
+        result_class_name: 'AskOgResult',
+        job_class_name: 'AskOgJob',
+        runner_class_name: 'Assistant::AskOgRunner',
+        llm_purpose: 'no_results_ask_og_offer',
+        billable: false
+      ),
       # MAAP Suggestion (kind seat_suggestion): one billable consultation per conversation.
       # Replies reuse the same OgConsultation row; Value Billing counts the completed row once.
       # Focuses: Seat / Assignment / Abilities (Team deferred).

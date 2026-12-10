@@ -23,6 +23,14 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(response).to have_http_status(:success)
         end
 
+        it 'hides the header search and keeps the page search field' do
+          get organization_search_path(organization)
+          expect(response.body).to include('header-search')
+          expect(response.body).to include('d-none')
+          expect(response.body).to include('search-page-query')
+          expect(response.body).to include('Search Results')
+        end
+
         it 'displays all searchable resource types on the page' do
           get organization_search_path(organization)
           expect(response).to have_http_status(:success)
@@ -404,6 +412,46 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(response.body).to include(organization_position_path(organization, searchable_position))
           expect(response.body).to include(organization_department_path(organization, title.department))
         end
+      end
+
+      it 'shows the header search box on other pages' do
+        get organization_observations_path(organization)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Search and/or')
+        expect(response.body).to include('Ask OG')
+        expect(response.body).to include('header-search-placeholder')
+        expect(response.body).to include('bi-search')
+        expect(response.body).to include('bi-stars')
+        expect(response.body).to include('header-search-input')
+        expect(response.body).to include('header-create').or include('header-actions')
+      end
+
+      it 'returns top hits for the header dropdown' do
+        create(:ability, company: organization, name: 'HeaderHitAbility', created_by: person, updated_by: person)
+        Ability.rebuild_pg_search_documents if Ability.respond_to?(:rebuild_pg_search_documents)
+        PgSearch::Multisearch.rebuild(Ability)
+
+        get suggestions_organization_search_path(organization, q: 'HeaderHitAbility')
+        expect(response).to have_http_status(:success)
+        body = JSON.parse(response.body)
+        expect(body['hits'].size).to be <= 3
+        expect(body['hits'].map { |hit| hit['title'] }).to include('HeaderHitAbility')
+        expect(body['hits'].first).to include('type', 'url', 'title')
+        expect(body['ask_og_url']).to include('ask_og=1')
+        expect(body['search_url']).to include('q=HeaderHitAbility')
+      end
+
+      it 'returns no header hits for a short query' do
+        get suggestions_organization_search_path(organization, q: 'ab')
+        expect(response).to have_http_status(:success)
+        expect(JSON.parse(response.body)['hits']).to eq([])
+      end
+
+      it 'starts the no-results offer on the search page' do
+        get organization_search_path(organization, q: 'zzznomatchxyz123')
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('ask-og-loader')
+        expect(response.body).to include('offer=1')
       end
     end
 

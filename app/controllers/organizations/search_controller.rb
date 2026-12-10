@@ -2,6 +2,16 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
   before_action :authenticate_person!
   after_action :verify_authorized
 
+  def suggestions
+    authorize company, :view_search?
+    render json: HeaderSearchHits.call(
+      query: params[:q],
+      organization: @organization,
+      teammate: current_company_teammate,
+      impersonating_teammate: impersonating_teammate
+    )
+  end
+
   def show
     authorize company, :view_search?
 

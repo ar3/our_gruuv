@@ -1267,13 +1267,16 @@ Rails.application.routes.draw do
     end
     
     # Search functionality
-    resource :search, only: [:show], module: :organizations, controller: 'search'
+    resource :search, only: [:show], module: :organizations, controller: 'search' do
+      get :suggestions
+    end
     resources :ask_ogs, only: [:create, :show], module: :organizations, controller: 'ask_og' do
       get :panel, on: :collection
       member do
         get :status
         post :confirm
         post :reply
+        post :continue_offer
       end
     end
     resources :mcp_access_tokens, only: [:index, :create, :destroy], module: :organizations

@@ -16,14 +16,17 @@ module Assistant
       return Result.err("Ask OG is still thinking") if @consultation.in_flight?
 
       result = @consultation.result
+      continuing_offer = @consultation.kind == OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER
       ActiveRecord::Base.transaction do
         result.append_message!(role: AskOgMessage::ROLE_USER, body: @message)
-        @consultation.update!(
+        attrs = {
           status: "pending",
           units_total: @consultation.units_total.to_i + 1,
           error_message: nil,
           completed_at: nil
-        )
+        }
+        attrs[:kind] = OgConsultation::KIND_ASK_OG if continuing_offer
+        @consultation.update!(attrs)
       end
 
       if @consultation.kind == OgConsultation::KIND_ASK_OG

@@ -14,6 +14,7 @@ class LlmInvocationsController < ApplicationController
     abilities_hr_enrich
     abilities_hr_match
     ask_og
+    no_results_ask_og_offer
     ogo_quality
   ].freeze
 

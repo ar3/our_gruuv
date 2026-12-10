@@ -19,6 +19,7 @@
           .row
             .col-md-10
               = f.text_field :q,
+                  id: "search-page-query",
                   value: @query,
                   placeholder: "Search people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs...",
                   class: "form-control form-control-lg",
@@ -334,7 +335,7 @@
           %p.mb-0
             %small.text-muted Search across people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs in #{@organization.display_name}.
 
-        %div{ data: { controller: "ask-og-loader", ask_og_loader_url_value: panel_organization_ask_ogs_path(@organization, q: @query) } }
+        %div{ data: { controller: "ask-og-loader", ask_og_loader_url_value: panel_organization_ask_ogs_path(@organization, q: @query, offer: 1) } }
           .text-muted.small
             %span.spinner-border.spinner-border-sm.me-2{ role: "status" }
             Loading Ask OG…

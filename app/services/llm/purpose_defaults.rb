@@ -8,6 +8,7 @@ module Llm
 
     EFFORT_BY_PURPOSE = {
       "ask_og" => "medium",
+      "no_results_ask_og_offer" => "medium",
       "check_in_period_brief" => "medium",
       "protect_flow_nudge" => "medium",
       "ogo_quality" => "medium",

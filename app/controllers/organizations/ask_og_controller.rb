@@ -3,7 +3,7 @@
 module Organizations
   class AskOgController < Organizations::OrganizationNamespaceBaseController
     before_action :authenticate_person!
-    before_action :set_consultation, only: %i[status confirm reply show]
+    before_action :set_consultation, only: %i[status confirm reply show continue_offer]
     after_action :verify_authorized
 
     # HTML fragment for search Ask OG panel (AJAX).
@@ -15,11 +15,12 @@ module Organizations
         @consultation = OgConsultation.find_by(
           id: params[:id],
           organization_id: @organization.id,
-          kind: OgConsultation::KIND_ASK_OG,
+          kind: [OgConsultation::KIND_ASK_OG, OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER],
           triggered_by_teammate_id: current_company_teammate.id
         )
         @query = @consultation.result.query if @consultation&.result.is_a?(AskOgResult)
       end
+      @offer = params[:offer].present? || @consultation&.kind == OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER
       @auto_start = @consultation.nil? && @query.present?
       render layout: false
     end
@@ -31,7 +32,8 @@ module Organizations
 
     def create
       authorize company, :view_search?
-      started = Assistant::StartAskOg.call(
+      starter = params[:offer].present? ? Assistant::StartNoResultsAskOgOffer : Assistant::StartAskOg
+      started = starter.call(
         organization: @organization,
         company_teammate: current_company_teammate,
         query: params[:q]
@@ -42,12 +44,16 @@ module Organizations
       end
 
       consultation = started.value[:consultation]
-      render json: status_json(consultation).merge(
+      payload = status_json(consultation).merge(
         ok: true,
         consultation_id: consultation.id,
         status_url: status_organization_ask_og_path(@organization, consultation),
         reply_url: reply_organization_ask_og_path(@organization, consultation)
       )
+      if consultation.kind == OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER
+        payload[:continue_offer_url] = continue_offer_organization_ask_og_path(@organization, consultation)
+      end
+      render json: payload
     end
 
     def reply
@@ -72,6 +78,16 @@ module Organizations
     def status
       authorize company, :view_search?
       render json: status_json(@consultation)
+    end
+
+    def continue_offer
+      authorize company, :view_search?
+      continued = Assistant::ContinueAskOgOffer.call(og_consultation: @consultation)
+      unless continued.ok?
+        return render json: { ok: false, error: Array(continued.error).join(", ") }, status: :unprocessable_entity
+      end
+
+      render json: { ok: true, consultation_id: @consultation.id }
     end
 
     def confirm
@@ -101,7 +117,7 @@ module Organizations
       @consultation = OgConsultation.find_by!(
         id: params[:id],
         organization_id: @organization.id,
-        kind: OgConsultation::KIND_ASK_OG,
+        kind: [OgConsultation::KIND_ASK_OG, OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER],
         triggered_by_teammate_id: current_company_teammate.id
       )
     end

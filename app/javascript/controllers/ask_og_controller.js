@@ -7,12 +7,14 @@ export default class extends Controller {
     query: String,
     csrfToken: String,
     autoStart: { type: Boolean, default: false },
+    offer: { type: Boolean, default: false },
+    continueUrl: String,
     consultationId: Number,
     statusUrl: String,
     replyUrl: String
   }
 
-  static targets = ["thread", "waiting", "phaseLabel", "error", "composer", "input", "sendButton"]
+  static targets = ["thread", "waiting", "phaseLabel", "error", "composer", "input", "sendButton", "continueOffer"]
 
   connect() {
     this.pollTimer = null
@@ -35,6 +37,7 @@ export default class extends Controller {
     try {
       const body = new URLSearchParams()
       body.set("q", this.queryValue)
+      if (this.offerValue) body.set("offer", "1")
 
       const response = await fetch(this.createUrlValue, {
         method: "POST",
@@ -57,11 +60,38 @@ export default class extends Controller {
       this.consultationIdValue = data.consultation_id
       this.statusUrlValue = data.status_url
       this.replyUrlValue = data.reply_url
+      if (data.continue_offer_url) this.continueUrlValue = data.continue_offer_url
       this.startPolling()
     } catch (e) {
       this.showError("Could not start Ask OG.")
       this.hideWaiting()
       this.setComposerEnabled(true)
+    }
+  }
+
+  async continueOffer(event) {
+    event?.preventDefault()
+    const url = this.continueUrlValue
+    if (!url) return
+    this.clearError()
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "X-CSRF-Token": this.csrfTokenValue
+        }
+      })
+      const data = await response.json()
+      if (!response.ok || data.ok === false) {
+        this.showError(data.error || "Could not continue as Ask OG.")
+        return
+      }
+      this.offerValue = false
+      if (this.hasContinueOfferTarget) this.continueOfferTarget.classList.add("d-none")
+      this.inputTarget?.focus()
+    } catch (e) {
+      this.showError("Could not continue as Ask OG.")
     }
   }
 
@@ -89,6 +119,7 @@ export default class extends Controller {
 
     this.clearError()
     this.setComposerEnabled(false)
+    if (this.hasContinueOfferTarget) this.continueOfferTarget.classList.add("d-none")
     this.appendOptimisticUserBubble(message)
     this.inputTarget.value = ""
     this.showWaiting("Thinking…")

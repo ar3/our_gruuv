@@ -23,7 +23,30 @@ RSpec.describe "Organizations::AskOg", type: :request do
     end
   end
 
+  describe "GET /organizations/:organization_id/ask_ogs/panel" do
+    it "marks a no-results offer panel" do
+      get panel_organization_ask_ogs_path(organization, q: "how do I check in", offer: 1)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Ask OG")
+      expect(response.body).to include("continueOffer")
+      expect(response.body).to include("data-ask-og-offer-value")
+    end
+  end
+
   describe "POST /organizations/:organization_id/ask_ogs" do
+    it "starts a no-results offer as its own consultation" do
+      expect {
+        post organization_ask_ogs_path(organization), params: { q: "zzznomatchxyz123", offer: 1 }
+      }.to have_enqueued_job(AskOgJob)
+
+      expect(response).to have_http_status(:success)
+      body = JSON.parse(response.body)
+      consultation = OgConsultation.find(body["consultation_id"])
+      expect(consultation.kind).to eq(OgConsultation::KIND_NO_RESULTS_ASK_OG_OFFER)
+      expect(consultation.billable).to eq(false)
+      expect(body["continue_offer_url"]).to be_present
+    end
+
     it "starts a consultation with a user message and enqueues the job" do
       expect {
         post organization_ask_ogs_path(organization), params: { q: "draft kudos for a teammate" }
@@ -58,6 +81,36 @@ RSpec.describe "Organizations::AskOg", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(consultation.result.ask_og_messages.user_messages.count).to eq(2)
+    end
+
+    it "continues a no-results offer as Ask OG" do
+      started = Assistant::StartNoResultsAskOgOffer.call(
+        organization: organization,
+        company_teammate: teammate,
+        query: "missing thing"
+      )
+      consultation = started.value[:consultation]
+      consultation.update!(status: "completed", completed_at: Time.current, units_completed: 1)
+
+      post reply_organization_ask_og_path(organization, consultation), params: { message: "please help" }
+      expect(response).to have_http_status(:success)
+      expect(consultation.reload.kind).to eq(OgConsultation::KIND_ASK_OG)
+    end
+  end
+
+  describe "POST /organizations/:organization_id/ask_ogs/:id/continue_offer" do
+    it "continues the offer as Ask OG" do
+      started = Assistant::StartNoResultsAskOgOffer.call(
+        organization: organization,
+        company_teammate: teammate,
+        query: "missing thing"
+      )
+      consultation = started.value[:consultation]
+      consultation.update!(status: "completed", completed_at: Time.current, units_completed: 1)
+
+      post continue_offer_organization_ask_og_path(organization, consultation)
+      expect(response).to have_http_status(:success)
+      expect(consultation.reload.kind).to eq(OgConsultation::KIND_ASK_OG)
     end
   end
 
