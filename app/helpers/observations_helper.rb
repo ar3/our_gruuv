@@ -45,6 +45,112 @@ module ObservationsHelper
     organization_observations_path(organization, path_params)
   end
 
+  def observation_index_footer_path(organization, overrides = {})
+    path_params = params.except(:controller, :action, :page, :organization_id, :id).permit!.to_h
+    overrides.each do |key, value|
+      if value.nil?
+        path_params.delete(key)
+        path_params.delete(key.to_s)
+      else
+        path_params[key] = value
+      end
+    end
+    organization_observations_path(organization, path_params)
+  end
+
+  def observation_draft_quick_filter_selection(filters)
+    value = filters && (filters[:draft] || filters["draft"])
+    return :drafts if value.to_s == "true"
+    return :published if value.to_s == "false"
+
+    :all
+  end
+
+  def observation_draft_quick_filter_path(organization, selection)
+    case selection.to_sym
+    when :drafts
+      observation_index_footer_path(organization, draft: true)
+    when :published
+      observation_index_footer_path(organization, draft: false)
+    when :all
+      observation_index_footer_path(organization, draft: nil)
+    else
+      raise ArgumentError, "Unknown draft quick filter selection: #{selection}"
+    end
+  end
+
+  def observation_sort_field_options
+    [
+      ["Observed date", "observed_at"],
+      ["Ratings count", "ratings_count"],
+      ["Story", "story"]
+    ]
+  end
+
+  def observation_sort_field_label(field)
+    observation_sort_field_options.find { |_label, value| value == field.to_s }&.first || "Observed date"
+  end
+
+  def observation_sort_field_path(organization, field)
+    direction = @current_direction.presence || default_observation_sort_direction(field)
+    observation_index_footer_path(organization, sort: field, direction: direction)
+  end
+
+  def default_observation_sort_direction(field)
+    field.to_s == "story" ? "asc" : "desc"
+  end
+
+  def observation_direction_toggle_path(organization)
+    next_direction = @current_direction.to_s == "asc" ? "desc" : "asc"
+    observation_index_footer_path(organization, sort: @current_sort_field, direction: next_direction)
+  end
+
+  def observation_direction_outcome_label(field, direction)
+    case field.to_s
+    when "story"
+      direction.to_s == "desc" ? "Z to A" : "A to Z"
+    when "ratings_count"
+      direction.to_s == "asc" ? "Fewest first" : "Most first"
+    else
+      direction.to_s == "asc" ? "Oldest first" : "Newest first"
+    end
+  end
+
+  def observation_direction_toggle_label
+    next_direction = @current_direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{observation_direction_outcome_label(@current_sort_field, next_direction)}"
+  end
+
+  def observation_view_options
+    [
+      ["Table", "table"],
+      ["Cards", "cards"],
+      ["List", "list"],
+      ["Large list", "large_list"],
+      ["Social wall", "wall"]
+    ]
+  end
+
+  def observation_view_label(view)
+    observation_view_options.find { |_label, value| value == view.to_s }&.first || view.to_s.humanize
+  end
+
+  def observation_spotlight_options
+    [
+      ["Overview", "overview"],
+      ["My Journal", "my_journal"],
+      ["Team Wins", "team_wins"],
+      ["This Week", "this_week"],
+      ["Feedback Health", "feedback_health"],
+      ["Most Observed", "most_observed"],
+      ["No Spotlight", "none"]
+    ]
+  end
+
+  def observation_spotlight_label(spotlight)
+    observation_spotlight_options.find { |_label, value| value == spotlight.to_s }&.first || spotlight.to_s.humanize
+  end
+
   def observation_customize_view_section_nav_links
     [
       { id: "choose-preset", label: "Choose Preset", icon: "bi-check-circle", primary: true },

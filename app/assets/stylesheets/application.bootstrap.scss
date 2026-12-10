@@ -3198,3 +3198,30 @@ $likert-colors: (
 .spotlight-footer-popover:not(:popover-open):not(.is-open) {
   display: none;
 }
+
+// Compact footer filter groups. Bootstrap 5 has no btn-xs; this keeps height near 24px.
+.btn-xs,
+.btn-group-xs > .btn {
+  --bs-btn-padding-y: 0.125rem;
+  --bs-btn-padding-x: 0.4rem;
+  --bs-btn-font-size: 0.75rem;
+  --bs-btn-border-radius: var(--bs-border-radius-sm);
+  padding: var(--bs-btn-padding-y) var(--bs-btn-padding-x);
+  font-size: var(--bs-btn-font-size);
+  line-height: 1.4;
+  border-radius: var(--bs-btn-border-radius);
+}
+
+.btn-group-xs > .btn:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.btn-group-xs > .btn:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.spotlight-footer-quick-filter + .spotlight-footer-quick-filter {
+  margin-top: 0.5rem;
+}

@@ -48,11 +48,26 @@ class ObservationsQuery
     filters[:rateable_id] = params[:rateable_id] if params[:rateable_id].present?
     filters[:goal_id] = params[:goal_id] if params[:goal_id].present?
     filters[:observation_type] = params[:observation_type] if params[:observation_type].present?
+    filters[:draft] = params[:draft] unless params[:draft].nil? || params[:draft].to_s == ""
+    filters[:observer_id] = params[:observer_id] if params[:observer_id].present?
+    filters[:observee_ids] = params[:observee_ids] if params[:observee_ids].present?
     filters
   end
 
   def current_sort
     params[:sort] || 'observed_at_desc'
+  end
+
+  def current_sort_field
+    sort_field_and_direction.first
+  end
+
+  def current_direction
+    sort_field_and_direction.last
+  end
+
+  def sorts_by_ratings_count?
+    current_sort_field == 'ratings_count'
   end
 
   def current_view
@@ -124,12 +139,12 @@ class ObservationsQuery
   end
 
   def filter_by_draft_status(observations)
-    return observations unless params[:draft].present?
-    
+    return observations if params[:draft].nil? || params[:draft].to_s == ""
+
     case params[:draft]
-    when 'true', true
+    when "true", true
       observations.where(published_at: nil)
-    when 'false', false
+    when "false", false
       observations.where.not(published_at: nil)
     else
       observations
@@ -202,7 +217,7 @@ class ObservationsQuery
 
   def drafts_only?
     value = params[:draft]
-    value.present? && (value == true || value.to_s == 'true')
+    value == true || value.to_s == "true"
   end
 
   def viewer_company_teammate_id
@@ -261,19 +276,40 @@ class ObservationsQuery
   private
 
   def apply_sort(observations)
-    case params[:sort]
-    when 'observed_at_asc'
-      observations.order(observed_at: :asc)
-    when 'ratings_count_desc'
-      # Sort by count of observation_ratings, requires left join and group
+    field, direction = sort_field_and_direction
+    dir_sql = direction == 'asc' ? 'ASC' : 'DESC'
+
+    case field
+    when 'ratings_count'
       observations.left_joins(:observation_ratings)
                   .group('observations.id')
-                  .order('COUNT(observation_ratings.id) DESC, observations.observed_at DESC')
-    when 'story_asc'
-      observations.order(story: :asc)
-    else # 'observed_at_desc' or default
-      observations.order(observed_at: :desc)
+                  .order("COUNT(observation_ratings.id) #{dir_sql}, observations.observed_at DESC")
+    when 'story'
+      observations.order(story: direction == 'desc' ? :desc : :asc)
+    else
+      observations.order(observed_at: direction == 'asc' ? :asc : :desc)
     end
+  end
+
+  def sort_field_and_direction
+    sort = params[:sort].to_s
+    explicit_direction = params[:direction].to_s
+    explicit_direction = nil unless %w[asc desc].include?(explicit_direction)
+
+    field, implied = case sort
+    when 'observed_at_desc' then ['observed_at', 'desc']
+    when 'observed_at_asc' then ['observed_at', 'asc']
+    when 'observed_at' then ['observed_at', 'desc']
+    when 'ratings_count_desc' then ['ratings_count', 'desc']
+    when 'ratings_count_asc' then ['ratings_count', 'asc']
+    when 'ratings_count' then ['ratings_count', 'desc']
+    when 'story_asc' then ['story', 'asc']
+    when 'story_desc' then ['story', 'desc']
+    when 'story' then ['story', 'asc']
+    else ['observed_at', 'desc']
+    end
+
+    [field, explicit_direction || implied]
   end
 end
 

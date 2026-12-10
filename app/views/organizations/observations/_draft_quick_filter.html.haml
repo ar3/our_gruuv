@@ -1,0 +1,7 @@
+- selection = observation_draft_quick_filter_selection(@current_filters)
+- options = [[:drafts, "Only Drafts"], [:published, "Only Published"], [:all, "Drafts + Published"]]
+.observation-draft-quick-filter.spotlight-footer-quick-filter.mt-2.mb-0
+  .btn-group.btn-group-xs{role: "group", "aria-label": "Draft status filter"}
+    - options.each do |key, label|
+      - active = selection == key
+      = link_to label, observation_draft_quick_filter_path(@organization, key), class: "btn #{active ? 'btn-primary' : 'btn-outline-secondary'}", "aria-current": (active ? "true" : nil)

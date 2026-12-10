@@ -52,6 +52,19 @@
       .card.mb-0
         .card-body
           .mb-3
+            %label.form-label Draft status
+            - draft_selection = observation_draft_quick_filter_selection(@current_filters)
+            .form-check
+              = radio_button_tag 'draft', '', draft_selection == :all, class: 'form-check-input', id: 'draft_all'
+              = label_tag 'draft_all', 'Drafts + Published', class: 'form-check-label'
+            .form-check
+              = radio_button_tag 'draft', 'true', draft_selection == :drafts, class: 'form-check-input', id: 'draft_true'
+              = label_tag 'draft_true', 'Only Drafts', class: 'form-check-label'
+            .form-check
+              = radio_button_tag 'draft', 'false', draft_selection == :published, class: 'form-check-input', id: 'draft_false'
+              = label_tag 'draft_false', 'Only Published', class: 'form-check-label'
+
+          .mb-3
             %label.form-label Privacy Level
             .form-check
               = check_box_tag 'privacy[]', 'observer_only', @current_filters[:privacy]&.include?('observer_only'), class: 'form-check-input', id: 'privacy_observer_only'
@@ -138,7 +151,8 @@
         .card-body
           .mb-0
             %label.form-label Sort By
-            = select_tag 'sort', options_for_select(observation_sort_options, @current_sort), class: 'form-select', id: 'sort_select'
+            = select_tag 'sort', options_for_select(observation_sort_field_options, @current_sort_field), class: 'form-select', id: 'sort_select'
+            = hidden_field_tag 'direction', @current_direction
 
     %section#appearance.mb-5
       = render 'shared/section_header',

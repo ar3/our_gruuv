@@ -451,6 +451,33 @@ RSpec.describe ObservationsQuery, type: :query do
         expect(results.last).to eq(observation3)
       end
     end
+
+    context 'by observed_at field with direction' do
+      let(:params) { { sort: 'observed_at', direction: 'asc' } }
+
+      it 'sorts by oldest first' do
+        results = query.call.to_a
+        published_results = results.select { |obs| obs.published_at.present? }
+        expect(published_results.first).to eq(observation1)
+        expect(published_results.last).to eq(observation3)
+      end
+    end
+  end
+
+  describe 'draft status filter' do
+    it 'returns only unpublished observations when draft is true' do
+      query = described_class.new(company, { draft: true }, current_person: observer)
+      results = query.call.to_a
+      expect(results).to include(draft_observation)
+      expect(results).not_to include(observation3)
+    end
+
+    it 'returns only published observations when draft is false' do
+      query = described_class.new(company, { draft: false }, current_person: observer)
+      results = query.call.to_a
+      expect(results).to include(observation3)
+      expect(results).not_to include(draft_observation)
+    end
   end
 
   describe 'current_filters' do

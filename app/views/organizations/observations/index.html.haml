@@ -104,44 +104,8 @@
                 .alert.alert-warning.small
                   %i.bi.bi-lightbulb.me-2
                   %strong Consider sharing more observations publicly
-      .card-footer.bg-light
-        .row.align-items-center
-          .col-md-6
-            %small.text-muted
-              %i.bi.bi-funnel.me-1
-              Filters:
-              - if @involving_teammates.present?
-                - @involving_teammates.each do |teammate|
-                  %span.badge.rounded-pill.bg-primary.ms-1.me-1
-                    Observations involving #{teammate.person.casual_name}
-              - if @observee_teammate.present?
-                %span.badge.rounded-pill.bg-primary.ms-1.me-1
-                  Observations about #{@observee_teammate.person.casual_name}
-              - if @observer_teammate.present?
-                %span.badge.rounded-pill.bg-primary.ms-1.me-1
-                  Observations by #{@observer_teammate.person.casual_name}
-              - special_filter_keys = [:involving_teammate_id, :involving_teammate_ids, :observer_id, :observee_ids]
-              - other_filters = @current_filters.except(*special_filter_keys)
-              - any_special_pill = @involving_teammates.present? || @observee_teammate.present? || @observer_teammate.present?
-              - if other_filters.any?
-                - separator = any_special_pill ? '; ' : ''
-                = separator + other_filters.map { |k, v| "#{k}: #{Array(v).join(', ')}" }.join('; ')
-              - elsif !any_special_pill
-                All observations
-              %br
-              %i.bi.bi-sort-down.me-1
-              Sort:
-              = observation_sort_options.find { |o| o[1] == @current_sort }&.first || 'Most recent'
-            = render "organizations/observations/privacy_quick_filter"
-          .col-md-6.text-end
-            %small.text-muted
-              %i.bi.bi-table.me-1
-              View:
-              = @current_view.humanize
-              %br
-              %i.bi.bi-eye.me-1
-              Spotlight:
-              = @current_spotlight&.humanize || 'None'
+      .card-footer.bg-light.py-2
+        = render "organizations/observations/spotlight_footer"
 
 / Pagination Info
 .row.justify-content-center.mb-2

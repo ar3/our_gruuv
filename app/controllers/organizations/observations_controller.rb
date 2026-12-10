@@ -17,7 +17,7 @@ class Organizations::ObservationsController < Organizations::OrganizationNamespa
     filtered_observations = base_filtered(query)
     
     # Count before applying complex sorts (like ratings_count which uses group)
-    total_count = if params[:sort] == 'ratings_count_desc'
+    total_count = if query.sorts_by_ratings_count?
       # For ratings count sort, we need to count distinct observations
       filtered_observations.left_joins(:observation_ratings)
                           .group('observations.id')
@@ -44,6 +44,8 @@ class Organizations::ObservationsController < Organizations::OrganizationNamespa
     # Store current filter/sort/view/spotlight state for view (needed before calculate_spotlight_stats)
     @current_filters = query.current_filters
     @current_sort = query.current_sort
+    @current_sort_field = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
 
@@ -95,6 +97,8 @@ class Organizations::ObservationsController < Organizations::OrganizationNamespa
     
     @current_filters = query.current_filters
     @current_sort = query.current_sort
+    @current_sort_field = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
     @available_involving_teammates = organization.teammates

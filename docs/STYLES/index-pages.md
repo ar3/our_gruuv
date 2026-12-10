@@ -92,34 +92,35 @@ This document defines the standard style guide for all index pages in the OurGru
       .card-footer.bg-light
         .row.align-items-start
           .col-md-6
-            / Filters: grey display-only pills (from FilterDisplay helper)
-            / then on-page quick filters + Customize hint
+            / Line 1: Filters + grey display-only pills + Modify Filters
+            / Lines 2–3: up to two compact quick-filter button groups
           .col-md-6.text-end
-            / View → Sort → Direction → Spotlight (link-style dropdowns)
+            / View → Sort field + direction icon → Spotlight
 ```
 
 **Spotlight Guidelines:**
 - **No Header**: Spotlight name is shown in footer only - cleaner visual design
 - **Main Area**: Focus on key metrics that answer "what is the user trying to accomplish?"
 - **Alerts**: Use contextual alerts (warning/success/info) to guide user actions
-- **Footer**: Left = filter pills + on-page quick filters; right = View / Sort / Direction / Spotlight link-dropdowns — see below
+- **Footer**: Three lines per side. Left = filter pills + Modify Filters + up to two quick-filter groups; right = View / Sort+direction / Spotlight — see below
 - **Responsive**: Use Bootstrap grid system for mobile compatibility
 - **Data**: Controller should provide `@spotlight_stats` hash with relevant metrics
 - **Clean Design**: Minimal visual elements to avoid competing with page header
 
 #### Spotlight footer (required on index spotlights)
 
-**Canonical example:** Goals index (`app/views/organizations/goals/index.html.haml`). Full write-up: `docs/UX/spotlight-footer.md`.
+**Canonical example:** Observations index (`app/views/organizations/observations/index.html.haml`). Full write-up: `docs/UX/spotlight-footer.md`.
 
-**Left**
+**Left** (three lines)
 
-- `Filters:` + **grey display-only** pills built from query params via a resource FilterDisplay helper/class (human labels only—no ids / `Type_123`).
+- Line 1: `Filters:` + **grey display-only** pills built from query params via a resource FilterDisplay helper/class (human labels only—no ids / `Type_123`), plus **Modify Filters** linking to Customize View.
 - Multi-value params → one pill per value. Do **not** show a “Customized view” pill (that label belongs only on the header owner dropdown).
-- Below pills: page-specific quick filters (e.g. Goals Draft/Active), then the Customize View caption when relevant.
+- Lines 2–3: up to two page-specific quick-filter button groups (Observations: draft status, then privacy). Use **`btn-group-xs`** (custom compact size) and wrap each group in **`spotlight-footer-quick-filter`**. Keep tighter padding inside the buttons and more margin between stacked groups so they stay distinct.
 
-**Right** (stacked, end-aligned)
+**Right** (stacked, end-aligned, three lines)
 
-- **View** → **Sort** → **Direction** → **Spotlight**, each a muted underlined link-style Bootstrap dropdown (same interaction as Goals View).
+- **View** → **Sort** (field dropdown + direction icon on the same line) → **Spotlight**.
+- View and Spotlight are muted underlined link-style dropdowns. Sort field uses the same dropdown pattern; direction is an icon toggle with an outcome-language accessible name.
 - Options are `link_to`s that preserve other query params and change only that key.
 - Optional `dropdown-header` groups for long lists; mark the active item with `dropdown-item active`.
 

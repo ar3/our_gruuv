@@ -90,11 +90,53 @@ RSpec.describe 'Organizations::Observations', type: :request do
       expect(body).to include('Only Public')
       expect(body).to include('Only Private')
       expect(body).to include('All Privacy Levels')
-      expect(body).to include('Same privacy filter can be set in')
-      expect(body).to include('Customize View')
+      expect(body).to include('Modify Filters')
+      expect(body).to include('Customize')
       expect(body).to include(
         organization_observations_path(organization, privacy: ObservationsHelper::PUBLIC_PRIVACY_QUICK_FILTER)
       )
+    end
+
+    it 'shows draft status chips, Modify Filters, and combined sort controls in the spotlight footer' do
+      get organization_observations_path(organization)
+      expect(response).to have_http_status(:success)
+      body = CGI.unescapeHTML(response.body)
+      expect(body).to include('observation-draft-quick-filter')
+      expect(body).to include('btn-group-xs')
+      expect(body).to include('spotlight-footer-quick-filter')
+      expect(body).to include('Only Drafts')
+      expect(body).to include('Only Published')
+      expect(body).to include('Drafts + Published')
+      expect(body).to include('Modify Filters')
+      expect(body).to include('observation-sort-direction')
+      expect(body).to include('spotlight-footer-popover')
+      expect(body).to match(/btn-primary[^>]*>\s*Drafts \+ Published/)
+    end
+
+    it 'filters to drafts, including journal drafts, when Only Drafts is applied' do
+      draft = build(:observation, observer: person, company: organization, privacy_level: :observed_only, published_at: nil, story: 'Footer draft story')
+      draft.observees.build(teammate: teammate)
+      draft.save!
+      journal_draft = build(:observation, observer: person, company: organization, privacy_level: :observer_only, published_at: nil, story: 'Footer journal draft story')
+      journal_draft.save!
+      published = build(:observation, observer: person, company: organization, privacy_level: :public_to_company, published_at: Time.current, story: 'Footer published story')
+      published.observees.build(teammate: teammate)
+      published.save!
+
+      get organization_observations_path(organization)
+      expect(response.body).to include('Footer draft story')
+      expect(response.body).to include('Footer published story')
+
+      get organization_observations_path(organization, draft: true)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Footer draft story')
+      expect(response.body).to include('Footer journal draft story')
+      expect(response.body).not_to include('Footer published story')
+      expect(response.body).to include('Only Drafts')
+
+      get organization_observations_path(organization, draft: false)
+      expect(response.body).to include('Footer published story')
+      expect(response.body).not_to include('Footer draft story')
     end
 
     it 'marks All Privacy Levels active when no privacy filter is set' do
@@ -193,6 +235,15 @@ RSpec.describe 'Organizations::Observations', type: :request do
       expect(response.body).to include('involving_teammate_ids[]')
       expect(response.body).to include(person.casual_name)
       expect(response.body).to include(teammate_two_person.casual_name)
+    end
+
+    it 'includes draft status controls on Customize View' do
+      get customize_view_organization_observations_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Draft status')
+      expect(response.body).to include('Only Drafts')
+      expect(response.body).to include('Only Published')
+      expect(response.body).to include('Drafts + Published')
     end
 
     it 'renders in-page section navigation for customize sections' do
