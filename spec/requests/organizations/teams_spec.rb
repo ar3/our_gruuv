@@ -467,7 +467,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('confidence-hierarchy')
       expect(response.body).to include('View:')
       expect(response.body).to include('Sort:')
-      expect(response.body).to include('Direction:')
+      expect(response.body).to include('goal-sort-direction')
       expect(response.body).to include('Spotlight:')
       expect(response.body).to include('persist=object')
       expect(response.body).to include("confidence-goal-#{team_goal.id}")

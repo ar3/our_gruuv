@@ -185,11 +185,11 @@ RSpec.describe GoalsHelper, type: :helper do
       more = groups.second
 
       expect(featured.first).to be_nil
-      expect(featured.last).to eq(%w[confidence_hierarchy hierarchical-collapsible-hidden-checks])
+      expect(featured.last).to eq(%w[confidence_hierarchy paned_quick_view spreadsheet hierarchical-collapsible-hidden-checks])
       expect(more.first).to eq('More views')
       expect(more.last.first).to eq('table')
       expect(more.last).to include('table', 'hierarchical-collapsible')
-      expect(more.last).not_to include('confidence_hierarchy', 'confidence_hierarchy_scaled', 'hierarchical-collapsible-hidden-checks')
+      expect(more.last).not_to include('confidence_hierarchy', 'confidence_hierarchy_scaled', 'hierarchical-collapsible-hidden-checks', 'paned_quick_view', 'spreadsheet')
     end
   end
 

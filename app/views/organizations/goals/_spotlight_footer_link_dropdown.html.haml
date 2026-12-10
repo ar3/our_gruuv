@@ -10,7 +10,11 @@
   %span.spotlight-footer-popover-wrap.d-inline
     %button.btn.btn-link.btn-sm.p-0.text-decoration-underline.dropdown-toggle.text-muted.spotlight-footer-popover-toggle{type: "button", popovertarget: popover_id, "aria-expanded" => "false", style: "border: none; box-shadow: none; font-weight: inherit; color: inherit; vertical-align: baseline;"}
       = current_label
-    .spotlight-footer-popover{id: popover_id, popover: "auto", data: { menu_end: menu_end.to_s }}
+    .spotlight-footer-popover.dropdown-menu{id: popover_id, popover: "auto", data: { menu_end: menu_end.to_s }}
+      - if local_assigns[:menu_footer].present?
+        - Array(menu_footer).each do |text, url|
+          = link_to text, url, class: "dropdown-item"
+        %hr.dropdown-divider
       - if groups.present?
         - groups.each_with_index do |(group_label, group_options), index|
           - if index > 0

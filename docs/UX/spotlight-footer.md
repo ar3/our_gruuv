@@ -1,6 +1,6 @@
 # Spotlight footer (index pages)
 
-**Status:** Pattern locked. **Canonical example:** Observations index (`organizations/observations/index` spotlight `.card-footer`). Adopt on other indexes when that page is the focus—do not batch-migrate unless asked. Goals and other already-upgraded indexes keep the previous four-line right column until their later migration phase.
+**Status:** Pattern locked. **Canonical example:** Observations index (`organizations/observations/index` spotlight `.card-footer`). Goals index and goals list embeds also follow this pattern. Adopt on other indexes when that page is the focus—do not batch-migrate unless asked. Other already-upgraded indexes keep the previous four-line right column until their later migration phase.
 
 **Style guide:** `docs/STYLES/index-pages.md` (Spotlight footer)  
 **Cursor rule:** `.cursor/rules/spotlight-footer.mdc`  
@@ -12,7 +12,7 @@ Two columns inside `.card-footer.bg-light`. Default to **three lines on each sid
 
 | Side | Content (top → bottom) |
 |------|-------------------------|
-| **Left** | Line 1: `Filters:` + grey display-only pills + **Modify Filters** (Customize View). Lines 2–3: up to two of the page’s most popular filters as compact button groups. |
+| **Left** | Line 1: `Filters:` + grey display-only pills + **Modify Filters** (Customize View). Lines 2–3: up to two of the page’s most popular filters as compact button groups. Goals also duplicates the header primary filter between the filter line and the draft buttons, styled like View / Sort / Spotlight. |
 | **Right** (end-aligned) | **View** · **Sort** (field dropdown + direction icon on the same line) · **Spotlight** |
 
 ```
@@ -72,12 +72,29 @@ Three lines:
 - Optional `dropdown-header` groups when the option list is large (e.g. View style families).
 - Choosing a sort field preserves the other query params and sets `sort` (and `direction` when the page stores direction separately).
 
+## Shared answers for every index
+
+These are settled for later footer migrations:
+
+- Three lines per side.
+- Filter row: pills + **Modify Filters**; header Customize may remain.
+- Up to two popular quick filters; one filter is enough; unused line stays empty.
+- Quick filters use `btn-group-xs` + `spotlight-footer-quick-filter`, with more gap between stacked groups.
+- Omit “Same … can be set in Customize View” under footer chips.
+- Right column: View → Sort + direction icon → Spotlight.
+- Direction uses an outcome-language label; disable the toggle when reverse is meaningless.
+- Pills stay grey, display-only, with human labels.
+- Header primary-filter dropdowns stay in place. Goals also shows the same primary filter in the footer, between the filter line and the draft buttons, using the View / Sort / Spotlight dropdown style.
+- Shared chips reused outside a spotlight footer keep their existing page treatment unless that page is in scope.
+- Extra actions such as “Save as default…” belong with the **View** control (in the View menu), because they persist view settings. Show them only when the current view is not already the saved default.
+- Embeds of the same list use the same footer chrome, including right-side choosers. Show filter rows only when that embed already shows filters.
+
 ## Out of scope (unless product asks)
 
 - Making grey filter pills interactive (dropdown or removable)—deferred; too many on-page filter surfaces already.
 - Batch-migrating every index in one change.
 - Replacing Customize View; footer switches are shortcuts for single-select chrome (view/sort/direction/spotlight) plus the page’s popular quick filters.
-- Moving header primary-filter dropdowns (for example Goals “for …”) into the footer—later discussion.
+- Removing a header primary-filter dropdown after it has been duplicated in the footer.
 
 ## Checklist when upgrading another index
 

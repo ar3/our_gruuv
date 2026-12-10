@@ -1,20 +1,23 @@
 - selection = goal_status_quick_filter_selection(local_assigns[:filters] || @current_filters)
 - enabled = selection != :custom
 - base = local_assigns.fetch(:base, :index)
+- compact = local_assigns.fetch(:compact, false)
+- group_class = compact ? "btn-group btn-group-xs" : "btn-group btn-group-sm"
+- wrapper_classes = [local_assigns[:wrapper_class], ("spotlight-footer-quick-filter mt-2 mb-0" if compact)].compact.join(" ")
 - options = [[:draft, "Only Draft"], [:active, "Only Active"], [:all, "Draft + Active"]]
 - customize_params = params.except(:controller, :action, :page).permit!.to_h
-.goal-status-quick-filter{class: local_assigns[:wrapper_class]}
+.goal-status-quick-filter{class: wrapper_classes.presence}
   - if enabled
-    .btn-group.btn-group-sm{role: "group", "aria-label": "Goal status filter"}
+    %div{class: group_class, role: "group", "aria-label": "Goal status filter"}
       - options.each do |key, label|
         - active = selection == key
         = link_to label, goal_status_quick_filter_path(@organization, key, base: base), class: "btn #{active ? 'btn-primary' : 'btn-outline-secondary'}", "aria-current": (active ? "true" : nil)
   - else
     %span.d-inline-block{"data-bs-toggle" => "tooltip", "data-bs-title" => GoalsHelper::STATUS_QUICK_FILTER_CUSTOM_TOOLTIP}
-      .btn-group.btn-group-sm{role: "group", "aria-label": "Goal status filter"}
+      %div{class: group_class, role: "group", "aria-label": "Goal status filter"}
         - options.each do |_key, label|
           %button.btn.btn-outline-secondary.disabled{type: "button", disabled: true}= label
-  - unless local_assigns[:hide_customize_hint]
+  - unless local_assigns[:hide_customize_hint] || compact
     %small.text-muted.d-block.mt-1
       Same status filter can be set in
       = link_to "Customize View", customize_view_organization_goals_path(@organization, customize_params), class: "link-secondary"

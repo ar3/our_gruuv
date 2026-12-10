@@ -1,0 +1,22 @@
+- special_owner_ids = %w[everyone_in_company created_by_me my_relevant_goals all_my_teams my_department my_employees my_employees_hierarchy]
+- grouped_owner_options = available_goal_owners_grouped
+- selected_value = if @customized_owner_view
+  - "customized_view"
+- elsif @current_filters[:owner_id].to_s.in?(special_owner_ids)
+  - @current_filters[:owner_id]
+- else
+  - primary_filter_select_value
+- current_filter_label = if selected_value == "customized_view"
+  - "Customized view"
+- else
+  - grouped_owner_options.flat_map { |_group, options| options }.find { |_label, value| value == selected_value }&.first || "Select owner"
+
+.goal-footer-primary-filter.spotlight-footer-quick-filter.mt-2{data: { test_id: "goal-footer-primary-filter" }}
+  = render "organizations/goals/spotlight_footer_link_dropdown",
+    label: "For",
+    icon: "people",
+    current_label: current_filter_label,
+    current_value: selected_value,
+    groups: grouped_owner_options,
+    path_for: ->(value) { goals_index_path_for_owner_filter(value) },
+    menu_end: false

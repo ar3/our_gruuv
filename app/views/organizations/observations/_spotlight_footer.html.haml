@@ -30,7 +30,7 @@
       %span.spotlight-footer-popover-wrap.d-inline
         %button.btn.btn-link.btn-sm.p-0.text-decoration-underline.dropdown-toggle.text-muted.spotlight-footer-popover-toggle{type: "button", popovertarget: sort_popover_id, "aria-expanded" => "false", style: "border: none; box-shadow: none; font-weight: inherit; color: inherit; vertical-align: baseline;"}
           = observation_sort_field_label(@current_sort_field)
-        .spotlight-footer-popover{id: sort_popover_id, popover: "auto", data: { menu_end: "true" }}
+        .spotlight-footer-popover.dropdown-menu{id: sort_popover_id, popover: "auto", data: { menu_end: "true" }}
           - observation_sort_field_options.each do |text, value|
             = link_to text, observation_sort_field_path(@organization, value), class: ["dropdown-item", ("active" if value.to_s == @current_sort_field.to_s)]
       - direction_label = observation_direction_toggle_label

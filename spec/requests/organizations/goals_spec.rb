@@ -1812,19 +1812,50 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('popovertarget=')
       expect(response.body).to include('popover="auto"')
       expect(response.body).to include('spotlight-footer-popover')
+      expect(response.body).to include('dropdown-menu')
       expect(response.body).to include('HC Network graph')
       expect(response.body).to include('view=hc-networkgraph')
       expect(response.body).to include('Sort:')
       expect(response.body).to include('Title (A-Z)')
-      expect(response.body).to include('Direction:')
-      expect(response.body).to include('Descending')
+      expect(response.body).to include('goal-sort-direction')
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('btn-group-xs')
+      expect(response.body).not_to include('Direction:')
       expect(response.body).to include('Spotlight:')
       expect(response.body).to include('Top priority')
       expect(response.body).to include('sort=created_at')
       expect(response.body).to include('direction=asc')
       expect(response.body).to include('spotlight=overdue')
       expect(response.body).to include('Only Draft')
-      expect(response.body).to include('Same status filter can be set in')
+      expect(response.body).not_to include('Same status filter can be set in')
+      expect(response.body).to include('goal-footer-primary-filter')
+      expect(response.body).to include('Switch goals primary filter')
+      expect(response.body).to include('Customized view')
+      filters_at = response.body.index('Modify Filters')
+      footer_filter_at = response.body.index('goal-footer-primary-filter')
+      draft_at = response.body.index('Only Draft')
+      expect(filters_at).to be < footer_filter_at
+      expect(footer_filter_at).to be < draft_at
+    end
+
+    it 'duplicates the header primary filter in the footer and keeps other query params' do
+      create(:goal, creator: teammate, owner: teammate, title: 'Footer Owner Goal', started_at: 1.week.ago)
+
+      get organization_goals_path(organization), params: {
+        owner_id: 'everyone_in_company',
+        status: %w[active],
+        sort: 'title',
+        direction: 'desc'
+      }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('goal-footer-primary-filter')
+      expect(response.body).to include('Switch goals primary filter')
+      expect(response.body).to include('For:')
+      expect(response.body).to include('All goals visible to everyone at')
+      expect(response.body).to include('owner_id=created_by_me')
+      expect(response.body).to include('sort=title')
+      expect(response.body).to include('direction=desc')
     end
   end
 

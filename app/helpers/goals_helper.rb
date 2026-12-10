@@ -1619,6 +1619,31 @@ module GoalsHelper
       (direction.presence || "asc").to_s.humanize
   end
 
+  def goal_index_direction_toggle_disabled?(sort)
+    sort.to_s == "smart_sort"
+  end
+
+  def goal_index_direction_outcome_label(sort, direction)
+    descending = direction.to_s == "desc"
+    case sort.to_s
+    when "title"
+      descending ? "Z to A" : "A to Z"
+    when "created_at"
+      descending ? "Newest first" : "Oldest first"
+    when "smart_sort"
+      "Direction does not apply to Smart Sort"
+    else
+      descending ? "Latest first" : "Earliest first"
+    end
+  end
+
+  def goal_index_direction_toggle_label(sort, direction)
+    return goal_index_direction_outcome_label(sort, direction) if goal_index_direction_toggle_disabled?(sort)
+
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{goal_index_direction_outcome_label(sort, next_direction)}"
+  end
+
   def goal_index_spotlight_label(spotlight)
     key = spotlight.presence || "confidence_overview"
     GOAL_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == key.to_s }&.first || key.to_s.humanize

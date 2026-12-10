@@ -1,4 +1,4 @@
--# Shared View / Sort / Direction / Spotlight footer for goals index and embeds.
+-# Shared View / Sort+direction / Spotlight footer for goals index and embeds.
 -# locals:
 -#   show_filters: (default false)
 -#   footer_query: hash for filter pills / status quick filter (index)
@@ -12,43 +12,33 @@
 - direction_value = local_assigns[:direction_value].presence || "asc"
 - preference = local_assigns[:preference] || @goals_list_preference || @embedded_goals_preference
 - surface_label = local_assigns[:surface_label]
+- customize_params = params.except(:controller, :action, :page).permit!.to_h
 
 .row.align-items-start
-  - if show_filters
-    .col-md-6
+  .col-md-6
+    - if show_filters
       - filter_pills = goal_index_filter_pills(@organization, footer_query)
-      %div.mb-2
+      .spotlight-footer-row.mb-0
         %small.text-muted
           %i.bi.bi-funnel.me-1
           Filters:
         - if filter_pills.any?
           - filter_pills.each do |pill|
-            %span.badge.rounded-pill.text-bg-secondary.me-1.mb-1= pill.label
+            %span.badge.rounded-pill.text-bg-secondary.me-1= pill.label
         - else
-          %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1.mb-1 All
-      = render "organizations/goals/status_quick_filter", filters: @current_filters, base: :index
-    .col-md-6.text-end
-      = render "organizations/goals/goals_list_footer_choosers",
-        sort_value: sort_value,
-        direction_value: direction_value,
-        path_for_view: path_for_view,
-        path_for_sort: path_for_sort,
-        path_for_direction: path_for_direction,
-        path_for_spotlight: path_for_spotlight,
-        path_for_save_object: local_assigns[:path_for_save_object],
-        path_for_save_all: local_assigns[:path_for_save_all],
-        preference: preference,
-        surface_label: surface_label
-  - else
-    .col-12.text-end
-      = render "organizations/goals/goals_list_footer_choosers",
-        sort_value: sort_value,
-        direction_value: direction_value,
-        path_for_view: path_for_view,
-        path_for_sort: path_for_sort,
-        path_for_direction: path_for_direction,
-        path_for_spotlight: path_for_spotlight,
-        path_for_save_object: local_assigns[:path_for_save_object],
-        path_for_save_all: local_assigns[:path_for_save_all],
-        preference: preference,
-        surface_label: surface_label
+          %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1 All
+        = link_to "Modify Filters", customize_view_organization_goals_path(@organization, customize_params), class: "link-secondary small ms-1"
+      = render "organizations/goals/primary_filter_footer"
+      = render "organizations/goals/status_quick_filter", filters: @current_filters, base: :index, compact: true, hide_customize_hint: true
+  .col-md-6.text-end
+    = render "organizations/goals/goals_list_footer_choosers",
+      sort_value: sort_value,
+      direction_value: direction_value,
+      path_for_view: path_for_view,
+      path_for_sort: path_for_sort,
+      path_for_direction: path_for_direction,
+      path_for_spotlight: path_for_spotlight,
+      path_for_save_object: local_assigns[:path_for_save_object],
+      path_for_save_all: local_assigns[:path_for_save_all],
+      preference: preference,
+      surface_label: surface_label
