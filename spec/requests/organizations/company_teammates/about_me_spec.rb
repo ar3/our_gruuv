@@ -41,6 +41,21 @@ RSpec.describe 'About Me Page', type: :request do
         expect(assigns(:observations_involving_url)).to be_present
         expect(assigns(:observations_involving_url)).to include("involving_teammate_id=#{teammate.id}")
       end
+
+      it 'links Review your draft observations to the observer draft list' do
+        draft = build(:observation, observer: person, company: organization, privacy_level: :observer_only, published_at: nil, story: 'About me journal draft')
+        draft.save!
+
+        get about_me_organization_company_teammate_path(organization, teammate)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Review your 1 draft observation')
+        expect(assigns(:draft_observations_url)).to include('draft=true')
+        expect(assigns(:draft_observations_url)).to include("observer_id=#{person.id}")
+
+        get assigns(:draft_observations_url)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('About me journal draft')
+      end
     end
 
     context 'when user does not have view_check_ins permission' do

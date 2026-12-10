@@ -131,6 +131,23 @@ RSpec.describe 'Organizations::Observations', type: :request do
         expect(response.body).to include(person.casual_name)
         expect(response.body).to include('rounded-pill')
       end
+
+      it 'lists the observer drafts, including journal drafts, when draft=true' do
+        draft = build(:observation, observer: person, company: organization, privacy_level: :observed_only, published_at: nil, story: 'Unpublished shareable draft story')
+        draft.observees.build(teammate: teammate)
+        draft.save!
+        journal_draft = build(:observation, observer: person, company: organization, privacy_level: :observer_only, published_at: nil, story: 'Unpublished journal draft story')
+        journal_draft.save!
+        published = build(:observation, observer: person, company: organization, privacy_level: :public_to_company, published_at: Time.current, story: 'Already published observer story')
+        published.observees.build(teammate: teammate)
+        published.save!
+
+        get organization_observations_path(organization, observer_id: person.id, draft: true)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Unpublished shareable draft story')
+        expect(response.body).to include('Unpublished journal draft story')
+        expect(response.body).not_to include('Already published observer story')
+      end
     end
 
     context 'with observee_ids' do

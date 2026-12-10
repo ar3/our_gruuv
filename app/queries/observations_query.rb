@@ -139,7 +139,11 @@ class ObservationsQuery
   def filter_by_observer(observations)
     return observations unless params[:observer_id].present?
 
-    observations = observations.merge(Observation.published).merge(Observation.not_journal)
+    # "Observations by" stays published + non-journal. Draft lists (draft=true)
+    # must keep unpublished rows, including journal drafts, for the observer.
+    unless drafts_only?
+      observations = observations.merge(Observation.published).merge(Observation.not_journal)
+    end
     observations = observations.where(observer_id: params[:observer_id])
 
     if params[:exclude_observer_as_observee].present? &&
@@ -193,6 +197,11 @@ class ObservationsQuery
 
   def include_viewer_drafts?
     value = params[:include_viewer_drafts]
+    value.present? && (value == true || value.to_s == 'true')
+  end
+
+  def drafts_only?
+    value = params[:draft]
     value.present? && (value == true || value.to_s == 'true')
   end
 

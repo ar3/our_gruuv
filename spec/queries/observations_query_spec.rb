@@ -297,6 +297,31 @@ RSpec.describe ObservationsQuery, type: :query do
       end
     end
 
+    context 'by observer_id with draft: true' do
+      let!(:journal_draft) do
+        build(:observation, observer: observer, company: company, privacy_level: :observer_only, published_at: nil, story: 'Journal draft story').tap do |obs|
+          obs.save!
+        end
+      end
+      let(:params) { { observer_id: observer.id, draft: true } }
+      let(:query) { described_class.new(company, params, current_person: observer) }
+
+      it 'returns unpublished observations from that observer, including journal drafts' do
+        results = query.call.to_a
+        expect(results).to include(draft_observation, journal_draft)
+        expect(results).not_to include(observation1, observation3)
+      end
+
+      it "does not expose another observer's drafts" do
+        others_draft = build(:observation, observer: observee_person, company: company, privacy_level: :public_to_world, published_at: nil, story: 'Someone else draft').tap do |obs|
+          obs.observees.build(teammate: observer_teammate)
+          obs.save!
+        end
+        results = described_class.new(company, { observer_id: observee_person.id, draft: true }, current_person: observer).call.to_a
+        expect(results).not_to include(others_draft)
+      end
+    end
+
     context 'by observer_id with exclude_observer_as_observee' do
       let!(:self_obs) do
         build(:observation, observer: observer, company: company, privacy_level: :public_to_company, observed_at: 5.days.ago).tap do |obs|

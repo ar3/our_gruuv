@@ -23,7 +23,7 @@
     .card-body
       .row.mb-4
         .col-md-6
-          - if @draft_observation_count.to_i > 0
+          - if @draft_observation_count.to_i > 0 && current_person == @teammate.person
             .d-grid
               = link_to @draft_observations_url,
                         class: "btn btn-primary" do
