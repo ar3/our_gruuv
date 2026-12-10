@@ -1269,6 +1269,7 @@ Rails.application.routes.draw do
     # Search functionality
     resource :search, only: [:show], module: :organizations, controller: 'search' do
       get :suggestions
+      get :results
     end
     resources :ask_ogs, only: [:create, :show], module: :organizations, controller: 'ask_og' do
       get :panel, on: :collection

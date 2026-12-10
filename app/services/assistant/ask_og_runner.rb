@@ -40,8 +40,8 @@ module Assistant
       tool_context = GatherToolContext.call(context: context, query: prompt_query)
       @result.update!(tool_context: tool_context)
 
-      model_id = ENV.fetch("ASK_OG_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id }
       purpose = OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose
+      model_id = Llm::PurposeDefaults.configured_model_id(purpose, "ASK_OG_BEDROCK_MODEL_ID")
       user_prompt = build_user_prompt(tool_context)
 
       llm = Llm::Client.call(
@@ -114,7 +114,10 @@ module Assistant
       @consultation.update!(
         status: "failed",
         error_message: message.to_s.truncate(10_000),
-        model_id: ENV.fetch("ASK_OG_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id },
+        model_id: Llm::PurposeDefaults.configured_model_id(
+          OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose,
+          "ASK_OG_BEDROCK_MODEL_ID"
+        ),
         prompt_version: Assistant::Prompts::ASK_OG_PROMPT_VERSION,
         completed_at: Time.current
       )

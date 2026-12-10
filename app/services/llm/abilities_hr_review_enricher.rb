@@ -43,7 +43,7 @@ module Llm
       return '' if text.blank?
       return text unless bedrock_configured?
 
-      model_id = ENV.fetch('ABILITIES_HR_REVIEW_BEDROCK_MODEL_ID') { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = ENV.fetch('ABILITIES_HR_REVIEW_BEDROCK_MODEL_ID') { Llm::PurposeDefaults.model_id_for('abilities_hr_enrich') }
       llm = Llm::Client.call(
         purpose: 'abilities_hr_enrich',
         model_id: model_id,

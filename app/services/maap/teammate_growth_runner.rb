@@ -26,7 +26,7 @@ module Maap
         Prompt version: #{Maap::Prompts::MAAP_PROMPTS_VERSION}
       MD
 
-      model_id = ENV.fetch('MAAP_BEDROCK_MODEL_ID') { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = ENV.fetch('MAAP_BEDROCK_MODEL_ID') { Llm::PurposeDefaults.model_id_for('teammate_growth') }
       llm = Llm::Client.call(
         purpose: 'teammate_growth',
         model_id: model_id,
@@ -64,7 +64,7 @@ module Maap
       @consultation.update!(
         status: 'failed',
         error_message: message.to_s.truncate(10_000),
-        model_id: ENV.fetch('MAAP_BEDROCK_MODEL_ID') { Llm::TranscriptMomentsExtractor.default_model_id },
+        model_id: ENV.fetch('MAAP_BEDROCK_MODEL_ID') { Llm::PurposeDefaults.model_id_for('teammate_growth') },
         prompt_version: Maap::Prompts::MAAP_PROMPTS_VERSION,
         completed_at: Time.current
       )

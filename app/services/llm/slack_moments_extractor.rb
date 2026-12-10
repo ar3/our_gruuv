@@ -2,9 +2,8 @@
 
 module Llm
   # Bedrock extractor for noteworthy Slack moments that warrant an OGO (precision over recall).
-  # Claude Sonnet 5.5 via Bedrock regional inference profile (override with SLACK_SEARCH_BEDROCK_MODEL_ID).
+  # Claude Sonnet 4.6 via Bedrock regional inference profile (override with SLACK_SEARCH_BEDROCK_MODEL_ID).
   class SlackMomentsExtractor
-    SONNET_55_FOUNDATION_SUFFIX = PurposeDefaults::SONNET_55_FOUNDATION_SUFFIX
     # Prompt version: <major>.<YYYYMMDD>.<minor> — see docs/RULES/prompt-versioning.md
     # Ask before bumping major; otherwise set date to today and increment minor.
     # 1.20261105.0 — look for violations/opposites of positively written MAAP objects
@@ -43,7 +42,7 @@ module Llm
     end
 
     def self.default_model_id
-      PurposeDefaults.sonnet_55_model_id
+      PurposeDefaults.model_id_for("slack_chunk")
     end
 
     def self.model_id

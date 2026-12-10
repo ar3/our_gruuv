@@ -2676,6 +2676,44 @@ $likert-colors: (
   }
 }
 
+.search-page-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.search-page-results {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.search-page-results.is-loading {
+  opacity: 0.72;
+}
+
+.search-page-ask {
+  flex: 0 0 33.333%;
+  max-width: 33.333%;
+  min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+  .search-page-layout {
+    flex-direction: column;
+  }
+
+  .search-page-results,
+  .search-page-ask {
+    flex: 1 1 auto;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .search-page-layout.is-conversation .search-page-ask {
+    order: -1;
+  }
+}
+
 .ask-og-thread {
   max-height: 420px;
   overflow-y: auto;

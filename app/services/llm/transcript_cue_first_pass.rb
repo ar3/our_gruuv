@@ -3,7 +3,7 @@
 module Llm
   # Fast Bedrock pass: per-cue OGO-worthiness + observer/observee labels and teammate IDs.
   # Batches cues; roster is included so resolution happens in the same call (no per-label resolve).
-  # Default: Nova 2 Lite (speed/cost). Override with TRANSCRIPT_FIRST_PASS_BEDROCK_MODEL_ID.
+  # Default: Claude Sonnet 4.6. Override with TRANSCRIPT_FIRST_PASS_BEDROCK_MODEL_ID.
   class TranscriptCueFirstPass
     # Prompt version: <major>.<YYYYMMDD>.<minor> — see docs/RULES/prompt-versioning.md
     # 1.20261031.0 — initial cue worthiness + observer/observee labels
@@ -24,14 +24,12 @@ module Llm
     RETRY_BATCH_SIZE = 6
     TEXT_LIMIT = 4_000
     MIN_ANCHOR_CHARS = 12
-    NOVA_2_LITE_FOUNDATION_SUFFIX = "amazon.nova-2-lite-v1:0"
-
     def self.model_id
       ENV.fetch("TRANSCRIPT_FIRST_PASS_BEDROCK_MODEL_ID") { default_model_id }
     end
 
     def self.default_model_id
-      "#{SlackMomentsExtractor.region_prefix}.#{NOVA_2_LITE_FOUNDATION_SUFFIX}"
+      PurposeDefaults.model_id_for("transcript_cue_first_pass")
     end
 
     def self.prompt_version

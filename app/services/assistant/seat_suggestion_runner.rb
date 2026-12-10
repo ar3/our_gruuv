@@ -57,7 +57,7 @@ module Assistant
       focus = prior_focus
       system_instructions, prompt_version, allowed_tools = prompt_pack_for(focus)
 
-      model_id = ENV.fetch("SEAT_SUGGESTION_BEDROCK_MODEL_ID") { Llm::SlackMomentsExtractor.model_id }
+      model_id = Llm::PurposeDefaults.configured_model_id("seat_suggestion", "SEAT_SUGGESTION_BEDROCK_MODEL_ID")
       purpose = OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose
       user_prompt = build_user_prompt(tool_context, allowed_tools: allowed_tools, prompt_version: prompt_version)
 
@@ -193,7 +193,7 @@ module Assistant
       @consultation.update!(
         status: "failed",
         error_message: message.to_s.truncate(10_000),
-        model_id: ENV.fetch("SEAT_SUGGESTION_BEDROCK_MODEL_ID") { Llm::SlackMomentsExtractor.model_id },
+        model_id: Llm::PurposeDefaults.configured_model_id("seat_suggestion", "SEAT_SUGGESTION_BEDROCK_MODEL_ID"),
         prompt_version: SeatSuggestionPrompts::SEAT_SUGGESTION_PROMPT_VERSION,
         completed_at: Time.current
       )

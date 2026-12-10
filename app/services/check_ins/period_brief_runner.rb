@@ -38,7 +38,7 @@ module CheckIns
         check_in_kind: kind
       )
 
-      model_id = ENV.fetch("CHECK_IN_PERIOD_BRIEF_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = Llm::PurposeDefaults.configured_model_id("check_in_period_brief", "CHECK_IN_PERIOD_BRIEF_BEDROCK_MODEL_ID")
       purpose = OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose
       llm = Llm::Client.call(
         purpose: purpose,
@@ -131,7 +131,7 @@ module CheckIns
       @consultation.update!(
         status: "failed",
         error_message: message.to_s.truncate(10_000),
-        model_id: ENV.fetch("CHECK_IN_PERIOD_BRIEF_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id },
+        model_id: Llm::PurposeDefaults.configured_model_id("check_in_period_brief", "CHECK_IN_PERIOD_BRIEF_BEDROCK_MODEL_ID"),
         prompt_version: PeriodBriefPrompts::PROMPT_VERSION,
         completed_at: Time.current
       )

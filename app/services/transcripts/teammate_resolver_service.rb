@@ -120,7 +120,7 @@ module Transcripts
         }
       end
 
-      model_id = ENV.fetch("TRANSCRIPT_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = ENV.fetch("TRANSCRIPT_BEDROCK_MODEL_ID") { Llm::PurposeDefaults.model_id_for("teammate_resolve") }
       llm = Llm::Client.call(
         purpose: "teammate_resolve",
         model_id: model_id,

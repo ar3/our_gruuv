@@ -29,6 +29,12 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(response.body).to include('d-none')
           expect(response.body).to include('search-page-query')
           expect(response.body).to include('Search Results')
+          expect(response.body).to include('search-page-layout')
+          expect(response.body).to include('search-page-ask')
+          expect(response.body).to include('Type in the search box as if you are talking to OG, then choose Ask OG to start the conversation.')
+          expect(response.body).to include('Search')
+          expect(response.body).to include('disabled')
+          expect(response.body).not_to include('is-conversation')
         end
 
         it 'displays all searchable resource types on the page' do
@@ -452,6 +458,55 @@ RSpec.describe 'Organizations::Search', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.body).to include('ask-og-loader')
         expect(response.body).to include('offer=1')
+        expect(response.body).to include('is-conversation')
+        expect(response.body).to include('search-page-ask')
+      end
+
+      it 'returns live results without recording the search' do
+        expect {
+          get results_organization_search_path(organization, q: 'live query')
+        }.not_to change(SearchQueryLog, :count)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('No Results Found').or include('results')
+        expect(response.body).not_to include('ask-og-loader')
+      end
+
+      it 'returns a matching live result without recording the search' do
+        create(:ability, company: organization, name: 'LiveResultAbility', created_by: person, updated_by: person)
+        PgSearch::Multisearch.rebuild(Ability)
+
+        expect {
+          get results_organization_search_path(organization, q: 'LiveResultAbility')
+        }.not_to change(SearchQueryLog, :count)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('LiveResultAbility')
+        expect(response.body).to include('Abilities')
+      end
+
+      it 'keeps an explicit Ask OG conversation beside the results' do
+        get organization_search_path(organization, q: 'logged query', ask_og: 1)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('is-conversation')
+        expect(response.body).to include('search-page-ask')
+        expect(response.body).to include('ask-og-loader')
+        expect(response.body).to include('ask_ogs/panel')
+      end
+
+      it 'opens a recent Ask OG thread beside the results' do
+        started = Assistant::StartAskOg.call(
+          organization: organization,
+          company_teammate: teammate,
+          query: 'prior ask thread'
+        )
+        consultation = started.value[:consultation]
+        consultation.update!(status: 'completed', completed_at: Time.current, units_completed: 1)
+
+        get organization_search_path(organization, ask_og_id: consultation.id)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('is-conversation')
+        expect(response.body).to include('search-page-ask')
+        expect(response.body).to include('ask-og-loader')
+        expect(response.body).to include(consultation.id.to_s)
       end
     end
 

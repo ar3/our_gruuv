@@ -18,7 +18,7 @@ module FeedbackRequests
       end
 
       model_id = ENV.fetch('FEEDBACK_REQUEST_QUESTION_CLARITY_BEDROCK_MODEL_ID') do
-        ENV.fetch('OGO_QUALITY_BEDROCK_MODEL_ID') { Llm::TranscriptMomentsExtractor.default_model_id }
+        ENV.fetch('OGO_QUALITY_BEDROCK_MODEL_ID') { Llm::PurposeDefaults.model_id_for('feedback_request_question_clarity') }
       end
       purpose = OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose
       llm = Llm::Client.call(

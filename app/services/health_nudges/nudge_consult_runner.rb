@@ -36,7 +36,7 @@ module HealthNudges
         end
 
       context_json = JSON.pretty_generate(context).truncate(24_000)
-      model_id = ENV.fetch("PROTECT_FLOW_NUDGE_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = Llm::PurposeDefaults.configured_model_id("protect_flow_nudge", "PROTECT_FLOW_NUDGE_BEDROCK_MODEL_ID")
       purpose = OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose
       llm = Llm::Client.call(
         purpose: purpose,

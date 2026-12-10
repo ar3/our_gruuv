@@ -12,6 +12,27 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
     )
   end
 
+  def results
+    authorize company, :view_search?
+    @query = params[:q].to_s.strip
+    if @query.present?
+      @results = GlobalSearchQuery.new(
+        query: @query,
+        current_organization: @organization,
+        current_teammate: current_company_teammate,
+        impersonating_teammate: impersonating_teammate
+      ).call
+    else
+      @results = empty_results
+      @recent_searches = SearchQueryLog.recent_for_teammate(
+        company_teammate: current_company_teammate,
+        limit: 3
+      )
+      @recent_ask_ogs = recent_ask_og_threads
+    end
+    render partial: "organizations/search/results", layout: false
+  end
+
   def show
     authorize company, :view_search?
 
@@ -34,21 +55,7 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
         results_count: @results[:total_count]
       )
     else
-      @results = {
-        people: [],
-        organizations: [],
-        observations: [],
-        assignments: [],
-        abilities: [],
-        titles: [],
-        aspirations: [],
-        teams: [],
-        departments: [],
-        positions: [],
-        documents: [],
-        go_to: [],
-        total_count: 0
-      }
+      @results = empty_results
       @recent_searches = SearchQueryLog.recent_for_teammate(
         company_teammate: current_company_teammate,
         limit: 3
@@ -58,6 +65,24 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
   end
 
   private
+
+  def empty_results
+    {
+      people: [],
+      organizations: [],
+      observations: [],
+      assignments: [],
+      abilities: [],
+      titles: [],
+      aspirations: [],
+      teams: [],
+      departments: [],
+      positions: [],
+      documents: [],
+      go_to: [],
+      total_count: 0
+    }
+  end
 
   def recent_ask_og_threads
     AskOgResult

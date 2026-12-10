@@ -12,7 +12,7 @@ module Llm
     MAX_RATEABLES = 3
 
     def self.model_id
-      MultiTeammateMomentsExtractor.model_id
+      ENV.fetch("SLACK_SEARCH_BEDROCK_MODEL_ID") { PurposeDefaults.model_id_for("transcript_cue_ratings") }
     end
 
     def self.prompt_version

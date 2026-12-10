@@ -32,7 +32,7 @@ module Llm
       pool = candidate_pool
       return [] if pool.empty?
 
-      model_id = ENV.fetch('ABILITIES_HR_REVIEW_BEDROCK_MODEL_ID') { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = ENV.fetch('ABILITIES_HR_REVIEW_BEDROCK_MODEL_ID') { Llm::PurposeDefaults.model_id_for('abilities_hr_match') }
       llm = Llm::Client.call(
         purpose: 'abilities_hr_match',
         model_id: model_id,

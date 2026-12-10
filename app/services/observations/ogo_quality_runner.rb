@@ -21,7 +21,7 @@ module Observations
       end
 
       catalog = OgoConsultCatalog.call(observation: @observation)
-      model_id = ENV.fetch("OGO_QUALITY_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id }
+      model_id = Llm::PurposeDefaults.configured_model_id("ogo_quality", "OGO_QUALITY_BEDROCK_MODEL_ID")
       purpose = OgConsultations::Kinds.fetch(@consultation.kind).llm_purpose
       llm = Llm::Client.call(
         purpose: purpose,
@@ -177,7 +177,7 @@ module Observations
       @consultation.update!(
         status: "failed",
         error_message: message.to_s.truncate(10_000),
-        model_id: ENV.fetch("OGO_QUALITY_BEDROCK_MODEL_ID") { Llm::TranscriptMomentsExtractor.default_model_id },
+        model_id: Llm::PurposeDefaults.configured_model_id("ogo_quality", "OGO_QUALITY_BEDROCK_MODEL_ID"),
         prompt_version: Ogo::Prompts::PROMPT_VERSION,
         completed_at: Time.current
       )

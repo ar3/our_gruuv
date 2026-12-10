@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
 module Llm
-  # Cheap Bedrock pass: infer whether a draft goal title should be an OG3 Progressive Outcome
+  # Bedrock pass: infer whether a draft goal title should be an OG3 Progressive Outcome
   # and extract baseline / Commit / Stretch / Transform when confidence is high.
   class ProgressiveOutcomeTitleSuggester
     # Prompt version: <major>.<YYYYMMDD>.<minor> — see docs/RULES/prompt-versioning.md
     # 1.20261118.0 — initial OG3 title infer + structured fields
     # 1.20261118.1 — baseline optional; bare [Commit|Stretch|Transform] is a strong OG3 signal
     PROMPT_VERSION = "1.20261118.1"
-    NOVA_2_LITE_FOUNDATION_SUFFIX = "amazon.nova-2-lite-v1:0"
     HIGH_CONFIDENCE_THRESHOLD = 0.8
     PURPOSE = "progressive_outcome_title_default"
 
@@ -22,7 +21,7 @@ module Llm
     end
 
     def self.default_model_id
-      "#{SlackMomentsExtractor.region_prefix}.#{NOVA_2_LITE_FOUNDATION_SUFFIX}"
+      PurposeDefaults.model_id_for(PURPOSE)
     end
 
     def self.prompt_version

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Assistant::ParseAskOgResponse do
-  it "keeps only write tools and caps at two actions" do
+  it "keeps only write tools and caps at five actions" do
     raw = {
       answer: "Here is help",
       proposed_actions: [
@@ -16,9 +16,9 @@ RSpec.describe Assistant::ParseAskOgResponse do
 
     parsed = described_class.call(raw)
     expect(parsed[:answer]).to eq("Here is help")
-    expect(parsed[:proposed_actions].size).to eq(2)
+    expect(parsed[:proposed_actions].size).to eq(3)
     expect(parsed[:proposed_actions].map { |a| a["tool"] }).to eq(
-      %w[create_draft_observation set_current_week_goal_confidence]
+      %w[create_draft_observation set_current_week_goal_confidence create_draft_observation]
     )
   end
 

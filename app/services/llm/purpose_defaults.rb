@@ -1,10 +1,39 @@
 # frozen_string_literal: true
 
 module Llm
-  # Effort sent with each purpose. Model defaults live on the existing extractors.
+  # Effort and callable Bedrock model for each purpose.
   module PurposeDefaults
-    HAIKU_55_FOUNDATION_SUFFIX = "anthropic.claude-haiku-5-5"
-    SONNET_55_FOUNDATION_SUFFIX = "anthropic.claude-sonnet-5-5"
+    OPUS_46_FOUNDATION_SUFFIX = "anthropic.claude-opus-4-6-v1"
+    SONNET_46_FOUNDATION_SUFFIX = "anthropic.claude-sonnet-4-6"
+
+    OPUS_46_PURPOSES = %w[
+      ask_og
+      no_results_ask_og_offer
+      check_in_period_brief
+      protect_flow_nudge
+      ogo_quality
+      feedback_request_question_clarity
+      ability_clarity
+      assignment_clarity
+      position_clarity
+      teammate_growth
+      seat_suggestion
+      position_change_eligibility
+      position_change_eligibility_manager_overlay
+      position_change_eligibility_teammate_overlay
+    ].freeze
+
+    SONNET_46_PURPOSES = %w[
+      abilities_hr_enrich
+      abilities_hr_match
+      transcript_chunk
+      teammate_resolve
+      slack_chunk
+      transcript_cue_ratings
+      transcript_cue_first_pass
+      progressive_outcome_title_default
+      ogo_consult_prompt_debug
+    ].freeze
 
     EFFORT_BY_PURPOSE = {
       "ask_og" => "medium",
@@ -39,12 +68,27 @@ module Llm
       model_id.to_s.match?(/claude-(haiku|sonnet|opus|fable)-5/i)
     end
 
-    def haiku_55_model_id
-      "#{region_prefix}.#{HAIKU_55_FOUNDATION_SUFFIX}"
+    def model_id_for(purpose)
+      key = purpose.to_s
+      if OPUS_46_PURPOSES.include?(key)
+        opus_46_model_id
+      elsif SONNET_46_PURPOSES.include?(key)
+        sonnet_46_model_id
+      else
+        raise ArgumentError, "No default model for purpose #{purpose.inspect}"
+      end
     end
 
-    def sonnet_55_model_id
-      "#{region_prefix}.#{SONNET_55_FOUNDATION_SUFFIX}"
+    def configured_model_id(purpose, env_key)
+      ENV.fetch(env_key) { model_id_for(purpose) }
+    end
+
+    def opus_46_model_id
+      "#{region_prefix}.#{OPUS_46_FOUNDATION_SUFFIX}"
+    end
+
+    def sonnet_46_model_id
+      "#{region_prefix}.#{SONNET_46_FOUNDATION_SUFFIX}"
     end
 
     def region_prefix

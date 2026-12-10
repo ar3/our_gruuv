@@ -1,0 +1,316 @@
+- if @query.blank?
+  .alert.alert-light.mb-4
+    %h6.mb-2
+      %i.bi.bi-search.me-2
+      Start Searching
+    %p.mb-2
+      Enter a search term above to find people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs.
+    %p.mb-0
+      %small.text-muted Search is scoped to #{@organization.display_name} and respects your permissions.
+
+  .row.g-3
+    .col-md-6
+      .card.border-0.shadow-sm.h-100
+        .card-header.bg-white
+          %h6.mb-0
+            %i.bi.bi-clock-history.me-2
+            Recent searches
+        .card-body
+          - if @recent_searches.present?
+            %ul.list-unstyled.mb-0
+              - @recent_searches.each do |log|
+                %li.mb-2
+                  = link_to organization_search_path(@organization, q: log.query), class: "text-decoration-none" do
+                    = log.query
+                  %span.text-muted.small.ms-1= "(#{log.results_count})"
+          - else
+            %p.text-muted.small.mb-0 No recent searches yet.
+
+    .col-md-6
+      .card.border-0.shadow-sm.h-100
+        .card-header.bg-white
+          %h6.mb-0
+            %i.bi.bi-stars.me-2
+            Recent Ask OG
+        .card-body
+          - if @recent_ask_ogs.present?
+            %ul.list-unstyled.mb-0
+              - @recent_ask_ogs.each do |ask|
+                %li.mb-2
+                  = link_to organization_search_path(@organization, ask_og_id: ask.og_consultation_id), class: "text-decoration-none" do
+                    = truncate(ask.query, length: 80)
+                  %span.text-muted.small.ms-1= ask.created_at.strftime("%b %-d")
+          - else
+            %p.text-muted.small.mb-0 No Ask OG threads yet.
+- elsif @results[:total_count].to_i.zero?
+  .alert.alert-info.mb-3
+    %h6.mb-2
+      %i.bi.bi-info-circle.me-2
+      No Results Found
+    %p.mb-2
+      No results found for "#{@query}". Try different keywords or check your spelling.
+    %p.mb-0
+      %small.text-muted Search across people, organizations, teams, departments, pages, observations, assignments, abilities, titles, positions, values, and Clarity docs in #{@organization.display_name}.
+- else
+  %p.text-muted.small.mb-3= "#{@results[:total_count]} results"
+  - if @results[:people].any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-people.me-2
+          People (#{@results[:people].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Name
+                %th Email
+            %tbody
+              - @results[:people].each do |person|
+                - teammate = person.teammates.find_by(organization: @organization)
+                %tr
+                  %td
+                    - if teammate
+                      = link_to person.display_name, internal_organization_company_teammate_path(@organization, teammate), class: "text-decoration-none fw-bold"
+                    - else
+                      = person.display_name
+                  %td= person.email
+
+  - if @results[:organizations].any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-building.me-2
+          Organizations (#{@results[:organizations].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Name
+                %th Type
+            %tbody
+              - @results[:organizations].each do |organization|
+                %tr
+                  %td
+                    = link_to organization.display_name, organization_path(organization), class: "text-decoration-none fw-bold"
+                  %td Organization
+
+  - if @results[:assignments].any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-briefcase.me-2
+          Assignments (#{@results[:assignments].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Title
+                %th Tagline
+                %th Department
+            %tbody
+              - @results[:assignments].each do |assignment|
+                %tr
+                  %td
+                    = link_to assignment.title, organization_assignment_path(@organization, assignment), class: "text-decoration-none fw-bold"
+                  %td= truncate(assignment.tagline, length: 50)
+                  %td= search_department_cell(assignment)
+
+  - if @results[:abilities].any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-award.me-2
+          Abilities (#{@results[:abilities].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Name
+                %th Description
+                %th Department
+            %tbody
+              - @results[:abilities].each do |ability|
+                %tr
+                  %td
+                    = link_to ability.name, organization_ability_path(@organization, ability), class: "text-decoration-none fw-bold"
+                  %td= truncate(ability.description, length: 100)
+                  %td= search_department_cell(ability)
+
+  - if @results[:titles].any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-briefcase-fill.me-2
+          Titles (#{@results[:titles].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Title
+                %th Department
+            %tbody
+              - @results[:titles].each do |title|
+                %tr
+                  %td
+                    = link_to title.external_title, organization_title_path(@organization, title), class: "text-decoration-none fw-bold"
+                  %td= search_department_cell(title)
+
+  - if @results.fetch(:positions, []).any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-person-badge.me-2
+          Positions (#{@results[:positions].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Position
+                %th Department
+            %tbody
+              - @results[:positions].each do |position|
+                %tr
+                  %td
+                    = link_to position.display_name, organization_position_path(@organization, position), class: "text-decoration-none fw-bold"
+                  %td= search_department_cell(position.title)
+
+  - if @results.fetch(:teams, []).any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-people-fill.me-2
+          Teams (#{@results[:teams].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Name
+                %th Type
+                %th Department
+            %tbody
+              - @results[:teams].each do |team|
+                %tr
+                  %td
+                    = link_to team.name, organization_team_path(@organization, team), class: "text-decoration-none fw-bold"
+                  %td= team.team_type_label
+                  %td= search_department_cell(team)
+
+  - if @results.fetch(:departments, []).any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-diagram-3.me-2
+          Departments (#{@results[:departments].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Name
+            %tbody
+              - @results[:departments].each do |department|
+                %tr
+                  %td
+                    = link_to department.display_name, organization_department_path(@organization, department), class: "text-decoration-none fw-bold"
+
+  - if @results.fetch(:aspirations, []).any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-heart.me-2
+          Values (#{@results[:aspirations].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Name
+                %th Description
+                %th Department
+            %tbody
+              - @results[:aspirations].each do |aspiration|
+                %tr
+                  %td
+                    = link_to aspiration.name, organization_aspiration_path(@organization, aspiration), class: "text-decoration-none fw-bold"
+                  %td= truncate(aspiration.description.to_s, length: 100)
+                  %td= search_department_cell(aspiration)
+
+  - if @results.fetch(:documents, []).any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-journal-richtext.me-2
+          Clarity Library (#{@results[:documents].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Title
+                %th Snippet
+                %th Linked
+                %th Owner
+                %th Album
+            %tbody
+              - @results[:documents].each do |document|
+                %tr
+                  %td
+                    = link_to document.title, organization_clarity_document_path(@organization, document), class: "text-decoration-none fw-bold"
+                  %td= search_clarity_document_snippet(document)
+                  %td= search_clarity_document_links(document)
+                  %td= document.owner_display_name
+                  %td= search_clarity_document_albums(document)
+
+  - if @results.fetch(:go_to, []).any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-signpost-split.me-2
+          Go To (#{@results[:go_to].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Page
+                %th Section
+                %th Goal
+            %tbody
+              - @results[:go_to].each do |entry|
+                %tr
+                  %td
+                    = link_to entry.path, class: "text-decoration-none fw-bold" do
+                      %i.bi.me-2.text-muted{class: entry.icon}
+                      = entry.label
+                  %td= entry.section_label
+                  %td= truncate(entry.goal, length: 100)
+
+  - if @results[:observations].any?
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-chat-text.me-2
+          Observations (#{@results[:observations].count})
+      .card-body
+        .table-responsive
+          %table.table.table-hover
+            %thead
+              %tr
+                %th Story Preview
+                %th Observer
+                %th Date
+            %tbody
+              - @results[:observations].each do |observation|
+                %tr
+                  %td
+                    = link_to truncate(observation.story, length: 100), organization_observation_path(@organization, observation), class: "text-decoration-none fw-bold"
+                  %td= observation_observer_attribution(observation, name: :display_name)
+                  %td= format_date_in_user_timezone(observation.observed_at, format: "%b %d, %Y")

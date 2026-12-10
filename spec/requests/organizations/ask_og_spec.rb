@@ -152,9 +152,8 @@ RSpec.describe "Organizations::AskOg", type: :request do
       # Ensure search can find something — if empty, still assert CTA path via ask_og param page
       get organization_search_path(organization, q: "a")
       expect(response).to have_http_status(:success)
-      if response.body.include?("results")
-        expect(response.body).to include("Start Ask OG").or include("ask-og-loader")
-      end
+      expect(response.body).to include("Ask OG")
+      expect(response.body).to include("search-page-ask")
       expect(response.body).not_to include("Or Ask OG")
     end
 
