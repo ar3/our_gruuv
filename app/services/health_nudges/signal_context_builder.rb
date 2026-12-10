@@ -105,6 +105,12 @@ module HealthNudges
           payload[:unhealthy_names] = items.filter_map { |row| item_inputs(row)["name"].presence }.first(5)
         end
 
+        if category == EngagementHealth::CATEGORY_REQUIRED_CLARITY
+          payload[:clarity_workflow] = ClarityWaitingState.consult_payload(
+            ClarityWaitingState.for_items(items)
+          )
+        end
+
         payload
       end
     end

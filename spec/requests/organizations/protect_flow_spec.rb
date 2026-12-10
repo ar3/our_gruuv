@@ -100,6 +100,29 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
       expect(response.body).to include('spellcheck="false"')
       expect(response.body).to include("Check in on the Assignment Clarity Item A")
       expect(response.body).to include("We'll automatically add a link/button to this")
+    end
+
+    it "includes Clarity waiting counts in the Overall Health suggested nudge" do
+      EngagementHealthStatus.find_by!(
+        teammate: report,
+        level: "item",
+        category: EngagementHealth::CATEGORY_REQUIRED_CLARITY,
+        entity_id: 101
+      ).update!(
+        inputs: {
+          "name" => "Clarity Item A",
+          "open_employee_completed" => true,
+          "open_manager_completed" => false
+        }
+      )
+
+      get organization_protect_flow_path(company, manager_id: "CompanyTeammate_#{manager.id}")
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Overall Health, nudge for")
+      expect(response.body).to include("healthNudge-protect_flow")
+      expect(response.body).to include("Consult OG")
+      expect(response.body).to include("1 waiting on you")
       expect(response.body).to include("Overall Health page (with this manager selected)")
       expect(response.body).to match(/class="collapse" id="healthNudge-protect_flow"/)
       expect(response.body).not_to match(/class="collapse show" id="healthNudge-protect_flow"/)

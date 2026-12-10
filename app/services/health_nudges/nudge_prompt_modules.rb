@@ -6,7 +6,7 @@ module HealthNudges
   # so wording stays consistent when we adjust a signal.
   module NudgePromptModules
     # major.date.minor — bump when any module text changes; ask before major.
-    PROMPT_VERSION = "1.20261202.0"
+    PROMPT_VERSION = "1.20261210.1"
 
     BASE = <<~TEXT.freeze
       Write one plain-text message the manager can send (no markdown links, no Slack mrkdwn).
@@ -26,7 +26,7 @@ module HealthNudges
            about Clarity. Soft date = clear_by_date in context (Needs Attention ≈ 14 days
            from today; Warning uses escalate_on / clear_by_date). Suggest getting the focus
            object (and other unhealthy clarity items when other_unhealthy_count > 0) clear
-           by that date.
+           by that date. Include Clarity waiting-state counts when clarity_workflow is present.
          - If Clarity is healthy/absent from attention: pick the single top non-Clarity signal.
       3. Among non-Clarity signals, prefer this order: Goal Confidence, OGOs Given,
          OGOs Received, then Milestones (Ability attainment is hardest — mention it last).
@@ -50,6 +50,18 @@ module HealthNudges
     CLARITY = <<~TEXT.freeze
       Clarity Check-ins:
       Lead with the focus object (entity type + name) when present.
+      Each Clarity object is a 3-step check-in: the employee completes their side,
+      the manager completes theirs, then the manager finalizes, ideally while
+      reviewing each object with the employee.
+      Use clarity_workflow on the Clarity dated_signal when present.
+      Mention who is waiting on whom and for how many check-ins, for each non-zero bucket:
+      - waiting_on_manager_count: employee finished their side and is waiting on the manager
+      - waiting_on_employee_count: manager finished their side and is waiting on the employee
+      - ready_to_review_together_count: both sides are done and waiting to review together and finalize
+      Omit zero-count buckets. If neither side is done, that is the default unfinished state —
+      do not mention progress for those items.
+      Prefer counts. You may name an object only when that waiting state has exactly one item.
+      Keep the clear_by_date ask.
       #{DATE_BASED.strip}
       Soft, collaborative asks like: can we get this clear by {clear_by_date}?
     TEXT

@@ -32,7 +32,9 @@ RSpec.describe HealthNudges::ProtectFlowNudgeContextBuilder do
       status: EngagementHealth::WARNING,
       inputs: {
         "name" => "Support Desk",
-        "needs_attention_at" => (Date.current + 5.days).iso8601
+        "needs_attention_at" => (Date.current + 5.days).iso8601,
+        "open_employee_completed" => true,
+        "open_manager_completed" => false
       },
       computed_at: Time.current
     )
@@ -66,5 +68,8 @@ RSpec.describe HealthNudges::ProtectFlowNudgeContextBuilder do
     expect(dated[:focus][:name]).to eq("Support Desk")
     expect(dated[:clear_by_date]).to be_present
     expect(dated[:other_unhealthy_count]).to eq(0)
+    expect(dated[:clarity_workflow][:waiting_on_manager_count]).to eq(1)
+    expect(dated[:clarity_workflow][:waiting_on_manager_names]).to eq(["Support Desk"])
+    expect(dated[:clarity_workflow][:three_step]).to include("3-step")
   end
 end

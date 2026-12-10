@@ -6,6 +6,8 @@ module HealthNudges
   class Message
     include Rails.application.routes.url_helpers
 
+    attr_reader :organization, :health_object
+
     def initialize(health_object:, organization:, manager_teammate:, spotlight_stats:, url_options: nil, employee_count: 0, custom_body: nil)
       @health_object = health_object.to_s
       @config = Registry.fetch(@health_object)

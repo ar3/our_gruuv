@@ -17,5 +17,9 @@ RSpec.describe HealthNudges::NudgePrompts do
     expect(goals).to include("Goal Confidence")
     expect(goals).not_to include("OGOs Given")
     expect(described_class::PROMPT_VERSION).to match(/\A\d+\.\d{8}\.\d+\z/)
+    expect(overall).to include("3-step check-in")
+    expect(overall).to include("waiting_on_manager_count")
+    expect(described_class.system_instructions("check_ins_health")).to include("ready_to_review_together_count")
+    expect(goals).not_to include("3-step check-in")
   end
 end

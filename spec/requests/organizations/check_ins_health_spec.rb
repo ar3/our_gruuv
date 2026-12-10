@@ -51,6 +51,49 @@ RSpec.describe 'Check-ins Health', type: :request do
       expect(response.body).to include("We'll automatically add a link/button to this")
     end
 
+    it "includes Clarity waiting counts in the Check-ins Health suggested nudge" do
+      report_person = create(:person, first_name: "Alex", last_name: "River")
+      report_teammate = create(
+        :teammate,
+        person: report_person,
+        organization: company,
+        first_employed_at: 1.month.ago,
+        last_terminated_at: nil
+      )
+      create(:employment_tenure, teammate: report_teammate, company: company, manager_teammate: teammate, started_at: 1.month.ago)
+      EngagementHealthStatus.create!(
+        teammate: report_teammate,
+        organization: company,
+        level: "category",
+        category: EngagementHealth::CATEGORY_REQUIRED_CLARITY,
+        status: EngagementHealth::NEEDS_ATTENTION,
+        inputs: { "item_count" => 1 },
+        computed_at: Time.current
+      )
+      EngagementHealthStatus.create!(
+        teammate: report_teammate,
+        organization: company,
+        level: "item",
+        category: EngagementHealth::CATEGORY_REQUIRED_CLARITY,
+        entity_type: "Assignment",
+        entity_id: 77,
+        status: EngagementHealth::NEEDS_ATTENTION,
+        inputs: {
+          "name" => "Support Desk",
+          "open_employee_completed" => true,
+          "open_manager_completed" => false
+        },
+        computed_at: Time.current
+      )
+
+      get organization_check_ins_health_path(company), params: { manager_id: "CompanyTeammate_#{teammate.id}" }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Check-ins Health, nudge for")
+      expect(response.body).to include("healthNudge-check_ins_health")
+      expect(response.body).to include("Consult OG")
+      expect(response.body).to include("1 waiting on you")
+    end
+
     it "renders the Consult OG status banner with a single-query status URL while in flight" do
       report_teammate = create(:teammate, organization: company, first_employed_at: 1.month.ago, last_terminated_at: nil)
       create(:employment_tenure, teammate: report_teammate, company: company, manager_teammate: teammate, started_at: 1.month.ago)

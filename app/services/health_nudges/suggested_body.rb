@@ -13,6 +13,7 @@ module HealthNudges
     def initialize(message:, people: [])
       @message = message
       @people = Array(people)
+      @waiting_by_teammate_id = load_waiting_states
     end
 
     def call
@@ -70,7 +71,42 @@ module HealthNudges
       bit = bit_for(focus)
       return "#{name}: all health signals look steady — keep the cadence going." if bit.blank?
 
+      bit = with_clarity_waiting_clause(person, focus, bit, name)
       "#{name}: #{bit}"
+    end
+
+    def with_clarity_waiting_clause(person, focus, bit, name)
+      return bit unless clarity_waiting_applicable?(focus)
+
+      teammate_id = person[:teammate_id] || person[:teammate]&.id
+      state = @waiting_by_teammate_id[teammate_id]
+      clause = ClarityWaitingState.suggested_clause(state, employee_name: name)
+      return bit if clause.blank?
+
+      insert_waiting_clause(bit, clause)
+    end
+
+    def clarity_waiting_applicable?(focus)
+      return false unless focus[:category].to_s == EngagementHealth::CATEGORY_REQUIRED_CLARITY
+
+      @message.health_object.in?(%w[protect_flow check_ins_health])
+    end
+
+    def insert_waiting_clause(bit, clause)
+      if bit.include?(" — can we get")
+        bit.sub(" — can we get", " — #{clause} — can we get")
+      elsif bit.end_with?(".")
+        "#{bit[0..-2]} — #{clause}."
+      else
+        "#{bit} — #{clause}"
+      end
+    end
+
+    def load_waiting_states
+      return {} unless @message.health_object.in?(%w[protect_flow check_ins_health])
+
+      ids = @people.map { |person| person[:teammate_id] || person[:teammate]&.id }.compact
+      ClarityWaitingState.by_teammate_id(organization: @message.organization, teammate_ids: ids)
     end
 
     # One most-important signal per teammate (severity + category priority ordered).
