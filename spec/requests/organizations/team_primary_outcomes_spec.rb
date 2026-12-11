@@ -41,7 +41,20 @@ RSpec.describe "Team primary outcomes", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Incidents resolved within SLA")
       expect(response.body).to include("Incident Commander")
+      expect(response.body).to include("markdown-content--bordered")
+      expect(response.body).to include("Quantitative")
       expect(response.body.index("Primary Outcomes")).to be < response.body.index("Team Assignments")
+    end
+
+    it "renders primary outcome descriptions as markdown" do
+      outcome.update!(description: "Incidents resolved **within SLA**")
+      create(:team_primary_outcome, team: team, assignment_outcome: outcome)
+
+      get organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("<strong>within SLA</strong>")
+      expect(response.body).not_to include("Incidents resolved **within SLA**")
     end
   end
 
