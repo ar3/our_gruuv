@@ -57,19 +57,14 @@
           Sitemap
 
       / Recently Visited section (last nav section)
-      - if current_person && recent_page_visits.any?
-        - recent_visits_has_active = recent_page_visits.any? { |visit| nav_item_active?(visit.url) }
+      - if current_person && sidebar_recent_page_visits.any?
         .nav-section
-          %button.nav-section-toggle.btn.btn-link{type: "button", "data-bs-toggle": "collapse", "data-bs-target": "#navSectionRecentlyVisited", "aria-expanded": recent_visits_has_active.to_s}
+          %button.nav-section-toggle.btn.btn-link{type: "button", "data-bs-toggle": "collapse", "data-bs-target": "#navSectionRecentlyVisited", "aria-expanded": "true"}
             %i.bi.bi-clock-history
             Recently Visited
             %i.bi.bi-chevron-down.float-end
-          .collapse{id: "navSectionRecentlyVisited", class: "#{'show' if recent_visits_has_active}"}
-            - if recent_page_visits.any?
-              - recent_page_visits.each do |visit|
-                = link_to visit.url, class: "nav-link nav-item-link #{'active' if nav_item_active?(visit.url)}" do
-                  = visit.page_title
-            - else
-              .nav-link.nav-item-link.text-muted
-                No recent visits
+          .collapse.show{id: "navSectionRecentlyVisited"}
+            - sidebar_recent_page_visits.each do |visit|
+              = link_to visit.url, class: "nav-link nav-item-link #{'active' if nav_item_active?(visit.url)}" do
+                = visit.page_title
 

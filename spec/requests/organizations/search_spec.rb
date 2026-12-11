@@ -80,6 +80,28 @@ RSpec.describe 'Organizations::Search', type: :request do
           expect(assigns(:results)[:departments]).to be_empty
           expect(assigns(:results)[:positions]).to be_empty
           expect(assigns(:results)[:documents]).to be_empty
+          expect(assigns(:results)[:goals]).to be_empty
+          expect(assigns(:results)[:seats]).to be_empty
+          expect(assigns(:results)[:albums]).to be_empty
+        end
+
+        it 'shows recent search, visit, and Ask OG groups on the empty search page' do
+          SearchQueryLog.record!(organization: organization, company_teammate: teammate, query: 'Ashley', results_count: 3)
+          SearchQueryLog.record!(organization: organization, company_teammate: teammate, query: 'Ashley', results_count: 3)
+          PageVisit.create!(person: person, url: organization_assignments_path(organization), page_title: 'Assignments', visited_at: 1.hour.ago, visit_count: 1)
+          PageVisit.create!(person: person, url: organization_search_path(organization, q: 'Ashley'), page_title: 'Search', visited_at: Time.current, visit_count: 2)
+
+          get organization_search_path(organization)
+          expect(response).to have_http_status(:success)
+          expect(response.body).to include('Recent searches')
+          expect(response.body).to include('Recently visited')
+          expect(response.body).to include('Recent Ask OG')
+          expect(response.body).to include('Ashley')
+          expect(response.body).to include('Assignments')
+          expect(response.body).to include('Remove')
+          expect(response.body).to include('Clear')
+          expect(response.body).not_to include('page_title">Search')
+          expect(assigns(:recent_pages).map(&:page_title)).not_to include('Search')
         end
 
         it 'renders the show template' do
@@ -210,7 +232,9 @@ RSpec.describe 'Organizations::Search', type: :request do
         it 'renders people results with correct links' do
           get organization_search_path(organization, q: 'John')
           expect(response).to have_http_status(:success)
-          expect(response.body).to include('John Doe')
+          expect(response.body).to include('John')
+          expect(response.body).to include('Doe')
+          expect(response.body).to include('search-hit-mark')
           expect(response.body).to include('john.doe@example.com')
           # Should link to internal teammate view
           expect(response.body).to include(internal_organization_company_teammate_path(organization, searchable_teammate))
@@ -455,6 +479,79 @@ RSpec.describe 'Organizations::Search', type: :request do
         get suggestions_organization_search_path(organization, q: 'ab')
         expect(response).to have_http_status(:success)
         expect(JSON.parse(response.body)['hits']).to eq([])
+      end
+
+      it 'returns header recents for an empty search' do
+        SearchQueryLog.record!(organization: organization, company_teammate: teammate, query: 'core', results_count: 2)
+        PageVisit.create!(person: person, url: organization_teams_path(organization), page_title: 'Teams', visited_at: 2.hours.ago, visit_count: 1)
+
+        get recents_organization_search_path(organization)
+        expect(response).to have_http_status(:success)
+        body = JSON.parse(response.body)
+        expect(body['recent_searches'].map { |row| row['query'] }).to include('core')
+        expect(body['recent_pages'].map { |row| row['title'] }).to include('Teams')
+        expect(body).to have_key('recent_ask_ogs')
+      end
+
+      it 'removes and clears recent searches' do
+        SearchQueryLog.record!(organization: organization, company_teammate: teammate, query: 'remove-me', results_count: 1)
+        SearchQueryLog.record!(organization: organization, company_teammate: teammate, query: 'keep-me', results_count: 1)
+
+        delete recent_search_organization_search_path(organization, query: 'remove-me')
+        expect(response).to redirect_to(organization_search_path(organization))
+        expect(SearchQueryLog.where(company_teammate_id: teammate.id, query: 'remove-me')).to be_empty
+        expect(SearchQueryLog.where(company_teammate_id: teammate.id, query: 'keep-me')).to exist
+
+        delete recent_searches_organization_search_path(organization)
+        expect(response).to redirect_to(organization_search_path(organization))
+        expect(SearchQueryLog.where(company_teammate_id: teammate.id, organization_id: organization.id)).to be_empty
+      end
+
+      it 'finds a goal, seat, and album and highlights the matched title' do
+        goal = create(:goal, :active, :everyone_in_company, creator: teammate, owner: teammate, title: 'UniqueGoalPageTitle')
+        title = create(:title, company: organization, external_title: 'UniqueSeatPageTitle')
+        seat = create(:seat, :open, title: title)
+        album = create(:clarity_album, organization: organization, name: 'UniqueAlbumPageName')
+
+        get organization_search_path(organization, q: 'UniqueGoalPageTitle')
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Goals')
+        expect(response.body).to include(organization_goal_path(organization, goal))
+        expect(response.body).to include('search-hit-mark')
+        expect(response.body).to include(goal.search_status_label)
+
+        get organization_search_path(organization, q: 'UniqueSeatPageTitle')
+        expect(response.body).to include('Seats')
+        expect(response.body).to include(organization_seat_path(organization, seat))
+
+        get organization_search_path(organization, q: 'UniqueAlbumPageName')
+        expect(response.body).to include('Clarity albums')
+        expect(response.body).to include(organization_clarity_album_path(organization, album))
+      end
+
+      it 'ranks a closer name match ahead of a weaker body match in header hits' do
+        create(:ability, company: organization, name: 'RankedAbilityExact', description: 'plain', created_by: person, updated_by: person)
+        create(:assignment, company: organization, title: 'Other Assignment', tagline: 'RankedAbilityExact appears in the tagline')
+        PgSearch::Multisearch.rebuild(Ability)
+        PgSearch::Multisearch.rebuild(Assignment)
+
+        get suggestions_organization_search_path(organization, q: 'RankedAbilityExact')
+        hits = JSON.parse(response.body)['hits']
+        expect(hits.first['title']).to eq('RankedAbilityExact')
+        expect(hits.first['type']).to eq('Ability')
+        expect(hits.first['title_html']).to include('search-hit-mark')
+      end
+
+      it 'finds a person from a partial name' do
+        searchable_person = create(:person, first_name: 'Ashley', last_name: 'Headerprefix', email: 'ashley.header@example.com')
+        searchable_teammate = create(:company_teammate, person: searchable_person, organization: organization)
+        create(:employment_tenure, teammate: searchable_teammate, company: organization, started_at: 1.year.ago, ended_at: nil)
+        searchable_teammate.update!(first_employed_at: 1.year.ago)
+        PgSearch::Multisearch.rebuild(Person)
+
+        get suggestions_organization_search_path(organization, q: 'Ash')
+        titles = JSON.parse(response.body)['hits'].map { |hit| hit['title'] }
+        expect(titles.join(' ')).to include('Ashley')
       end
 
       it 'starts the no-results offer on the search page' do

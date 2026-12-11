@@ -76,6 +76,27 @@ module AgentTools
         },
         clarity_documents: Array(results[:documents]).first(10).map { |document|
           ClaritySerializers.search_row(context, document)
+        },
+        goals: Array(results[:goals]).first(10).map { |goal|
+          {
+            title: goal.title,
+            owner: goal.search_owner_name,
+            status: goal.search_status_label,
+            path: RecordPaths.goal_path(context, goal)
+          }
+        },
+        seats: Array(results[:seats]).first(10).map { |seat|
+          {
+            name: seat.display_name,
+            state: seat.state_display_label,
+            path: RecordPaths.seat_path(context, seat)
+          }
+        },
+        clarity_albums: Array(results[:albums]).first(10).map { |album|
+          {
+            name: album.name,
+            path: RecordPaths.clarity_album_path(context, album)
+          }
         }
       )
     rescue AgentTools::NotAuthorized => e

@@ -24,6 +24,10 @@ class SearchQueryLog < ApplicationRecord
     where(company_teammate_id: company_teammate.id).recent_first.limit(limit)
   end
 
+  def self.recent_distinct_for(company_teammate:, organization:, limit: 5)
+    SearchRecents.recent_searches(organization: organization, teammate: company_teammate, limit: limit)
+  end
+
   def self.recent_for_organization(organization:, limit: 25)
     where(organization_id: organization.id).recent_first.limit(limit)
   end

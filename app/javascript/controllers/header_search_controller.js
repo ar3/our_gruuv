@@ -5,6 +5,9 @@ export default class extends Controller {
   static values = {
     suggestionsUrl: String,
     searchUrl: String,
+    recentsUrl: String,
+    removeUrl: String,
+    clearUrl: String,
     hidden: Boolean
   }
 
@@ -13,6 +16,7 @@ export default class extends Controller {
     this.items = []
     this.timer = null
     this.requestId = 0
+    this.recents = null
     this.onKey = (event) => this.shortcut(event)
     this.onPointer = (event) => this.dismiss(event)
     document.addEventListener("keydown", this.onKey)
@@ -46,15 +50,160 @@ export default class extends Controller {
     this.placeholderTarget.classList.toggle("is-hidden", this.inputTarget.value.length > 0)
   }
 
+  focused() {
+    this.syncPlaceholder()
+    const query = this.inputTarget.value.trim()
+    if (query.length < 3) {
+      this.showRecents()
+      return
+    }
+    this.typed()
+  }
+
   typed() {
     this.syncPlaceholder()
     clearTimeout(this.timer)
     const query = this.inputTarget.value.trim()
     if (query.length < 3) {
-      this.close()
+      this.showRecents()
       return
     }
     this.timer = setTimeout(() => this.fetchHits(query), 200)
+  }
+
+  async showRecents() {
+    if (!this.hasRecentsUrlValue) return
+    const query = this.inputTarget.value.trim()
+    const requestId = ++this.requestId
+    if (!this.recents) {
+      const url = new URL(this.recentsUrlValue, window.location.origin)
+      url.searchParams.set("current", window.location.pathname + window.location.search)
+      const response = await fetch(url, { headers: { Accept: "application/json" } })
+      if (!response.ok || requestId !== this.requestId) return
+      this.recents = await response.json()
+    }
+    if (this.inputTarget.value.trim() !== query) return
+    this.renderRecents(this.recents, query)
+  }
+
+  renderRecents(data, query) {
+    this.dropdownTarget.innerHTML = ""
+    this.items = []
+    this.activeIndex = -1
+    const needle = query.toLowerCase()
+    const matches = (text) => !needle || text.toString().toLowerCase().includes(needle)
+
+    const searches = (data.recent_searches || []).filter((item) => matches(item.query))
+    const pages = (data.recent_pages || []).filter((item) => matches(item.title))
+    const asks = (data.recent_ask_ogs || []).filter((item) => matches(item.title))
+
+    if (searches.length) {
+      this.addRecentHeading("Recent searches", true)
+      searches.forEach((item) => {
+        const row = document.createElement("div")
+        row.className = "header-search-recent-row"
+        const link = document.createElement("a")
+        link.href = item.url
+        link.className = "header-search-hit"
+        link.setAttribute("role", "option")
+        const title = document.createElement("span")
+        title.className = "header-search-hit-title"
+        title.textContent = item.query
+        link.appendChild(title)
+        const remove = document.createElement("button")
+        remove.type = "button"
+        remove.className = "header-search-recent-remove"
+        remove.setAttribute("aria-label", `Remove recent search ${item.query}`)
+        remove.textContent = "Remove"
+        remove.addEventListener("click", (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          this.removeRecent(item.query)
+        })
+        row.appendChild(link)
+        row.appendChild(remove)
+        this.dropdownTarget.appendChild(row)
+        this.items.push(link)
+      })
+    }
+
+    if (pages.length) {
+      this.addRecentHeading("Recently visited")
+      pages.forEach((item) => this.addRecentLink(item.url, item.title, "Page"))
+    }
+
+    if (asks.length) {
+      this.addRecentHeading("Recent Ask OG")
+      asks.forEach((item) => this.addRecentLink(item.url, item.title, "Ask OG"))
+    }
+
+    if (this.items.length === 0) {
+      this.close()
+      return
+    }
+
+    this.dropdownTarget.classList.remove("d-none")
+  }
+
+  addRecentHeading(label, withClear = false) {
+    const heading = document.createElement("div")
+    heading.className = "header-search-recent-heading"
+    const text = document.createElement("span")
+    text.textContent = label
+    heading.appendChild(text)
+    if (withClear) {
+      const clear = document.createElement("button")
+      clear.type = "button"
+      clear.className = "header-search-recent-clear"
+      clear.textContent = "Clear"
+      clear.addEventListener("click", (event) => {
+        event.preventDefault()
+        this.clearRecents()
+      })
+      heading.appendChild(clear)
+    }
+    this.dropdownTarget.appendChild(heading)
+  }
+
+  addRecentLink(url, title, type) {
+    const link = document.createElement("a")
+    link.href = url
+    link.className = "header-search-hit"
+    link.setAttribute("role", "option")
+    const titleNode = document.createElement("span")
+    titleNode.className = "header-search-hit-title"
+    titleNode.textContent = title
+    const typeNode = document.createElement("span")
+    typeNode.className = "header-search-hit-type"
+    typeNode.textContent = type
+    link.appendChild(titleNode)
+    link.appendChild(typeNode)
+    this.dropdownTarget.appendChild(link)
+    this.items.push(link)
+  }
+
+  csrfToken() {
+    return document.querySelector("meta[name='csrf-token']")?.content
+  }
+
+  async removeRecent(query) {
+    const url = new URL(this.removeUrlValue, window.location.origin)
+    url.searchParams.set("query", query)
+    await fetch(url, {
+      method: "DELETE",
+      headers: { Accept: "application/json", "X-CSRF-Token": this.csrfToken() }
+    })
+    this.recents = null
+    this.showRecents()
+  }
+
+  async clearRecents() {
+    await fetch(this.clearUrlValue, {
+      method: "DELETE",
+      headers: { Accept: "application/json", "X-CSRF-Token": this.csrfToken() }
+    })
+    this.recents = null
+    this.showRecents()
   }
 
   async fetchHits(query) {
@@ -86,7 +235,11 @@ export default class extends Controller {
         link.setAttribute("role", "option")
         const title = document.createElement("span")
         title.className = "header-search-hit-title"
-        title.textContent = hit.title
+        if (hit.title_html) {
+          title.innerHTML = hit.title_html
+        } else {
+          title.textContent = hit.title
+        }
         const type = document.createElement("span")
         type.className = "header-search-hit-type"
         type.textContent = hit.type

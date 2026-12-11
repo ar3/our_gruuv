@@ -30,6 +30,9 @@ RSpec.describe GlobalSearchQuery, type: :query do
         expect(results[:positions]).to be_empty
         expect(results[:go_to]).to be_empty
         expect(results[:documents]).to be_empty
+        expect(results[:goals]).to be_empty
+        expect(results[:seats]).to be_empty
+        expect(results[:albums]).to be_empty
         expect(results[:total_count]).to eq(0)
       end
 
@@ -416,6 +419,57 @@ RSpec.describe GlobalSearchQuery, type: :query do
 
         expect(results[:documents]).to include(visible_document)
         expect(results[:documents]).not_to include(restricted_document)
+      end
+
+      it 'finds a partial name prefix' do
+        person_record = create(:person, first_name: 'Ashley', last_name: 'Prefixworth', preferred_name: nil, email: 'ashley.prefix@example.com')
+        prefix_teammate = CompanyTeammate.create!(person: person_record, organization: organization)
+        create(:employment_tenure, teammate: prefix_teammate, company: organization)
+        PgSearch::Multisearch.rebuild(Person)
+
+        results = GlobalSearchQuery.new(
+          query: 'Ash',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+
+        expect(results[:people]).to include(person_record)
+      end
+
+      it 'finds goals, seats, and clarity albums the person can view' do
+        teammate.update!(first_employed_at: 1.year.ago)
+        goal = create(:goal, :active, :everyone_in_company, creator: teammate, owner: teammate, title: 'UniqueGoalSearchTitle')
+        completed = create(:goal, :completed, :everyone_in_company, creator: teammate, owner: teammate, title: 'UniqueGoalSearchTitle Done')
+        hidden = create(:goal, :active, :only_creator, creator: create(:teammate, organization: organization), owner: teammate, title: 'UniqueGoalSearchTitle Hidden')
+        title = create(:title, company: organization, external_title: 'UniqueSeatSearchTitle')
+        seat = create(:seat, :open, title: title)
+        draft_seat = create(:seat, title: create(:title, company: organization, external_title: 'UniqueSeatSearchTitle Draft'))
+        album = create(:clarity_album, organization: organization, name: 'UniqueAlbumSearchName')
+        archived_album = create(:clarity_album, organization: organization, name: 'UniqueAlbumSearchName Archived', deleted_at: Time.current)
+
+        results = GlobalSearchQuery.new(
+          query: 'UniqueGoalSearchTitle',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+        expect(results[:goals]).to include(goal, completed)
+        expect(results[:goals]).not_to include(hidden)
+        expect(results[:goals].index(goal)).to be < results[:goals].index(completed)
+
+        seat_results = GlobalSearchQuery.new(
+          query: 'UniqueSeatSearchTitle',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+        expect(seat_results[:seats]).to include(seat, draft_seat)
+
+        album_results = GlobalSearchQuery.new(
+          query: 'UniqueAlbumSearchName',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+        expect(album_results[:albums]).to include(album)
+        expect(album_results[:albums]).not_to include(archived_album)
       end
 
       it 'does not index unpublished draft titles' do

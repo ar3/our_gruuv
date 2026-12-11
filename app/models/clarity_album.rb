@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class ClarityAlbum < ApplicationRecord
+  include PgSearch::Model
   has_paper_trail
 
   belongs_to :organization
@@ -8,6 +9,12 @@ class ClarityAlbum < ApplicationRecord
   has_many :child_albums, class_name: "ClarityAlbum", foreign_key: :parent_album_id, dependent: :destroy, inverse_of: :parent_album
   has_many :clarity_album_documents, dependent: :destroy, inverse_of: :clarity_album
   has_many :documents, through: :clarity_album_documents
+
+  multisearchable against: [:searchable_content], if: ->(album) { !album.archived? }
+
+  def searchable_content
+    [name, parent_album&.name].compact.join(" ")
+  end
 
   before_validation :normalize_name
 

@@ -1270,6 +1270,9 @@ Rails.application.routes.draw do
     resource :search, only: [:show], module: :organizations, controller: 'search' do
       get :suggestions
       get :results
+      get :recents
+      delete :recent_search
+      delete :recent_searches
     end
     resources :ask_ogs, only: [:create, :show], module: :organizations, controller: 'ask_og' do
       get :panel, on: :collection

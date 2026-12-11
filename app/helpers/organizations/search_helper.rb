@@ -1,6 +1,22 @@
 # frozen_string_literal: true
 
 module Organizations::SearchHelper
+  SEARCH_GROUP_DEFAULT_ORDER = %i[people goals organizations assignments abilities titles positions seats teams departments aspirations documents go_to observations albums].freeze
+
+  def highlight_search_match(text)
+    SearchHighlight.html(text, @query)
+  end
+
+  def search_group_style(key)
+    order = Array(@results && @results[:group_order]).presence || SEARCH_GROUP_DEFAULT_ORDER
+    index = order.index(key) || order.index(key.to_sym) || SEARCH_GROUP_DEFAULT_ORDER.index(key.to_sym) || 99
+    "order: #{index}"
+  end
+
+  def search_goal_owner_name(goal)
+    goal.search_owner_name.presence || "—"
+  end
+
   def search_department_cell(record)
     department = record.department
     if department

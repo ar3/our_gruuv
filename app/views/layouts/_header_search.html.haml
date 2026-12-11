@@ -1,9 +1,9 @@
 - header_search_hidden = controller_name == "search"
-.header-search{ class: ("d-none" if header_search_hidden), data: { controller: "header-search", header_search_suggestions_url_value: suggestions_organization_search_path(current_organization), header_search_search_url_value: organization_search_path(current_organization), header_search_hidden_value: header_search_hidden } }
+.header-search{ class: ("d-none" if header_search_hidden), data: { controller: "header-search", header_search_suggestions_url_value: suggestions_organization_search_path(current_organization), header_search_search_url_value: organization_search_path(current_organization), header_search_recents_url_value: recents_organization_search_path(current_organization), header_search_remove_url_value: recent_search_organization_search_path(current_organization), header_search_clear_url_value: recent_searches_organization_search_path(current_organization), header_search_hidden_value: header_search_hidden } }
   = form_with url: organization_search_path(current_organization), method: :get, local: true, html: { role: "search", data: { action: "submit->header-search#submit" } } do
     %label.visually-hidden{ for: "header-search-input" } Search and/or Ask OG
     .header-search-field
-      %input#header-search-input.form-control.form-control-sm{ type: "search", name: "q", placeholder: "", autocomplete: "off", "aria-label": "Search and/or Ask OG", "aria-autocomplete": "list", "aria-controls": "header-search-dropdown", data: { header_search_target: "input", action: "input->header-search#typed keydown->header-search#keydown focus->header-search#typed" } }
+      %input#header-search-input.form-control.form-control-sm{ type: "search", name: "q", placeholder: "", autocomplete: "off", "aria-label": "Search and/or Ask OG", "aria-autocomplete": "list", "aria-controls": "header-search-dropdown", data: { header_search_target: "input", action: "input->header-search#typed keydown->header-search#keydown focus->header-search#focused" } }
       .header-search-placeholder{ "aria-hidden": true, data: { header_search_target: "placeholder" } }
         %i.bi.bi-search
         %span Search and/or

@@ -25,10 +25,10 @@ class HeaderSearchHits
       impersonating_teammate: @impersonating_teammate
     ).call
 
-    hits = flatten(results)
+    hits = flatten(results).sort_by { |hit| [hit[:rank], hit[:title].to_s.downcase] }
     {
       query: @query,
-      hits: hits.first(LIMIT),
+      hits: hits.first(LIMIT).map { |hit| hit.except(:rank) },
       total_count: hits.size,
       remaining_count: [hits.size - LIMIT, 0].max,
       search_url: organization_search_path(@organization, q: @query),
@@ -56,6 +56,9 @@ class HeaderSearchHits
       url = teammate ? internal_organization_company_teammate_path(@organization, teammate) : organization_search_path(@organization, q: @query)
       hits << hit(person.display_name, "Person", url)
     end
+    Array(results[:goals]).each do |goal|
+      hits << hit(goal.title, "Goal", organization_goal_path(@organization, goal), completed: goal.completed_at.present?)
+    end
     Array(results[:organizations]).each do |organization|
       hits << hit(organization.display_name, "Organization", organization_path(organization))
     end
@@ -70,6 +73,9 @@ class HeaderSearchHits
     end
     Array(results[:positions]).each do |position|
       hits << hit(position.display_name, "Position", organization_position_path(@organization, position))
+    end
+    Array(results[:seats]).each do |seat|
+      hits << hit(seat.display_name, "Seat", organization_seat_path(@organization, seat))
     end
     Array(results[:teams]).each do |team|
       hits << hit(team.name, "Team", organization_team_path(@organization, team))
@@ -89,10 +95,22 @@ class HeaderSearchHits
     Array(results[:observations]).each do |observation|
       hits << hit(observation.story.to_s.truncate(80), "Observation", organization_observation_path(@organization, observation))
     end
+    Array(results[:albums]).each do |album|
+      hits << hit(album.name, "Clarity album", organization_clarity_album_path(@organization, album), album: true)
+    end
     hits
   end
 
-  def hit(title, type, url)
-    { title: title.to_s, type: type, url: url.to_s }
+  def hit(title, type, url, completed: false, album: false)
+    rank = SearchMatchRank.score(@query, title)
+    rank += 0.5 if completed
+    rank += 10 if album
+    {
+      title: title.to_s,
+      title_html: SearchHighlight.html(title.to_s, @query).to_s,
+      type: type,
+      url: url.to_s,
+      rank: rank
+    }
   end
 end

@@ -378,7 +378,7 @@ RSpec.describe 'Vertical Navigation', type: :request do
         create(:page_visit, person: person, url: dashboard_organization_path(organization), page_title: 'Dashboard', visited_at: 1.hour.ago, visit_count: 1)
       end
       
-      it 'renders the recently visited section closed by default' do
+      it 'renders the recently visited section expanded' do
         # Visit a page that's not in recent visits
         get organization_seats_path(organization)
         
@@ -386,7 +386,8 @@ RSpec.describe 'Vertical Navigation', type: :request do
         expect(response.body).to include('navSectionRecentlyVisited')
         recent_div = response.body[/<div[^>]*id="navSectionRecentlyVisited"[^>]*>/]
         expect(recent_div).to be_present
-        expect(recent_div).to_not include('class="collapse show"')
+        expect(recent_div).to include('show')
+        expect(response.body).to include('Dashboard')
       end
       
       it 'expands the recently visited section when on a visited page' do

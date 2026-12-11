@@ -2,7 +2,7 @@ class PgSearchHealthService
   # Models that use multisearchable
   SEARCHABLE_MODELS = [
     Person, Organization, Observation, Assignment, Ability, Title, Aspiration,
-    Team, Department, Position, Document
+    Team, Department, Position, Document, Goal, Seat, ClarityAlbum
   ].freeze
 
   def self.check

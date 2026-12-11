@@ -21,5 +21,6 @@ RSpec.describe HeaderSearchHits do
     expect(payload[:hits].first[:title]).to eq("HeaderSearchAlpha")
     expect(payload[:hits].first[:type]).to eq("Ability")
     expect(payload[:hits].first[:url]).to be_present
+    expect(payload[:hits].first[:title_html]).to include("search-hit-mark")
   end
 end

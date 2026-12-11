@@ -1,5 +1,13 @@
 class Seat < ApplicationRecord
+  include PgSearch::Model
   has_paper_trail
+
+  multisearchable against: [:searchable_content], if: ->(seat) { !seat.archived? }
+
+  def searchable_content
+    title_names = ([title&.external_title] + titles.map(&:external_title)).compact.uniq
+    [title_names.join(" "), seat_needed_by&.strftime("%B %Y"), title_label, state, state_display_label, why_needed].compact.join(" ")
+  end
 
   # Associations
   belongs_to :title
@@ -406,5 +414,6 @@ class Seat < ApplicationRecord
     return if title_id.blank?
 
     seat_titles.find_or_create_by!(title_id: title_id)
+    update_pg_search_document if persisted? && !archived?
   end
 end

@@ -917,6 +917,51 @@ button[aria-expanded="false"] .collapsed, a[aria-expanded="false"] .collapsed {
     background: #f1f3f5;
   }
 
+  .header-search-recent-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.45rem 0.75rem 0.15rem;
+    color: #6c757d;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .header-search-recent-row {
+    display: flex;
+    align-items: center;
+  }
+
+  .header-search-recent-row .header-search-hit {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .header-search-recent-remove,
+  .header-search-recent-clear {
+    border: 0;
+    background: transparent;
+    color: #6c757d;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+  }
+
+  .header-search-dropdown {
+    max-height: 28rem;
+    overflow: auto;
+  }
+
+  .search-results-groups {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .search-hit-mark {
+    background: #fff3bf;
+    color: inherit;
+    padding: 0;
+  }
+
   .navbar-brand {
     font-size: 1rem;
     color: #212529;

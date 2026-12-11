@@ -1,5 +1,28 @@
 class Goal < ApplicationRecord
+  include PgSearch::Model
   has_paper_trail
+
+  multisearchable against: [:searchable_content], if: ->(goal) { goal.deleted_at.nil? }
+
+  def searchable_content
+    [title, description, search_owner_name].compact.join(" ")
+  end
+
+  def search_owner_name
+    case owner
+    when CompanyTeammate
+      owner.person&.display_name
+    when Organization, Department, Team
+      owner.respond_to?(:display_name) ? owner.display_name : owner.try(:name)
+    end
+  end
+
+  def search_status_label
+    return "Completed" if completed_at.present?
+    return "Draft" if started_at.nil?
+
+    "Active"
+  end
 
   # Associations
   belongs_to :owner, polymorphic: true, optional: true # presence validated in owner_presence (avoids constantize when owner_type is Teammate)

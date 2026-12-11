@@ -24,13 +24,41 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
       ).call
     else
       @results = empty_results
-      @recent_searches = SearchQueryLog.recent_for_teammate(
-        company_teammate: current_company_teammate,
-        limit: 3
-      )
-      @recent_ask_ogs = recent_ask_og_threads
+      load_blank_recents
     end
     render partial: "organizations/search/results", layout: false
+  end
+
+  def recents
+    authorize company, :view_search?
+    render json: SearchRecents.for_header(
+      organization: @organization,
+      teammate: current_company_teammate,
+      person: current_person,
+      current_path: params[:current]
+    )
+  end
+
+  def recent_search
+    authorize company, :view_search?
+    SearchRecents.remove_search!(
+      organization: @organization,
+      teammate: current_company_teammate,
+      query: params[:query]
+    )
+    respond_to do |format|
+      format.json { head :no_content }
+      format.html { redirect_to organization_search_path(@organization) }
+    end
+  end
+
+  def recent_searches
+    authorize company, :view_search?
+    SearchRecents.clear_searches!(organization: @organization, teammate: current_company_teammate)
+    respond_to do |format|
+      format.json { head :no_content }
+      format.html { redirect_to organization_search_path(@organization) }
+    end
   end
 
   def show
@@ -56,15 +84,27 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
       )
     else
       @results = empty_results
-      @recent_searches = SearchQueryLog.recent_for_teammate(
-        company_teammate: current_company_teammate,
-        limit: 3
-      )
-      @recent_ask_ogs = recent_ask_og_threads
+      load_blank_recents
     end
   end
 
   private
+
+  def load_blank_recents
+    @recent_searches = SearchRecents.recent_searches(
+      organization: @organization,
+      teammate: current_company_teammate
+    )
+    @recent_ask_ogs = SearchRecents.recent_ask_ogs(
+      organization: @organization,
+      teammate: current_company_teammate
+    )
+    @recent_pages = SearchRecents.recent_pages(
+      organization: @organization,
+      person: current_person,
+      current_path: request.fullpath
+    )
+  end
 
   def empty_results
     {
@@ -79,7 +119,11 @@ class Organizations::SearchController < Organizations::OrganizationNamespaceBase
       departments: [],
       positions: [],
       documents: [],
+      goals: [],
+      seats: [],
+      albums: [],
       go_to: [],
+      group_order: [],
       total_count: 0
     }
   end

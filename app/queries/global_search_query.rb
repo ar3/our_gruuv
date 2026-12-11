@@ -10,7 +10,7 @@ class GlobalSearchQuery
   def call
     return empty_results if @query.blank?
 
-    search_results = PgSearch.multisearch(@query)
+    search_results = prefix_multisearch(@query)
     filter_by_authorization(search_results)
   end
 
@@ -29,9 +29,24 @@ class GlobalSearchQuery
       departments: [],
       positions: [],
       documents: [],
+      goals: [],
+      seats: [],
+      albums: [],
       go_to: [],
+      group_order: [],
       total_count: 0
     }
+  end
+
+  def prefix_multisearch(query)
+    safe_query = query.to_s.gsub(/['?\\:‘’ʻʼ&|!():*<>]/, " ").squish
+    return PgSearch::Document.none if safe_query.blank?
+
+    config = PgSearch::Configuration.new(
+      { query: safe_query, against: :content, using: { tsearch: { prefix: true } } },
+      PgSearch::Document
+    )
+    PgSearch::ScopeOptions.new(config).apply(PgSearch::Document.all)
   end
 
   def filter_by_authorization(search_results)
@@ -47,7 +62,11 @@ class GlobalSearchQuery
       departments: [],
       positions: [],
       documents: [],
+      goals: [],
+      seats: [],
+      albums: [],
       go_to: search_go_to_pages,
+      group_order: [],
       total_count: 0
     }
 
@@ -108,6 +127,21 @@ class GlobalSearchQuery
         if can_view_document?(document)
           results[:documents] << document
         end
+      when 'Goal'
+        goal = search_result.searchable
+        if can_view_goal?(goal)
+          results[:goals] << goal
+        end
+      when 'Seat'
+        seat = search_result.searchable
+        if can_view_seat?(seat)
+          results[:seats] << seat
+        end
+      when 'ClarityAlbum'
+        album = search_result.searchable
+        if can_view_album?(album)
+          results[:albums] << album
+        end
       end
     end
 
@@ -123,12 +157,86 @@ class GlobalSearchQuery
     results[:departments] = scope_departments_to_organization(results[:departments])
     results[:positions] = scope_positions_to_organization(results[:positions])
     results[:documents] = scope_documents_to_organization(results[:documents])
+    results[:goals] = scope_goals_to_organization(results[:goals])
+    results[:seats] = scope_seats_to_organization(results[:seats])
+    results[:albums] = scope_albums_to_organization(results[:albums])
 
     preload_display_associations!(results)
+    rank_results!(results)
 
-    results[:total_count] = results.except(:total_count).values.sum(&:size)
+    results[:total_count] = results.except(:total_count, :group_order).values.sum(&:size)
 
     results
+  end
+
+  def rank_results!(results)
+    default_order = %i[people goals organizations assignments abilities titles positions seats teams departments aspirations documents go_to observations albums]
+
+    results[:people] = sort_named(results[:people]) { |person| person.display_name }
+    results[:goals] = results[:goals].sort_by { |goal|
+      score = SearchMatchRank.score(@query, goal.title)
+      score += 0.5 if goal.completed_at.present?
+      [score, goal.title.to_s.downcase]
+    }
+    results[:organizations] = sort_named(results[:organizations]) { |organization| organization.display_name }
+    results[:assignments] = sort_named(results[:assignments]) { |assignment| assignment.title }
+    results[:abilities] = sort_named(results[:abilities]) { |ability| ability.name }
+    results[:titles] = sort_named(results[:titles]) { |title| title.external_title }
+    results[:positions] = sort_named(results[:positions]) { |position| position.display_name }
+    results[:seats] = sort_named(results[:seats]) { |seat| seat.display_name }
+    results[:teams] = sort_named(results[:teams]) { |team| team.name }
+    results[:departments] = sort_named(results[:departments]) { |department| department.display_name }
+    results[:aspirations] = sort_named(results[:aspirations]) { |aspiration| aspiration.name }
+    results[:documents] = sort_named(results[:documents]) { |document| document.title }
+    results[:observations] = sort_named(results[:observations]) { |observation| observation.story.to_s }
+    results[:albums] = sort_named(results[:albums]) { |album| album.name }
+    results[:go_to] = Array(results[:go_to]).sort_by { |entry|
+      label_score = SearchMatchRank.score(@query, entry.label)
+      synonym_score = Array(entry.synonyms).map { |synonym| SearchMatchRank.score(@query, synonym) }.min || SearchMatchRank::BODY
+      [[label_score, synonym_score].min, entry.label.to_s.downcase]
+    }
+
+    ranked = default_order.reject { |key| key == :albums || Array(results[key]).empty? }
+    ranked.sort_by! { |key| [best_group_score(results, key), default_order.index(key)] }
+    ranked << :albums if results[:albums].any?
+    results[:group_order] = ranked
+  end
+
+  def sort_named(records)
+    Array(records).sort_by { |record| [SearchMatchRank.score(@query, yield(record)), yield(record).to_s.downcase] }
+  end
+
+  def best_group_score(results, key)
+    records = Array(results[key])
+    return SearchMatchRank::BODY if records.empty?
+
+    records.map { |record| group_record_score(key, record) }.min
+  end
+
+  def group_record_score(key, record)
+    case key
+    when :people then SearchMatchRank.score(@query, record.display_name)
+    when :goals
+      score = SearchMatchRank.score(@query, record.title)
+      record.completed_at.present? ? score + 0.5 : score
+    when :organizations then SearchMatchRank.score(@query, record.display_name)
+    when :assignments then SearchMatchRank.score(@query, record.title)
+    when :abilities then SearchMatchRank.score(@query, record.name)
+    when :titles then SearchMatchRank.score(@query, record.external_title)
+    when :positions then SearchMatchRank.score(@query, record.display_name)
+    when :seats then SearchMatchRank.score(@query, record.display_name)
+    when :teams then SearchMatchRank.score(@query, record.name)
+    when :departments then SearchMatchRank.score(@query, record.display_name)
+    when :aspirations then SearchMatchRank.score(@query, record.name)
+    when :documents then SearchMatchRank.score(@query, record.title)
+    when :observations then SearchMatchRank.score(@query, record.story.to_s)
+    when :go_to
+      label_score = SearchMatchRank.score(@query, record.label)
+      synonym_score = Array(record.synonyms).map { |synonym| SearchMatchRank.score(@query, synonym) }.min || SearchMatchRank::BODY
+      [label_score, synonym_score].min
+    else
+      SearchMatchRank::BODY
+    end
   end
 
   def search_go_to_pages
@@ -163,6 +271,20 @@ class GlobalSearchQuery
       ActiveRecord::Associations::Preloader.new(
         records: results[:departments],
         associations: :parent_department
+      ).call
+    end
+
+    if results[:goals].any?
+      ActiveRecord::Associations::Preloader.new(
+        records: results[:goals],
+        associations: [:owner, :creator]
+      ).call
+    end
+
+    if results[:seats].any?
+      ActiveRecord::Associations::Preloader.new(
+        records: results[:seats],
+        associations: [:title, :titles]
       ).call
     end
 
@@ -267,6 +389,31 @@ class GlobalSearchQuery
     PositionPolicy.new(pundit_user, position).show?
   end
 
+  def can_view_goal?(goal)
+    return false unless @current_teammate
+    return false if goal.nil? || goal.deleted_at.present?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    GoalPolicy.new(pundit_user, goal).show?
+  end
+
+  def can_view_seat?(seat)
+    return false unless @current_teammate
+    return false if seat.nil? || seat.archived?
+    return false if (seat.draft? || seat.being_considered?) && !@current_teammate.can_manage_maap?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    SeatPolicy.new(pundit_user, seat).show?
+  end
+
+  def can_view_album?(album)
+    return false unless @current_teammate
+    return false if album.nil? || album.archived?
+
+    pundit_user = OpenStruct.new(user: @current_teammate, real_user: @current_teammate)
+    ClarityAlbumPolicy.new(pundit_user, album).show?
+  end
+
   def can_view_document?(document)
     return false unless @current_teammate
     return false if document.nil? || document.archived?
@@ -369,6 +516,26 @@ class GlobalSearchQuery
     positions.select do |position|
       position.company_id == company&.id
     end
+  end
+
+  def scope_goals_to_organization(goals)
+    return [] unless @current_organization
+
+    company = @current_organization.company? ? @current_organization : @current_organization.root_company
+    goals.select { |goal| goal.company_id == company&.id }
+  end
+
+  def scope_seats_to_organization(seats)
+    return [] unless @current_organization
+
+    company = @current_organization.company? ? @current_organization : @current_organization.root_company
+    seats.select { |seat| seat.title&.company_id == company&.id }
+  end
+
+  def scope_albums_to_organization(albums)
+    return [] unless @current_organization
+
+    albums.select { |album| album.organization_id == @current_organization.id }
   end
 
   def scope_documents_to_organization(documents)

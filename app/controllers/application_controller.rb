@@ -27,7 +27,7 @@ class ApplicationController < ActionController::Base
   helper_method :authenticated?
   helper_method :person_only_session?
   helper_method :impersonating_teammate
-  helper_method :recent_page_visits
+  helper_method :recent_page_visits, :sidebar_recent_page_visits
   helper_method :current_user_preferences
   helper_method :determine_layout
   helper_method :embed_mode?
@@ -475,6 +475,10 @@ class ApplicationController < ActionController::Base
       t.first_employed_at = nil
       t.last_terminated_at = nil
     end
+  end
+
+  def sidebar_recent_page_visits
+    SearchRecents.sidebar_pages(person: current_person)
   end
 
   # Helper method for recent page visits
