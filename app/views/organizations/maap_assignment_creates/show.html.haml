@@ -61,6 +61,7 @@
           %h6.text-muted Department
           %p= Department.find_by(id: @payload.department_id)&.name || @payload.department_id
         %h6.text-muted Required activities
+        = render "shared/assignments/required_activities_transition_caption"
         .markdown-content.mb-3= simple_format(@payload.required_activities.to_s)
         %h6.text-muted Handbook
         .markdown-content.mb-3= render_markdown(@payload.handbook.to_s)
@@ -70,7 +71,7 @@
             .border.rounded.p-2.mb-2
               %strong.d-block.mb-1= outcome["description"]
               .d-flex.flex-wrap.gap-2.align-items-center
-                %span.badge.bg-secondary= outcome["outcome_type"]
+                %span.badge.bg-secondary= assignment_outcome_type_label(outcome["outcome_type"])
         - else
           %p.text-muted.mb-3 None
 

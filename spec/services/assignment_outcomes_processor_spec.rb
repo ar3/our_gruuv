@@ -75,6 +75,17 @@ RSpec.describe AssignmentOutcomesProcessor do
         outcome = assignment.assignment_outcomes.first
         expect(outcome.outcome_type).to eq('sentiment')
       end
+
+      it 'uses the LLM default type when classification returns one' do
+        allow(Llm::AssignmentOutcomeTypeClassifier).to receive(:call).and_return(
+          "Publish the weekly customer brief" => "activity_or_output"
+        )
+
+        processor = described_class.new(assignment, "Publish the weekly customer brief")
+        processor.process
+
+        expect(assignment.assignment_outcomes.first.outcome_type).to eq("activity_or_output")
+      end
     end
 
     context 'with multiple outcomes' do

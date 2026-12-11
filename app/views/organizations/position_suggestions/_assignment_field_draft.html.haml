@@ -39,6 +39,7 @@
         .mb-2
           = label_tag "assignment_draft_activities_#{assignment.id}", "Required activities", class: "form-label form-label-sm"
           = text_area_tag "assignment_draft[required_activities]", activities_value, class: "form-control form-control-sm", id: "assignment_draft_activities_#{assignment.id}", rows: 3
+          = render "shared/assignments/required_activities_transition_caption"
         .mb-2
           = label_tag "assignment_draft_handbook_#{assignment.id}", "Handbook", class: "form-label form-label-sm"
           = text_area_tag "assignment_draft[handbook]", handbook_value, class: "form-control form-control-sm", id: "assignment_draft_handbook_#{assignment.id}", rows: 3

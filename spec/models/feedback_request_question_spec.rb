@@ -48,22 +48,29 @@ RSpec.describe FeedbackRequestQuestion, type: :model do
       expect(question.prompt_default_text).to eq('When I think about my recent experience of Jo being a Engineering Manager...')
     end
 
-    it 'returns sentiment outcome descriptions joined by double newlines when question blank and Assignment has sentiment outcomes' do
+    it 'keeps sentiment outcome descriptions and adds a quality question when question blank' do
       feedback_request = create(:feedback_request)
       assignment = create(:assignment, company: feedback_request.company)
       create(:assignment_outcome, :sentiment, assignment: assignment, description: 'Team agrees: We ship on time')
       create(:assignment_outcome, :sentiment, assignment: assignment, description: 'Stakeholders agree: Communication is clear')
       question = create(:feedback_request_question, :with_blank_text, feedback_request: feedback_request, position: 1, rateable: assignment)
-      expect(question.prompt_default_text).to eq("Team agrees: We ship on time\n\nStakeholders agree: Communication is clear")
+      text = question.prompt_default_text
+      expect(text).to include("Team agrees: We ship on time")
+      expect(text).to include("Stakeholders agree: Communication is clear")
+      expect(text).to include("do they continually and consistently meet/exceed the expected level of quality we aspire to?")
     end
 
-    it 'returns only sentiment outcomes when Assignment has mixed outcome types' do
+    it 'includes sentiment statements and activity quality questions when Assignment has mixed outcome types' do
       feedback_request = create(:feedback_request)
       assignment = create(:assignment, company: feedback_request.company)
       create(:assignment_outcome, :quantitative, assignment: assignment, description: 'Reduce latency to 100ms')
       create(:assignment_outcome, :sentiment, assignment: assignment, description: 'Squad agrees: We learn continuously')
+      create(:assignment_outcome, :activity_or_output, assignment: assignment, description: 'Publish the weekly customer brief')
       question = create(:feedback_request_question, :with_blank_text, feedback_request: feedback_request, position: 1, rateable: assignment)
-      expect(question.prompt_default_text).to eq('Squad agrees: We learn continuously')
+      text = question.prompt_default_text
+      expect(text).to include('Squad agrees: We learn continuously')
+      expect(text).to include('deliver Publish the weekly customer brief')
+      expect(text).not_to include('Reduce latency to 100ms')
     end
 
     it 'returns working-with-subject-stories sentence when question blank and rateable is Position' do

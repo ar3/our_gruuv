@@ -51,6 +51,8 @@ RSpec.describe 'Organizations::Assignments::AssignmentOutcomes', type: :request 
         expect(response.body).to include('Who to Ask: Management Relationship')
         expect(response.body).to include('Who to Ask: Team Relationship')
         expect(response.body).to include('Who to Ask: Consumer Assignment Relationship')
+        expect(response.body).to include('Required Activity/Output')
+        expect(response.body).to include('prefer to manage by quantitative or sentiment outcomes whenever possible.')
       end
     end
 
@@ -138,6 +140,22 @@ RSpec.describe 'Organizations::Assignments::AssignmentOutcomes', type: :request 
         patch organization_assignment_assignment_outcome_path(organization, assignment, assignment_outcome), params: update_params
         expect(response).to have_http_status(:redirect)
         expect(response).to redirect_to(organization_assignment_path(organization, assignment))
+      end
+
+      it 'can save an activity_or_output outcome with additional config' do
+        patch organization_assignment_assignment_outcome_path(organization, assignment, assignment_outcome), params: {
+          assignment_outcome: {
+            description: 'Publish the weekly customer brief',
+            outcome_type: 'activity_or_output',
+            progress_report_url: 'https://example.com/briefs',
+            management_relationship_filter: 'direct_employee'
+          }
+        }
+
+        assignment_outcome.reload
+        expect(assignment_outcome.outcome_type).to eq('activity_or_output')
+        expect(assignment_outcome.progress_report_url).to eq('https://example.com/briefs')
+        expect(assignment_outcome.management_relationship_filter).to eq('direct_employee')
       end
 
       it 'normalizes empty strings to nil for filter fields' do

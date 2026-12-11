@@ -39,6 +39,22 @@ module AssignmentsHelper
     'Organization View'
   end
 
+  def assignment_outcome_type_options
+    AssignmentOutcome.type_options
+  end
+
+  def assignment_outcome_type_label(outcome_or_type)
+    if outcome_or_type.respond_to?(:type_label)
+      outcome_or_type.type_label
+    else
+      AssignmentOutcome.type_label(outcome_or_type)
+    end
+  end
+
+  def assignment_outcome_type_badge_class(outcome)
+    outcome.respond_to?(:type_badge_class) ? outcome.type_badge_class : "bg-info"
+  end
+
   def assignment_outcome_management_relationship_label(filter_value)
     return nil unless filter_value.present?
     

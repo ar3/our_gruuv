@@ -40,6 +40,11 @@ RSpec.describe AssignmentOutcome, type: :model do
       expect(outcome).to be_valid
     end
 
+    it 'accepts activity_or_output outcome_type' do
+      outcome.outcome_type = 'activity_or_output'
+      expect(outcome).to be_valid
+    end
+
     it 'validates management_relationship_filter inclusion' do
       outcome.management_relationship_filter = 'invalid'
       expect(outcome).not_to be_valid
@@ -118,7 +123,7 @@ RSpec.describe AssignmentOutcome, type: :model do
 
   describe 'constants' do
     it 'defines TYPES constant' do
-      expect(AssignmentOutcome::TYPES).to eq(%w[quantitative sentiment])
+      expect(AssignmentOutcome::TYPES).to eq(%w[quantitative sentiment activity_or_output])
     end
   end
 

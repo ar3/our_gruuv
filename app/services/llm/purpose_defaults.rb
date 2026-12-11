@@ -5,6 +5,8 @@ module Llm
   module PurposeDefaults
     OPUS_46_FOUNDATION_SUFFIX = "anthropic.claude-opus-4-6-v1"
     SONNET_46_FOUNDATION_SUFFIX = "anthropic.claude-sonnet-4-6"
+    HAIKU_55_FOUNDATION_SUFFIX = "anthropic.claude-haiku-5-5"
+    NOVA_LITE_FOUNDATION_SUFFIX = "amazon.nova-lite-v1:0"
 
     OPUS_46_PURPOSES = %w[
       ask_og
@@ -35,6 +37,14 @@ module Llm
       ogo_consult_prompt_debug
     ].freeze
 
+    HAIKU_55_PURPOSES = %w[].freeze
+
+    # Cheapest available Bedrock model that classified outcome types correctly.
+    # Haiku 5.5 is priced in-app but is not enabled on this account.
+    NOVA_LITE_PURPOSES = %w[
+      assignment_outcome_type_default
+    ].freeze
+
     EFFORT_BY_PURPOSE = {
       "ask_og" => "medium",
       "no_results_ask_og_offer" => "medium",
@@ -52,6 +62,7 @@ module Llm
       "teammate_resolve" => "low",
       "slack_chunk" => "low",
       "transcript_cue_ratings" => "low",
+      "assignment_outcome_type_default" => "low",
       "seat_suggestion" => "low",
       "position_change_eligibility" => "medium",
       "position_change_eligibility_manager_overlay" => "medium",
@@ -74,6 +85,10 @@ module Llm
         opus_46_model_id
       elsif SONNET_46_PURPOSES.include?(key)
         sonnet_46_model_id
+      elsif HAIKU_55_PURPOSES.include?(key)
+        haiku_55_model_id
+      elsif NOVA_LITE_PURPOSES.include?(key)
+        nova_lite_model_id
       else
         raise ArgumentError, "No default model for purpose #{purpose.inspect}"
       end
@@ -89,6 +104,14 @@ module Llm
 
     def sonnet_46_model_id
       "#{region_prefix}.#{SONNET_46_FOUNDATION_SUFFIX}"
+    end
+
+    def haiku_55_model_id
+      "#{region_prefix}.#{HAIKU_55_FOUNDATION_SUFFIX}"
+    end
+
+    def nova_lite_model_id
+      "#{region_prefix}.#{NOVA_LITE_FOUNDATION_SUFFIX}"
     end
 
     def region_prefix

@@ -93,7 +93,8 @@ module FeedbackRequests
         {
           tagline: rateable.tagline.to_s.truncate(500),
           required_activities: rateable.required_activities.to_s.truncate(1_500),
-          sentiment_outcomes: rateable.assignment_outcomes.where(outcome_type: 'sentiment').order(:created_at).pluck(:description).first(8)
+          sentiment_outcomes: rateable.assignment_outcomes.where(outcome_type: 'sentiment').order(:created_at).pluck(:description).first(8),
+          activity_or_output_outcomes: rateable.assignment_outcomes.where(outcome_type: 'activity_or_output').order(:created_at).pluck(:description).first(8)
         }
       when Ability
         {

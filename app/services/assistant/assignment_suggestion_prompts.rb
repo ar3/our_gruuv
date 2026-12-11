@@ -5,7 +5,7 @@ module Assistant
   # Prompt versioning: major.date.minor
   module AssignmentSuggestionPrompts
     # major.date.minor — Assignment focus for MAAP Suggestion chat
-    ASSIGNMENT_SUGGESTION_PROMPT_VERSION = "1.20261114.0"
+    ASSIGNMENT_SUGGESTION_PROMPT_VERSION = "1.20261211.0"
 
     SYSTEM = <<~PROMPT.freeze
       You are MAAP Suggestion OG in **Assignment** focus. Help one teammate draft apply-ready

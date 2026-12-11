@@ -17,5 +17,10 @@ FactoryBot.define do
       outcome_type { "quantitative" }
       description { "Reduce response time to under 2 hours" }
     end
+
+    trait :activity_or_output do
+      outcome_type { "activity_or_output" }
+      description { "Publish the weekly customer brief" }
+    end
   end
 end 

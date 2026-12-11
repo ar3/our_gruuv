@@ -543,6 +543,18 @@ RSpec.describe 'Organizations::Assignments', type: :request do
           expect(response).to have_http_status(:success)
           expect(response.body).to include('<strong>Bold outcome</strong>')
         end
+
+        it 'shows Required Activity/Output labels and the activities transition caption' do
+          create(:assignment_outcome, :activity_or_output, assignment: assignment)
+          assignment.update!(required_activities: "Publish the weekly brief")
+
+          get organization_assignment_path(organization, assignment)
+
+          expect(response).to have_http_status(:success)
+          expect(response.body).to include('Required Activity/Output')
+          expect(response.body).to include('Publish the weekly customer brief')
+          expect(response.body).to include('We will be transitioning these to activity-based outcomes.')
+        end
       end
 
       it 'links positions to their show pages' do
@@ -1048,10 +1060,14 @@ RSpec.describe 'Organizations::Assignments', type: :request do
       end
 
       it 'allows access and renders edit form without HAML errors' do
+        create(:assignment_outcome, assignment: assignment, description: 'Ship features on time')
         get edit_organization_assignment_path(organization, assignment)
         expect(response).to have_http_status(:success)
         expect(response.body).to include('Edit Assignment')
         expect(response.body).to include(assignment.title)
+        expect(response.body).to include('Required Activity/Output')
+        expect(response.body).to include('We will be transitioning these to activity-based outcomes.')
+        expect(response.body).to include('Type is defaulted automatically')
         # This test will catch HAML syntax errors like indentation issues
       end
     end

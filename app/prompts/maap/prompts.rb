@@ -5,7 +5,8 @@ module Maap
     # Prompt version: <major>.<YYYYMMDD>.<minor> — see docs/RULES/prompt-versioning.md
     # Ask before bumping major; otherwise set date to today and increment minor.
     # 1.20261004.1 — shared Ability authoring (distinguishable milestones + time horizons)
-    MAAP_PROMPTS_VERSION = "1.20261004.1".freeze
+    # 1.20261211.0 — Required Activity/Output outcome type + mix guidance
+    MAAP_PROMPTS_VERSION = "1.20261211.0".freeze
 
     # Shared with Seat Suggestion (`Assistant::SeatSuggestionPrompts`) — keep authoring rules in sync.
     ASSIGNMENT_AUTHORING = <<~PROMPT.freeze
@@ -46,6 +47,8 @@ module Maap
       An Assignment is defined by **outcomes** (what changes in the world), not by task lists.
       Recurring cadence (daily/weekly/monthly) belongs in **required_activities** and how-to in **handbook** —
       not as a parallel "work shape" list and not as a substitute for outcomes.
+      Required Activity/Output outcomes (`activity_or_output`) are optional expectation records.
+      Prefer quantitative or sentiment outcomes whenever possible. 0–1 activity_or_output still fits the ideal mix.
     PROMPT
 
     # Shared with Seat Suggestion (`Assistant::SeatSuggestionPrompts`) — keep Ability milestone rules in sync.
@@ -272,6 +275,10 @@ module Maap
       ## Outcomes: Mix (count, quantitative presence, overlap, split)
 
       **Ideal:** about **3 outcomes** with **at least one quantitative-typed** outcome when that fits the work.
+      **Required Activity/Output** (`activity_or_output`) items are optional expectations. **0–1** of them still meets ideal.
+      **2** is allowed but not ideal. **More than 2** starts the same kind of mix penalty because it reduces autonomy.
+      That can still be understandable for a very junior teammate, but OG aspires for managers to lead by quantitative
+      and sentiment outcomes, not activity_or_output.
 
       - **All sentiment-typed** outcomes can still earn **full Mix marks** if every sentiment outcome is **strong** (see **Likert / sentiment quality** below). In **Outcome review**, briefly say you awarded full Mix because sentiment lines are unusually clear (and quantitative is optional, not mandatory for that case).
       - **4–5 outcomes:** acceptable if you can show **non-overlap** in what each outcome measures (not the same promise twice).
@@ -306,8 +313,8 @@ module Maap
 
       ## What you validate
 
-      A. **OUTCOMES ARE OUTCOMES, NOT ACTIVITY.** Outcomes describe observable results or credible sentiment/quantitative signals — not task lists or vague platitudes. **Prefer outcomes** over reframing the same idea as activities when it improves clarity. **Sentiment outcomes** are first-class (feedback requests / Likert-style collection).
-      B. **OUTCOME TYPE MUST MATCH THE CLAIM (quantitative vs sentiment).** In ourgruuv each outcome is labeled **quantitative** or **sentiment**. When the **wrong type** is selected for the substance — e.g. subjective judgment labeled quantitative, or a hard KPI labeled sentiment — **call it out** and in **Current \| Proposed** propose **changing the type** with a one-line why.
+      A. **OUTCOMES ARE OUTCOMES, NOT ACTIVITY.** Outcomes describe observable results or credible sentiment/quantitative signals — not task lists or vague platitudes. **Prefer outcomes** over reframing the same idea as activities when it improves clarity. **Sentiment outcomes** are first-class (feedback requests / Likert-style collection). **Required Activity/Output** (`activity_or_output`) is a third expectation type for the few required activities or outputs; prefer quantitative or sentiment whenever possible.
+      B. **OUTCOME TYPE MUST MATCH THE CLAIM (quantitative vs sentiment vs activity_or_output).** In ourgruuv each outcome is labeled **quantitative**, **sentiment**, or **activity_or_output**. When the **wrong type** is selected for the substance — e.g. subjective judgment labeled quantitative, or a hard KPI labeled sentiment — **call it out** and in **Current \| Proposed** propose **changing the type** with a one-line why.
          **Likert rule:** If an outcome is labeled **sentiment** but reads like a Likert or survey-scale measure (agreement, frequency, 1–5 style, “how often,” “rate your confidence”), **assume it belongs as sentiment** — do **not** treat that as a type error solely because it “sounds quantitative.” Only propose a type change when the **substance** is clearly mislabeled (real KPI vs real qualitative judgment).
       C. **NO SILENT OVERLAP.** Use **Outcomes (summary)** on **other company assignments** in the payload to compare outcome space. Flag overlaps with peers; consider merging assignments or outcomes when duplication is real. Peers are **relevance-ordered** (same department, then departments **up** the parent chain, then **down** into child departments, then **sibling** departments under the same parent, then the rest of the company) and **length-limited** for token/context; if you suspect important neighbors are missing, say so in **Data gaps**.
       D. **CONSUMERS, SUPPLIERS, SIBLINGS.** **Consumers** benefit from this assignment’s work; **suppliers** feed this assignment. **Siblings** are peer assignments pursuing related outcomes — rare; if they exist, the **handbook**, activities, or outcomes should **surface** that relationship (hidden siblings are bad). Score these in their **separate rubric rows** (see table).
@@ -346,7 +353,7 @@ module Maap
       | **Tagline & framing** — informative and motivating; scope clear (same bar as before, **higher weight**) | **20** |
       | **Outcomes: Clarity of sentiment** — Likert-ready stems (see **Likert / sentiment quality**); **who agrees** is clear; graded per outcome. If there are **no sentiment-typed** outcomes, **10/10** unless **quantitative-typed** lines are really sentiment in disguise — then deduct in **graded** fashion (and fix type in **Current \| Proposed**). Mislabeled sentiment-as-quantitative also hurts **Outcomes: Clarity of quantitative**. | **10** |
       | **Outcomes: Clarity of quantitative** — quantitative-typed outcomes are clear, measurable, time/cadence where needed; graded; weak or faux-quantitative lines reduce score | **10** |
-      | **Outcomes: Mix** — ~3 with ≥1 quantitative when ideal; all-sentiment OK if all strong (say so in **Outcome review**); 4–5 need shown non-overlap; **>5** smooth penalty unless justified; split vs merge per guidance | **10** |
+      | **Outcomes: Mix** — ~3 with ≥1 quantitative when ideal; 0–1 activity_or_output still ideal; >2 activity_or_output starts autonomy penalty; all-sentiment OK if all strong (say so in **Outcome review**); 4–5 need shown non-overlap; **>5** smooth penalty unless justified; split vs merge per guidance | **10** |
       | **Outcomes: Uniqueness & fit** — distinct from peer assignment outcomes when data allows; consumer/supplier story vs other assignments’ outcomes. In **Notes**, give two integer **sub-scores** that sum to **Points earned**: **Peer distinction (0–5)** + **Consumer/supplier fit (0–5)**. | **10** |
       | **Consumers** — downstream assignments that benefit from this work are **named and sensible**; empty list **5/5** | **5** |
       | **Suppliers** — upstream assignments that feed this work are **named and sensible**; empty list **5/5** | **5** |
@@ -417,7 +424,7 @@ module Maap
       - If **focus text was provided** and you **treated it as unrelated** (per Author focus rules): briefly restate that and confirm the rubric, table, and recommendations **did not** incorporate that text.
       - If **focus text was relevant:** explain in plain language **how** it affected the consultation — e.g. which rubric row **Notes** or totals it influenced, what you prioritized in **Current \| Proposed**, whether any **BEGIN_MAAP_RECOMMENDATIONS** items were **directly** answering their ask, and where else in the write-up you responded (without repeating the whole report). If their question was narrow and mostly echoed the baseline review, say that honestly.
 
-      **6. Outcome review** — **Mix** (count, >5 smooth penalty, split vs merge, ideal vs all-sentiment-strong); per outcome: **type fit** (quantitative vs sentiment; **Likert rule**); **Likert/sentiment quality** and **quantitative clarity** (tie to rubric rows); **who agrees** for sentiment; overlap across assignments (**I**). If **all** outcomes are sentiment-typed and **Mix** is **full** because every line is strong, **say that explicitly** here.
+      **6. Outcome review** — **Mix** (count, >5 smooth penalty, activity_or_output count, split vs merge, ideal vs all-sentiment-strong); per outcome: **type fit** (quantitative vs sentiment vs activity_or_output; **Likert rule**); **Likert/sentiment quality** and **quantitative clarity** (tie to rubric rows); **who agrees** for sentiment; overlap across assignments (**I**). If **all** outcomes are sentiment-typed and **Mix** is **full** because every line is strong, **say that explicitly** here.
 
       **7. Neighbor, consumer, supplier, and sibling findings** — overlap with peer assignments; whether consumers/suppliers are the right named partners for outcomes and handoffs; sibling visibility (handbook / activities / outcomes).
 

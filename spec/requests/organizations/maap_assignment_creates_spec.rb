@@ -39,6 +39,11 @@ RSpec.describe "Organizations::MaapAssignmentCreates", type: :request do
       expect(response).to redirect_to(%r{/maap_assignment_creates/\d+/edit})
 
       proposal = MaapProposal.creates.order(:id).last
+      get edit_organization_maap_assignment_create_path(organization, proposal)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Required Activity/Output")
+      expect(response.body).to include("We will be transitioning these to activity-based outcomes.")
+
       patch organization_maap_assignment_create_path(organization, proposal), params: {
         maap_proposal: {
           title: "Ops Lead",

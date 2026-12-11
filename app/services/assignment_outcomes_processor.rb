@@ -13,9 +13,13 @@ class AssignmentOutcomesProcessor
 
     # Split by newlines, strip whitespace, and filter out empty lines
     descriptions = @outcomes_text.split("\n").map(&:strip).reject(&:blank?)
+    new_descriptions = descriptions.reject do |description|
+      AssignmentOutcome.find_by(assignment: @assignment, description: description)
+    end
+    classified_types = classify_new_descriptions(new_descriptions)
 
     descriptions.each do |description|
-      process_outcome(description)
+      process_outcome(description, classified_types)
     end
 
     if @created_count.positive?
@@ -27,7 +31,17 @@ class AssignmentOutcomesProcessor
 
   private
 
-  def process_outcome(description)
+  def classify_new_descriptions(descriptions)
+    return {} if descriptions.empty?
+
+    Llm::AssignmentOutcomeTypeClassifier.call(
+      descriptions: descriptions,
+      organization_id: @assignment.company_id,
+      parent: @assignment
+    )
+  end
+
+  def process_outcome(description, classified_types)
     # Check if outcome with exact same description already exists
     existing = AssignmentOutcome.find_by(
       assignment: @assignment,
@@ -40,14 +54,9 @@ class AssignmentOutcomesProcessor
       return
     end
 
-    # Determine type based on content
-    outcome_type = if description.downcase.match?(/agree:|agrees:/)
-      'sentiment'
-    else
-      'quantitative'
-    end
+    outcome_type = classified_types[description].presence ||
+      Llm::AssignmentOutcomeTypeClassifier.heuristic_type(description)
 
-    # Create new outcome
     AssignmentOutcome.create!(
       assignment: @assignment,
       description: description,

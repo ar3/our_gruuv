@@ -66,6 +66,20 @@ RSpec.describe "Team primary outcomes", type: :request do
       expect(team.team_primary_outcomes.pluck(:assignment_outcome_id)).to eq([outcome.id])
     end
 
+    it "can save a Required Activity/Output as a primary outcome" do
+      activity = create(:assignment_outcome, :activity_or_output, assignment: assignment)
+
+      get manage_primary_outcomes_organization_team_path(organization, team)
+      expect(response.body).to include("Required Activity/Output")
+      expect(response.body).to include("Publish the weekly customer brief")
+
+      patch update_primary_outcomes_organization_team_path(organization, team), params: {
+        assignment_outcome_ids: [activity.id]
+      }
+
+      expect(team.team_primary_outcomes.pluck(:assignment_outcome_id)).to eq([activity.id])
+    end
+
     it "ignores outcomes from assignments the team does not need" do
       other_assignment = create(:assignment, company: organization)
       other_outcome = create(:assignment_outcome, assignment: other_assignment, description: "Elsewhere")

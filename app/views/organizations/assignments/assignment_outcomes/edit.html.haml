@@ -31,11 +31,14 @@
               %span.text-danger *
             = form.text_area :description, class: 'form-control', rows: 3, required: true
           
-          .mb-3
+          .mb-3{"data-controller" => "outcome-type-caption"}
             = form.label :outcome_type, class: 'form-label' do
               Type
               %span.text-danger *
-            = form.select :outcome_type, options_for_select([['Quantitative', 'quantitative'], ['Sentiment', 'sentiment']], @assignment_outcome.outcome_type), {}, { class: 'form-select', required: true }
+            = form.select :outcome_type, options_for_select(assignment_outcome_type_options, @assignment_outcome.outcome_type), {}, { class: 'form-select', required: true, data: { outcome_type_caption_target: "select", action: "change->outcome-type-caption#sync" } }
+            %small.form-text.text-muted.d-block.mt-1{class: @assignment_outcome.outcome_type == "activity_or_output" ? nil : "d-none",
+              data: { outcome_type_caption_target: "caption" }}
+              = AssignmentOutcome::ACTIVITY_OR_OUTPUT_TYPE_CAPTION
           
           .mb-3
             = form.label :progress_report_url, 'Progress Report URL', class: 'form-label'

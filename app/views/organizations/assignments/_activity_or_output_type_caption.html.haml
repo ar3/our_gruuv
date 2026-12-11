@@ -1,0 +1,4 @@
+- selected_type = local_assigns[:selected_type].to_s
+%small.form-text.text-muted.d-block.mt-1.activity-or-output-type-caption{class: selected_type == "activity_or_output" ? nil : "d-none",
+  data: { select_reveal_target: "panel" }}
+  = AssignmentOutcome::ACTIVITY_OR_OUTPUT_TYPE_CAPTION

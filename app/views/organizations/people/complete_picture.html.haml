@@ -127,6 +127,7 @@
                     - if tenure.assignment.required_activities.present?
                       %div
                         %strong Required Activities:
+                        = render "shared/assignments/required_activities_transition_caption"
                         = render "shared/assignments/required_activities", content: tenure.assignment.required_activities
                     
                     / Assignment Outcomes

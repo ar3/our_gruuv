@@ -82,9 +82,7 @@ module MaapProposals
         "required_activities" => row["required_activities"],
         "handbook" => row["handbook"],
         "department_id" => row["department_id"],
-        "outcomes" => Array(row["outcomes"]).map { |o|
-          o.is_a?(Hash) ? o : { "description" => o.to_s, "outcome_type" => "quantitative" }
-        },
+        "outcomes" => default_outcome_rows(row["outcomes"]),
         "ability_milestones" => []
       )
       result = CreateAssignmentCreateDraft.call(
@@ -108,9 +106,7 @@ module MaapProposals
         }.compact
       )
       if row.key?("outcomes")
-        merged["outcomes"] = Array(row["outcomes"]).map { |o|
-          o.is_a?(Hash) ? o : { "description" => o.to_s, "outcome_type" => "quantitative" }
-        }
+        merged["outcomes"] = default_outcome_rows(row["outcomes"])
       end
 
       result = CreateAssignmentEditDraft.call(
@@ -121,6 +117,21 @@ module MaapProposals
       raise BundleFailed, result.error unless result.ok?
 
       result.value
+    end
+
+    def default_outcome_rows(outcomes)
+      rows = Array(outcomes)
+      string_descriptions = rows.reject { |o| o.is_a?(Hash) }.map { |o| o.to_s }
+      classified = Llm::AssignmentOutcomeTypeClassifier.types_for(
+        string_descriptions,
+        organization_id: @organization.id
+      )
+      rows.map do |o|
+        next o if o.is_a?(Hash)
+
+        description = o.to_s
+        { "description" => description, "outcome_type" => classified[description.strip] || "quantitative" }
+      end
     end
 
     def ensure_ability!(row, assignment_proposal, created)

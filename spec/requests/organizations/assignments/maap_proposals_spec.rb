@@ -112,6 +112,18 @@ RSpec.describe "Organizations::Assignments::MaapProposals", type: :request do
   end
 
   describe "proposal lifecycle via requests" do
+    it "shows Required Activity/Output on the proposal edit form" do
+      sign_in_as_teammate_for_request(person, organization)
+      get new_organization_assignment_maap_proposal_path(organization, assignment)
+      proposal = MaapProposal.last
+      follow_redirect!
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Required Activity/Output")
+      expect(response.body).to include("We will be transitioning these to activity-based outcomes.")
+      expect(edit_organization_assignment_maap_proposal_path(organization, assignment, proposal)).to be_present
+    end
+
     it "lets a teammate draft and submit, and a MAAP manager apply" do
       sign_in_as_teammate_for_request(person, organization)
 

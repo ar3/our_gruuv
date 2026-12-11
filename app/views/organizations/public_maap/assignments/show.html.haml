@@ -52,12 +52,13 @@
                 .flex-grow-1
                   .markdown-content
                     = render_markdown(outcome.description)
-                %span.badge{class: outcome.outcome_type == 'sentiment' ? 'bg-warning' : 'bg-info'}
-                  = outcome.outcome_type.titleize
+                %span.badge{class: assignment_outcome_type_badge_class(outcome)}
+                  = assignment_outcome_type_label(outcome)
     
     - if @assignment.required_activities.present?
       .mb-4
         %h3.mb-3 Required Activities
+        = render "shared/assignments/required_activities_transition_caption"
         = render "shared/assignments/required_activities", content: @assignment.required_activities, bordered: true
     
     - if @assignment.handbook.present?

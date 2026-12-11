@@ -368,11 +368,21 @@ class Organizations::PositionSuggestionsController < Organizations::Organization
     baseline = draft&.outcomes&.order(:position, :id)&.to_a
     baseline ||= assignment.assignment_outcomes.ordered.to_a
 
+    unclassified = lines.each_with_index.filter_map do |description, index|
+      existing = baseline[index]
+      description if existing&.outcome_type.blank?
+    end
+    classified = Llm::AssignmentOutcomeTypeClassifier.types_for(
+      unclassified,
+      organization_id: assignment.company_id,
+      parent: assignment
+    )
+
     lines.each_with_index.map do |description, index|
       existing = baseline[index]
       {
         description: description,
-        outcome_type: existing&.outcome_type.presence || "quantitative",
+        outcome_type: existing&.outcome_type.presence || classified[description] || Llm::AssignmentOutcomeTypeClassifier.heuristic_type(description),
         progress_report_url: existing&.try(:progress_report_url),
         management_relationship_filter: existing&.try(:management_relationship_filter),
         team_relationship_filter: existing&.try(:team_relationship_filter),

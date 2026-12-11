@@ -71,7 +71,7 @@ RSpec.describe AssignmentsAndAbilitiesUploadProcessor, type: :service do
         expect { processor.process }.to change(Assignment, :count).by(1)
         assignment = Assignment.find_by(title: 'Test Assignment', company: organization)
         expect(assignment).to be_present
-        expect(assignment.semantic_version).to eq('0.0.1')
+        expect(assignment.semantic_version).to eq('0.0.2')
         expect(assignment.tagline).to eq('Test tagline')
       end
 
@@ -154,7 +154,7 @@ RSpec.describe AssignmentsAndAbilitiesUploadProcessor, type: :service do
       it 'updates assignment and increments version' do
         processor.process
         existing_assignment.reload
-        expect(existing_assignment.semantic_version).to eq('1.3.0') # Clarifying change
+        expect(existing_assignment.semantic_version).to eq('1.3.1') # Clarifying change, then outcome patch
         expect(existing_assignment.tagline).to eq('Test tagline')
       end
 

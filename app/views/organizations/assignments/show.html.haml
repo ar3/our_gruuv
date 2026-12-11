@@ -98,8 +98,8 @@
                             %br
                             %small= assignment_outcome_consumer_assignment_label(outcome.consumer_assignment_filter, @assignment)
                   .d-flex.flex-column.align-items-end.gap-1
-                    %span.badge{class: outcome.outcome_type == 'sentiment' ? 'bg-warning' : 'bg-info'}
-                      = outcome.outcome_type.titleize
+                    %span.badge{class: assignment_outcome_type_badge_class(outcome)}
+                      = assignment_outcome_type_label(outcome)
                     - if policy(outcome).edit?
                       = link_to edit_organization_assignment_assignment_outcome_path(@organization, @assignment, outcome), class: "small text-decoration-none" do
                         = outcome.additional_configuration_badge_label
@@ -115,6 +115,7 @@
         - if @assignment.required_activities.present?
           .mb-3
             %h6.text-muted Required Activities
+            = render "shared/assignments/required_activities_transition_caption"
             = render "shared/assignments/required_activities", content: @assignment.required_activities, bordered: true
 
         - if @assignment.has_ability_requirements?

@@ -21,6 +21,7 @@
       .mb-3
         = f.label :required_activities, class: "form-label"
         = f.text_area :required_activities, value: @payload.required_activities, class: "form-control", rows: 6
+        = render "shared/assignments/required_activities_transition_caption"
       .mb-3
         = f.label :handbook, class: "form-label"
         = f.text_area :handbook, value: @payload.handbook, class: "form-control", rows: 8

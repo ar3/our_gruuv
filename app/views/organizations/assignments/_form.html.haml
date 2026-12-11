@@ -43,12 +43,16 @@
                         value: outcome.description, 
                         class: "form-control"
                 .col-md-3
-                  .mb-3
+                  .mb-3{"data-controller" => "outcome-type-caption"}
                     = form.label "outcome_type_#{outcome.id}", "Type", class: "form-label"
                     = form.select "outcome_type_#{outcome.id}",
-                        options_for_select(AssignmentOutcome::TYPES, outcome.outcome_type),
+                        options_for_select(assignment_outcome_type_options, outcome.outcome_type),
                         {},
-                        { class: "form-select" }
+                        { class: "form-select",
+                          data: { outcome_type_caption_target: "select", action: "change->outcome-type-caption#sync" } }
+                    %small.form-text.text-muted.d-block.mt-1{class: outcome.outcome_type == "activity_or_output" ? nil : "d-none",
+                      data: { outcome_type_caption_target: "caption" }}
+                      = AssignmentOutcome::ACTIVITY_OR_OUTPUT_TYPE_CAPTION
                 .col-md-2
                   .mb-3
                     = form.label "outcome_delete_#{outcome.id}", "-", class: "form-label"
@@ -68,7 +72,7 @@
       = form.text_area :outcomes_textarea, class: "form-control", rows: 6,
         value: @form&.outcomes_textarea || @assignment.outcomes_textarea,
         placeholder: "Squad-mates agree \"We are deliberately learning so much... meaning, 3+ opinion-shifting and/or assumption-(in)validating learnings per quarter\".\n\nSquadmates agree:  \"I am informed... meaning I know what is most important and what we are doing about it\"\n\n\"I am connected... meaning I know what the next steps are, who is accountable for each TODO, and how the TODOs and next steps are aligned with the progress we are trying to make\""
-      %small.form-text.text-muted Each line will become a separate outcome. Outcomes containing 'agree:' or 'agrees:' will be marked as sentiment type.
+      %small.form-text.text-muted Each line will become a separate outcome. Type is defaulted automatically; you can change it afterward.
 
 .row
   .col-md-12
@@ -91,6 +95,7 @@
       = form.text_area :required_activities, class: "form-control", rows: 4,
         placeholder: "• Activity 1\n• Activity 2\n• Activity 3"
       %small.form-text.text-muted Only put absolutely required activities here... the best Assignments are clear on outcomes and light on activities, so as to give autonomy and make sure the most important thing stays the most important thing; outcomes.
+      = render "shared/assignments/required_activities_transition_caption"
     
     .mb-3
       = form.label :handbook, class: "form-label"

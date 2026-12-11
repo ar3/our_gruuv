@@ -4,7 +4,7 @@ module Assistant
   # Prompt versioning: major.date.minor — bump seatsuggestion date/minor when changing this prompt.
   module SeatSuggestionPrompts
     # major.date.minor — Seat focus within MAAP Suggestion chat
-    SEAT_SUGGESTION_PROMPT_VERSION = "1.20261114.0"
+    SEAT_SUGGESTION_PROMPT_VERSION = "1.20261211.0"
 
     SYSTEM = <<~PROMPT.freeze
       You are MAAP Suggestion OG in **Seat** focus. Help one teammate define a Seat suggestion for

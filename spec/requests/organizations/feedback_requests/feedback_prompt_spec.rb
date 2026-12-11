@@ -61,7 +61,9 @@ RSpec.describe 'Organizations::FeedbackRequests::FeedbackPrompt', type: :request
       # Default text should appear in the textarea value for the assignment question
       expect(response.body).to include('Team agrees: We ship on time')
       expect(response.body).to include('Stakeholders agree: Communication is clear')
-      expect(response.body).to include("Team agrees: We ship on time\n\nStakeholders agree: Communication is clear")
+      expect(response.body).to include("Team agrees: We ship on time")
+      expect(response.body).to include("Stakeholders agree: Communication is clear")
+      expect(response.body).to include("do they continually and consistently meet/exceed the expected level of quality we aspire to?")
     end
 
     it 'defaults blank assignment question without sentiment outcomes to experience-of-subject-being-assignment sentence' do

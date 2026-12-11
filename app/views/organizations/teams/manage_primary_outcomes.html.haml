@@ -56,7 +56,7 @@
                           data: {selection_toolbar_label: pill_label}
                       .flex-grow-1
                         .fw-semibold= outcome.description
-                        %small.text-muted.text-capitalize= outcome.outcome_type
+                        %small.text-muted= assignment_outcome_type_label(outcome)
       - else
         .alert.alert-light.mb-0
           %p.mb-2
