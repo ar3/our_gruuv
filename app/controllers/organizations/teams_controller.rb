@@ -227,15 +227,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
   def manage_primary_outcomes
     authorize @team, :update?
 
-    needed_assignments = @team.needed_assignments.unarchived
-      .includes(:department, :assignment_outcomes)
-      .order(:title)
-    @candidate_rows = needed_assignments.filter_map do |assignment|
-      outcomes = assignment.assignment_outcomes.ordered.to_a
-      next if outcomes.empty?
-
-      { assignment: assignment, outcomes: outcomes }
-    end
+    @candidate_rows = ::Teams::PrimaryOutcomeCandidates.new(@team).rows
+    @has_selectable_outcomes = @candidate_rows.any? { |row| row.outcomes.any? }
     @selected_outcome_ids = @team.team_primary_outcomes.pluck(:assignment_outcome_id).to_set
   end
 

@@ -35,5 +35,28 @@ RSpec.describe Teams::PrimaryOutcomesSync do
     described_class.new(team: team, assignment_outcome_ids: []).call
 
     expect(team.team_primary_outcomes).to be_empty
+    expect(team.team_assignment_needs.where(assignment_id: assignment.id)).to exist
+  end
+
+  it "attaches a member-held assignment as required when its outcome is selected" do
+    member = create(:company_teammate, organization: organization, first_employed_at: 1.year.ago, last_terminated_at: nil)
+    create(:team_member, team: team, company_teammate: member)
+    member_assignment = create(:assignment, company: organization, title: "Docs Maintainer")
+    member_outcome = create(:assignment_outcome, assignment: member_assignment, description: "Docs stay current")
+    create(:assignment_tenure, teammate: member, assignment: member_assignment, anticipated_energy_percentage: 25)
+
+    described_class.new(team: team, assignment_outcome_ids: [outcome_a.id, member_outcome.id]).call
+
+    expect(team.team_primary_outcomes.pluck(:assignment_outcome_id)).to contain_exactly(outcome_a.id, member_outcome.id)
+    attached = team.team_assignment_needs.find_by(assignment_id: member_assignment.id)
+    expect(attached.need_type).to eq("required")
+  end
+
+  it "leaves an existing nice-to-have need unchanged when its outcome is selected" do
+    need.update!(need_type: "nice_to_have")
+
+    described_class.new(team: team, assignment_outcome_ids: [outcome_a.id]).call
+
+    expect(need.reload.need_type).to eq("nice_to_have")
   end
 end

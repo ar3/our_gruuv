@@ -19,21 +19,42 @@
   .card-body
     = form_with url: update_primary_outcomes_organization_team_path(@organization, @team), method: :patch, local: true do |form|
       %p.text-muted.mb-3
-        Select the outcomes this team exists to produce. Candidates come from outcomes on the assignments this team needs.
+        Select the outcomes this team exists to produce. Candidates come from assignments this team needs, and from assignments team members currently hold.
+
+      - if @has_selectable_outcomes
+        %p.small.text-muted.mb-3
+          Need a different assignment?
+          = link_to "Manage members", manage_members_organization_team_path(@organization, @team)
+          or
+          = link_to "Manage team assignments", manage_assignment_needs_organization_team_path(@organization, @team)
+          to change which assignments can supply outcomes.
+      - else
+        .alert.alert-light.mb-3
+          %p.mb-2
+            %i.bi.bi-info-circle.me-2
+            This team has no assignment outcomes to choose from yet. Add members so their assignments can supply outcomes, or attach the assignments this team needs.
+          .d-flex.flex-wrap.gap-2
+            = link_to manage_members_organization_team_path(@organization, @team), class: "btn btn-primary" do
+              %i.bi.bi-person-check.me-1
+              Manage members
+            = link_to manage_assignment_needs_organization_team_path(@organization, @team), class: "btn btn-outline-primary" do
+              %i.bi.bi-briefcase.me-1
+              Manage team assignments
 
       - if @candidate_rows.any?
         .mb-3{data: {controller: "selection-toolbar options-filter"}}
-          = render "shared/selection_pages/toolbar",
-            form: form,
-            save_label: "Save Primary Outcomes",
-            can_manage: true,
-            search_placeholder: "Search outcomes...",
-            search_aria_label: "Filter outcomes",
-            large_save: true
+          - if @has_selectable_outcomes
+            = render "shared/selection_pages/toolbar",
+              form: form,
+              save_label: "Save Primary Outcomes",
+              can_manage: true,
+              search_placeholder: "Search outcomes...",
+              search_aria_label: "Filter outcomes",
+              large_save: true
 
           .selection-page-columns{data: {options_filter_target: "list"}}
             - @candidate_rows.each_with_index do |row, index|
-              - assignment = row[:assignment]
+              - assignment = row.assignment
               - if index.positive?
                 %hr.my-4.selection-page-full-width
               %h6.fw-semibold.text-muted.mb-2.selection-page-full-width
@@ -41,35 +62,31 @@
                 - if assignment.department
                   %span.fw-normal
                     · #{assignment.department.display_name}
-              - row[:outcomes].each do |outcome|
-                - checked = @selected_outcome_ids.include?(outcome.id)
-                - pill_label = outcome.description.truncate(48)
-                %label.card.filterable-option.text-decoration-none{for: "outcome_#{outcome.id}", style: "cursor: pointer;"}
-                  .card-body.py-3
-                    .d-flex.align-items-start
-                      .form-check.me-2.mt-1
-                        = check_box_tag "assignment_outcome_ids[]",
-                          outcome.id,
-                          checked,
-                          class: "form-check-input",
-                          id: "outcome_#{outcome.id}",
-                          data: {selection_toolbar_label: pill_label}
-                      .flex-grow-1
-                        .fw-semibold= outcome.description
-                        %small.text-muted= assignment_outcome_type_label(outcome)
-      - else
-        .alert.alert-light.mb-0
-          %p.mb-2
-            %i.bi.bi-info-circle.me-2
-            This team has no assignment outcomes to choose from yet.
-          %p.mb-0
-            - if @team.team_assignment_needs.any?
-              Add outcomes to the team's needed assignments, then return here to pick primary ones.
-            - else
-              = link_to "Identify team assignments", manage_assignment_needs_organization_team_path(@organization, @team), class: "alert-link"
-              first, then pick primary outcomes from those assignments' outcomes.
+              - if row.held_by_members
+                %p.small.text-muted.mb-2.selection-page-full-width
+                  Held by a team member. Choosing an outcome attaches this assignment as required.
+              - if row.outcomes.any?
+                - row.outcomes.each do |outcome|
+                  - checked = @selected_outcome_ids.include?(outcome.id)
+                  - pill_label = outcome.description.truncate(48)
+                  %label.card.filterable-option.text-decoration-none{for: "outcome_#{outcome.id}", style: "cursor: pointer;"}
+                    .card-body.py-3
+                      .d-flex.align-items-start
+                        .form-check.me-2.mt-1
+                          = check_box_tag "assignment_outcome_ids[]",
+                            outcome.id,
+                            checked,
+                            class: "form-check-input",
+                            id: "outcome_#{outcome.id}",
+                            data: {selection_toolbar_label: pill_label}
+                        .flex-grow-1
+                          .fw-semibold= outcome.description
+                          %small.text-muted= assignment_outcome_type_label(outcome)
+              - else
+                %p.small.text-muted.mb-0.selection-page-full-width.filterable-option
+                  No outcomes to choose from on this assignment.
 
       .d-flex.gap-2.mt-3
-        - if @candidate_rows.any?
+        - if @has_selectable_outcomes
           = render "shared/selection_pages/save_button", form: form, label: "Save Primary Outcomes", can_manage: true, large: true
         = link_to "Cancel", organization_team_path(@organization, @team), class: "btn btn-outline-secondary btn-lg"

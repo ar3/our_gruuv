@@ -11,6 +11,7 @@ module Teams
       eligible_ids = eligible_outcome_ids & @assignment_outcome_ids
 
       ActiveRecord::Base.transaction do
+        attach_required_needs_for(eligible_ids)
         remove_unlisted(eligible_ids)
         create_missing(eligible_ids)
       end
@@ -19,10 +20,18 @@ module Teams
     private
 
     def eligible_outcome_ids
-      needed_assignment_ids = @team.team_assignment_needs.pluck(:assignment_id)
-      return [] if needed_assignment_ids.empty?
+      PrimaryOutcomeCandidates.new(@team).outcome_ids
+    end
 
-      AssignmentOutcome.where(assignment_id: needed_assignment_ids).pluck(:id)
+    def attach_required_needs_for(outcome_ids)
+      return if outcome_ids.empty?
+
+      assignment_ids = AssignmentOutcome.where(id: outcome_ids).distinct.pluck(:assignment_id)
+      existing_ids = @team.team_assignment_needs.where(assignment_id: assignment_ids).pluck(:assignment_id)
+
+      (assignment_ids - existing_ids).each do |assignment_id|
+        @team.team_assignment_needs.create!(assignment_id: assignment_id, need_type: "required")
+      end
     end
 
     def remove_unlisted(ids_to_keep)

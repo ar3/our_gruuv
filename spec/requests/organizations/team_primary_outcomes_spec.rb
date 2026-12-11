@@ -53,6 +53,55 @@ RSpec.describe "Team primary outcomes", type: :request do
       expect(response.body).to include("What outcomes is this team for?")
       expect(response.body).to include("Incidents resolved within SLA")
       expect(response.body).to include("Incident Commander")
+      expect(response.body).to include("Manage members")
+      expect(response.body).to include("Manage team assignments")
+      expect(response.body).to include(manage_members_organization_team_path(organization, team))
+      expect(response.body).to include(manage_assignment_needs_organization_team_path(organization, team))
+    end
+
+    it "lists outcomes from assignments held by team members" do
+      member_assignment = create(:assignment, company: organization, title: "Docs Maintainer")
+      create(:assignment_outcome, assignment: member_assignment, description: "Docs stay current")
+      create(:assignment_tenure, teammate: teammate, assignment: member_assignment, anticipated_energy_percentage: 40)
+
+      outsider = create(:teammate, organization: organization, first_employed_at: 1.year.ago, last_terminated_at: nil)
+      outsider_assignment = create(:assignment, company: organization, title: "Outside Work")
+      create(:assignment_outcome, assignment: outsider_assignment, description: "Outside outcome")
+      create(:assignment_tenure, teammate: outsider, assignment: outsider_assignment, anticipated_energy_percentage: 40)
+
+      get manage_primary_outcomes_organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Docs Maintainer")
+      expect(response.body).to include("Docs stay current")
+      expect(response.body).to include("Held by a team member")
+      expect(response.body).not_to include("Outside Work")
+      expect(response.body).not_to include("Outside outcome")
+      expect(response.body.index("Incident Commander")).to be < response.body.index("Docs Maintainer")
+    end
+
+    it "shows assignments that have no outcomes to choose from" do
+      empty_assignment = create(:assignment, company: organization, title: "On-call Support")
+      create(:team_assignment_need, team: team, assignment: empty_assignment)
+
+      get manage_primary_outcomes_organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("On-call Support")
+      expect(response.body).to include("No outcomes to choose from on this assignment.")
+    end
+
+    it "makes member and assignment links prominent when no outcomes can be chosen" do
+      need.destroy!
+      outcome.destroy!
+
+      get manage_primary_outcomes_organization_team_path(organization, team)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("This team has no assignment outcomes to choose from yet.")
+      expect(response.body).to include("Manage members")
+      expect(response.body).to include("Manage team assignments")
+      expect(response.body).to include("btn btn-primary")
     end
   end
 
@@ -80,7 +129,31 @@ RSpec.describe "Team primary outcomes", type: :request do
       expect(team.team_primary_outcomes.pluck(:assignment_outcome_id)).to eq([activity.id])
     end
 
-    it "ignores outcomes from assignments the team does not need" do
+    it "attaches a member-held assignment as required when one of its outcomes is selected" do
+      member_assignment = create(:assignment, company: organization, title: "Docs Maintainer")
+      member_outcome = create(:assignment_outcome, assignment: member_assignment, description: "Docs stay current")
+      create(:assignment_tenure, teammate: teammate, assignment: member_assignment, anticipated_energy_percentage: 40)
+
+      patch update_primary_outcomes_organization_team_path(organization, team), params: {
+        assignment_outcome_ids: [member_outcome.id]
+      }
+
+      expect(team.team_primary_outcomes.pluck(:assignment_outcome_id)).to eq([member_outcome.id])
+      expect(team.team_assignment_needs.find_by(assignment_id: member_assignment.id).need_type).to eq("required")
+    end
+
+    it "keeps the assignment need when primary outcomes are cleared" do
+      create(:team_primary_outcome, team: team, assignment_outcome: outcome)
+
+      patch update_primary_outcomes_organization_team_path(organization, team), params: {
+        assignment_outcome_ids: []
+      }
+
+      expect(team.team_primary_outcomes).to be_empty
+      expect(team.team_assignment_needs.where(assignment_id: assignment.id)).to exist
+    end
+
+    it "ignores outcomes from assignments the team does not need and members do not hold" do
       other_assignment = create(:assignment, company: organization)
       other_outcome = create(:assignment_outcome, assignment: other_assignment, description: "Elsewhere")
 
@@ -89,6 +162,7 @@ RSpec.describe "Team primary outcomes", type: :request do
       }
 
       expect(team.team_primary_outcomes.pluck(:assignment_outcome_id)).to eq([outcome.id])
+      expect(team.team_assignment_needs.where(assignment_id: other_assignment.id)).to be_empty
     end
   end
 end
