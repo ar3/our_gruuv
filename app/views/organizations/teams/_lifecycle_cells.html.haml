@@ -1,0 +1,61 @@
+-# locals: team:
+- data = (@style_data_by_team_id || {})[team.id] || {}
+- past = data[:past] || { groups: [], count: 0 }
+- present = data[:present] || { count: 0, average_confidence: nil, mix: { on_track: 0, off_track: 0, stale: 0, no_check: 0 } }
+- future = data[:future] || { draft_count: 0, scheduled_count: 0, next_start_on: nil }
+- mix = present[:mix] || {}
+- mix_total = present[:count].to_i
+%td
+  - unless @can_view_goals
+    %span.small.text-muted Goals hidden
+  - else
+    .small
+      - Array(past[:groups]).each do |group|
+        %div
+          %span.fw-semibold= group[:label]
+          = group[:count]
+          %span.text-muted
+            · #{group[:hit]} hit
+            · #{group[:hit_late]} late
+            · #{group[:miss]} miss
+            - if group[:done].to_i.positive?
+              · #{group[:done]} done
+      - if Array(past[:groups]).empty?
+        %span.text-muted None in 90 days
+%td
+  - unless @can_view_goals
+    %span.small.text-muted Goals hidden
+  - else
+    .d-flex.flex-column.gap-1
+      %span.small
+        #{present[:count].to_i} #{"goal".pluralize(present[:count].to_i)}
+        - if present[:average_confidence]
+          %span.text-muted · avg #{present[:average_confidence]}%
+        - elsif present[:count].to_i.positive?
+          %span.text-muted · avg —
+      - if mix_total.positive?
+        .progress{style: "height: 0.65rem;", role: "img", "aria-label" => "On-track mix for #{present[:count]} present team goals"}
+          - if mix[:on_track].to_i.positive?
+            .progress-bar.bg-success{style: "width: #{(mix[:on_track].to_f / mix_total * 100).round}%"}
+          - if mix[:off_track].to_i.positive?
+            .progress-bar.bg-danger{style: "width: #{(mix[:off_track].to_f / mix_total * 100).round}%"}
+          - if mix[:stale].to_i.positive?
+            .progress-bar.bg-warning{style: "width: #{(mix[:stale].to_f / mix_total * 100).round}%"}
+          - if mix[:no_check].to_i.positive?
+            .progress-bar.bg-secondary{style: "width: #{(mix[:no_check].to_f / mix_total * 100).round}%"}
+        %span.small.text-muted
+          #{mix[:on_track].to_i} on track
+          · #{mix[:off_track].to_i} off track
+          · #{mix[:stale].to_i} stale
+          · #{mix[:no_check].to_i} no check
+%td
+  - unless @can_view_goals
+    %span.small.text-muted Goals hidden
+  - else
+    .small
+      %div #{future[:draft_count].to_i} #{"draft".pluralize(future[:draft_count].to_i)}
+      %div #{future[:scheduled_count].to_i} scheduled
+      - if future[:next_start_on].present?
+        %div.text-muted
+          Next start
+          = format_date_in_user_timezone(future[:next_start_on], nil, format: "%b %d")

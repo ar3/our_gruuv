@@ -7,6 +7,7 @@ module Teams
     VIEW_STYLES = %w[
       goals_grouped
       goals_titles_grouped
+      goals_lifecycle_grouped
       huddle_grouped
       outcomes_grouped
       outcomes_detail_grouped
@@ -138,6 +139,14 @@ module Teams
         end
       when "kudos"
         data.merge!(kudos_counts_for(teams))
+      when "goals_lifecycle"
+        summaries = GoalLifecycleSummary.call(
+          teams: teams,
+          viewer_person: @current_person
+        )
+        summaries.each do |team_id, summary|
+          data[team_id] = summary
+        end
       end
 
       data

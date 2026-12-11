@@ -1,11 +1,17 @@
 -# locals: teams:
 - family = teams_index_style_family
+- lifecycle = teams_index_lifecycle_view?
 .table-responsive
   %table.table.table-hover.mb-0
     %thead.table-light
       %tr
         %th Team
-        %th= teams_index_style_column_label
+        - if lifecycle
+          %th Past (90 days)
+          %th Present
+          %th Future
+        - else
+          %th= teams_index_style_column_label
     %tbody
       - teams.each do |team|
         %tr
@@ -13,5 +19,8 @@
             = render "organizations/teams/team_identity",
                      team: team,
                      organization: @organization
-          %td
-            = render "organizations/teams/style_cell", team: team, family: family
+          - if lifecycle
+            = render "organizations/teams/lifecycle_cells", team: team
+          - else
+            %td
+              = render "organizations/teams/style_cell", team: team, family: family

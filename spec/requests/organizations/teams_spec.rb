@@ -287,6 +287,42 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("linked")
     end
 
+    it "renders goals past, present, and future without changing the default view" do
+      team
+      hit = create(:goal, creator: teammate, owner: team, title: "Lifecycle commit hit", started_at: 3.weeks.ago, completed_at: 2.days.ago, initial_confidence: "commit", privacy_level: "everyone_in_company", goal_type: "qualitative_key_result", most_likely_target_date: 1.week.from_now)
+      create(:goal_check_in, goal: hit, confidence_percentage: 100)
+      present = create(:goal, creator: teammate, owner: team, title: "Lifecycle present", started_at: 1.week.ago, privacy_level: "everyone_in_company", goal_type: "qualitative_key_result")
+      create(:goal_check_in, goal: present, confidence_percentage: 70)
+      create(:goal, creator: teammate, owner: team, title: "Lifecycle draft", started_at: nil, privacy_level: "everyone_in_company", goal_type: "qualitative_key_result")
+      create(:goal, creator: teammate, owner: team, title: "Lifecycle scheduled", started_at: 2.weeks.from_now, privacy_level: "everyone_in_company", goal_type: "qualitative_key_result")
+      hidden_creator = create(:teammate, organization: organization, first_employed_at: 1.year.ago)
+      create(:goal, creator: hidden_creator, owner: team, title: "Hidden lifecycle draft", started_at: nil, privacy_level: "only_creator", goal_type: "qualitative_key_result")
+
+      get organization_teams_path(organization)
+      expect(response.body).to include("Goals past, present, and future")
+      expect(response.body).to include("Started Team Goals")
+      expect(response.body).not_to include(">Past (90 days)<")
+
+      get organization_teams_path(organization, view: "goals_lifecycle_grouped")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Goals past, present, and future")
+      expect(response.body).to include(">Past (90 days)<")
+      expect(response.body).to include(">Present<")
+      expect(response.body).to include(">Future<")
+      expect(response.body).to include("Commit")
+      expect(response.body).to include("1 hit")
+      expect(response.body).not_to include("1 done")
+      expect(response.body).not_to include("Unset")
+      expect(response.body).to include("avg 70%")
+      expect(response.body).to include("1 draft")
+      expect(response.body).to include("1 scheduled")
+      expect(response.body).to include("Next start")
+      expect(response.body).not_to include("Lifecycle commit hit")
+      expect(response.body).not_to include("Hidden lifecycle draft")
+      expect(response.body).to include("teamsListPageHelp")
+      expect(response.body).to include("Customize View")
+    end
+
     it "links each listed team goal title" do
       team
       goal = create(:goal, creator: teammate, owner: team, title: "Cut cycle time", started_at: 1.week.ago, privacy_level: "everyone_in_company")
@@ -306,6 +342,7 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Just my teams")
       expect(response.body).to include("All team types")
       expect(response.body).to include("Goals-focused with team listed")
+      expect(response.body).to include("Goals past, present, and future")
       expect(response.body).to include("Outcomes-focused with team listed")
       expect(response.body).to include("Apply View")
     end

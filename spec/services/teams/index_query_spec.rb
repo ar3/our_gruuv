@@ -15,7 +15,7 @@ RSpec.describe Teams::IndexQuery do
 
     expect(result.view_style).to eq("goals_grouped")
     expect(Teams::IndexQuery::VIEW_STYLES.size).to be <= 20
-    expect(Teams::IndexQuery::VIEW_STYLES).to include("outcomes_grouped", "clarity_grouped", "kudos_grouped")
+    expect(Teams::IndexQuery::VIEW_STYLES).to include("outcomes_grouped", "clarity_grouped", "kudos_grouped", "goals_lifecycle_grouped")
     expect(Teams::IndexQuery::VIEW_STYLES).not_to include("goals_flat", "people_grouped", "people_flat")
     expect(result.team_types).to eq("general")
     expect(result.teams.map(&:name)).to eq(%w[Alpha Zulu])

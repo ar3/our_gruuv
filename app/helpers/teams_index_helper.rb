@@ -4,6 +4,7 @@ module TeamsIndexHelper
   VIEW_STYLE_LABELS = {
     "goals_grouped" => "Goals-focused with team listed",
     "goals_titles_grouped" => "Goals-focused with titles",
+    "goals_lifecycle_grouped" => "Goals past, present, and future",
     "huddle_grouped" => "Huddle-focused with team listed",
     "outcomes_grouped" => "Outcomes-focused with team listed",
     "outcomes_detail_grouped" => "Outcomes-focused with assignments",
@@ -21,6 +22,7 @@ module TeamsIndexHelper
     ]],
     ["More views", [
       ["Goals-focused with titles", "goals_titles_grouped"],
+      ["Goals past, present, and future", "goals_lifecycle_grouped"],
       ["Huddle-focused with team listed", "huddle_grouped"],
       ["Outcomes-focused with assignments", "outcomes_detail_grouped"],
       ["Assignments-focused with team listed", "assignments_grouped"],
@@ -34,6 +36,7 @@ module TeamsIndexHelper
   STYLE_COLUMN_LABELS = {
     "goals" => "Started Team Goals",
     "goals_titles" => "Started Team Goals",
+    "goals_lifecycle" => "Past, present, and future",
     "huddle" => "Huddle",
     "outcomes" => "Primary outcomes",
     "outcomes_detail" => "Outcomes and assignments",
@@ -100,5 +103,9 @@ module TeamsIndexHelper
 
   def teams_index_show_type_badge?(team)
     team.team_type.to_s != "general" || params[:team_types].to_s == "all"
+  end
+
+  def teams_index_lifecycle_view?(view = @view_style)
+    teams_index_style_family(view) == "goals_lifecycle"
   end
 end
