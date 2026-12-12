@@ -50,11 +50,21 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Add new Document")
       expect(response.body).to include("Spotlight")
       expect(response.body).to include("Customize View")
+      expect(response.body).to include("Modify Filters")
+      expect(response.body).to include("btn-group-xs")
+      expect(response.body).to include("spotlight-footer-quick-filter")
+      expect(response.body).to include("Has drafts I can publish")
+      expect(response.body).to include("Relevant to me")
+      expect(response.body).to include('aria-label="Drafts filter"')
+      expect(response.body).to include('aria-label="Relevance filter"')
       expect(response.body).to include("popovertarget=")
       expect(response.body).to include('popover="auto"')
       expect(response.body).to include("spotlight-footer-popover")
       expect(response.body).to include("Album and Quick View")
       expect(response.body).to include("Albums")
+      expect(response.body).to include("Sort:")
+      expect(response.body).to include("Name")
+      expect(response.body).not_to include("Change filters in")
       expect(response.body).to include(organization_clarity_albums_path(organization))
       expect(response.body).to include(organization_clarity_album_path(organization, album))
       expect(response.body).to include(quick_view_organization_clarity_document_path(organization, document))
@@ -64,9 +74,25 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Healthy")
       expect(response.body).to include("bi-link-45deg")
       expect(response.body).to include(customize_view_organization_clarity_documents_path(organization))
-      expect(response.body).not_to include('aria-label="Drafts filter"')
       # Spotlight card (with footer) comes before the document list.
       expect(response.body.index("card-footer")).to be < response.body.index("Shared Process")
+    end
+
+    it "filters to documents relevant to the current teammate" do
+      mine = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Owned By Me Doc")
+      linked_assignment = create(:assignment, company: organization, title: "My Linked Assignment")
+      create(:assignment_tenure, teammate: person_teammate, assignment: linked_assignment, anticipated_energy_percentage: 40)
+      linked = create(:document, :with_text_block, organization: organization, owner: other_teammate, title: "Linked Assignment Doc")
+      linked.document_links.create!(linkable: linked_assignment)
+      unrelated = create(:document, :with_text_block, organization: organization, owner: other_teammate, title: "Unrelated Library Doc")
+
+      get organization_clarity_documents_path(organization, view: "list", relevant: "me")
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Relevant to me")
+      expect(response.body).to include(mine.title)
+      expect(response.body).to include(linked.title)
+      expect(response.body).not_to include(unrelated.title)
     end
 
     it "keeps the list view available" do
@@ -128,6 +154,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Customize OG Clarity Library View")
       expect(response.body).to include("Has drafts I can publish")
+      expect(response.body).to include("Relevant to me")
       expect(response.body).to include("How-to / SOP")
       expect(response.body).to include("Album and Quick View")
       expect(response.body).to include("Drafts")
@@ -137,6 +164,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       patch update_view_organization_clarity_documents_path(organization),
             params: {
               drafts: "publishable",
+              relevant: "me",
               view: "drafts",
               spotlight: "drafts",
               kinds: %w[how_to playbook]
@@ -145,6 +173,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
         organization_clarity_documents_path(
           organization,
           drafts: "publishable",
+          relevant: "me",
           view: "drafts",
           spotlight: "drafts",
           kinds: %w[how_to playbook]

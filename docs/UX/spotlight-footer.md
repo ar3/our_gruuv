@@ -1,6 +1,6 @@
 # Spotlight footer (index pages)
 
-**Status:** Pattern locked. **Canonical example:** Observations index (`organizations/observations/index` spotlight `.card-footer`). Goals index, goals list embeds, and the Teams index also follow this pattern. Adopt on other indexes when that page is the focus—do not batch-migrate unless asked. Other already-upgraded indexes keep the previous four-line right column until their later migration phase.
+**Status:** Pattern locked. **Canonical example:** Observations index (`organizations/observations/index` spotlight `.card-footer`). Goals index, goals list embeds, the Teams index, and the Clarity Library index also follow this pattern. Adopt on other indexes when that page is the focus—do not batch-migrate unless asked. Other already-upgraded indexes keep the previous four-line right column until their later migration phase.
 
 **Style guide:** `docs/STYLES/index-pages.md` (Spotlight footer)  
 **Cursor rule:** `.cursor/rules/spotlight-footer.mdc`  

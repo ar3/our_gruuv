@@ -6,12 +6,17 @@ module ClarityLibrary
     VIEW_STYLES = %w[quick_view list drafts albums].freeze
     DEFAULT_VIEW_STYLE = "quick_view"
     DRAFT_FILTERS = %w[all publishable].freeze
+    RELEVANT_FILTERS = %w[all me].freeze
+    SORT_OPTIONS = [["Name", "name"]].freeze
+    DEFAULT_SORT = "name"
     SPOTLIGHTS = %w[none drafts unfiled albums].freeze
 
     Result = Struct.new(
       :documents,
       :view_style,
       :draft_filter,
+      :relevant_filter,
+      :sort,
       :selected_kinds,
       :spotlight,
       :spotlight_stats,
@@ -48,6 +53,8 @@ module ClarityLibrary
     def call
       view_style = normalize(@params[:view], VIEW_STYLES, DEFAULT_VIEW_STYLE)
       draft_filter = normalize(@params[:drafts], DRAFT_FILTERS, "all")
+      relevant_filter = normalize(@params[:relevant], RELEVANT_FILTERS, "all")
+      sort = normalize(@params[:sort], SORT_OPTIONS.map(&:last), DEFAULT_SORT)
       # Spotlight is display-only: choosing it must not change which docs are listed.
       # In-spotlight links (or Customize View) may set drafts/kinds filters explicitly.
       spotlight = normalize(@params[:spotlight], SPOTLIGHTS, "none")
@@ -58,6 +65,7 @@ module ClarityLibrary
 
       docs = @relation.for_organization(@organization).ordered
       docs = docs.publishable_by(@teammate).with_dirty_drafts if draft_filter == "publishable"
+      docs = RelevantToMeFilter.apply(docs, teammate: @teammate) if relevant_filter == "me"
       docs = docs.where(kind: selected_kinds) if selected_kinds.any?
       docs = filter_by_album(docs, album_filter) if album_filter.present?
       docs = docs.where.missing(:clarity_album_documents) if unfiled_filter
@@ -74,6 +82,8 @@ module ClarityLibrary
         documents: docs,
         view_style: view_style,
         draft_filter: draft_filter,
+        relevant_filter: relevant_filter,
+        sort: sort,
         selected_kinds: selected_kinds,
         spotlight: spotlight,
         spotlight_stats: spotlight_stats_for(spotlight),

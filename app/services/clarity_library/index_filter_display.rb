@@ -4,7 +4,7 @@ module ClarityLibrary
   # Turns Clarity Library index query params into grey spotlight-footer pills.
   class IndexFilterDisplay
     NON_FILTER_KEYS = %w[
-      view spotlight page controller action organization_id id doc
+      view sort spotlight page controller action organization_id id doc
       return_url return_text utf8 authenticity_token commit _method
     ].freeze
 
@@ -28,9 +28,10 @@ module ClarityLibrary
       result = []
       result.concat(kind_pills)
       result.concat(draft_pills)
+      result.concat(relevant_pills)
       result.concat(album_pills)
 
-      leftover = @params.keys.map(&:to_s) - NON_FILTER_KEYS - %w[drafts kinds album_id unfiled]
+      leftover = @params.keys.map(&:to_s) - NON_FILTER_KEYS - %w[drafts relevant kinds album_id unfiled]
       leftover.each do |key|
         value = @params[key]
         next if value.blank?
@@ -53,6 +54,12 @@ module ClarityLibrary
           label: DRAFT_FILTER_LABELS.fetch(drafts, drafts.humanize)
         )
       ]
+    end
+
+    def relevant_pills
+      return [] unless @params[:relevant].to_s == "me"
+
+      [Pill.new(key: "relevant", label: "Relevant to me")]
     end
 
     def album_pills

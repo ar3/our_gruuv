@@ -180,6 +180,10 @@ module ClarityDocumentsHelper
     filter.to_s == "publishable" ? "Has drafts I can publish" : "All"
   end
 
+  def clarity_library_sort_label(sort)
+    ClarityLibrary::DocumentsIndex::SORT_OPTIONS.find { |_label, value| value == sort.to_s }&.first || "Name"
+  end
+
   def clarity_library_view_style_label(style)
     case style.to_s
     when "quick_view" then "#{clarity_album_label} and Quick View"

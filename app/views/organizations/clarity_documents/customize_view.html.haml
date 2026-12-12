@@ -38,6 +38,18 @@
               = label_tag "drafts_publishable", "Has drafts I can publish", class: "form-check-label"
 
           %hr.my-3
+          %label.form-label.fw-bold Relevance
+          .mb-3
+            .form-check
+              = radio_button_tag "relevant", "all", @relevant_filter != "me", class: "form-check-input", id: "relevant_all"
+              = label_tag "relevant_all", "All documents", class: "form-check-label"
+            .form-check
+              = radio_button_tag "relevant", "me", @relevant_filter == "me", class: "form-check-input", id: "relevant_me"
+              = label_tag "relevant_me", "Relevant to me", class: "form-check-label"
+            %p.small.text-muted.mb-0
+              Docs linked to your assignments, abilities, teams, departments, or you — plus docs you own or that are owned by a team or department you belong to.
+
+          %hr.my-3
           %label.form-label.fw-bold= clarity_album_label_plural
           .mb-3
             .form-check

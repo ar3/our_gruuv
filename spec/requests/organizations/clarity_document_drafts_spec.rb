@@ -287,7 +287,7 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       expect(response.body).to include("dirty draft")
       expect(response.body).to include("clarity-document-drafts")
       expect(response.body).to include("Has drafts I can publish")
-      expect(response.body).not_to include('aria-label="Drafts filter"')
+      expect(response.body).to include('aria-label="Drafts filter"')
       expect(response.body.index("card-footer")).to be < response.body.index("Owner Doc")
     end
 
@@ -312,7 +312,9 @@ RSpec.describe "Clarity Library drafts + publish", type: :request do
       expect(response.body).to include("Docs with dirty drafts")
       expect(response.body).to include("Has Draft Doc")
       expect(response.body).to include("Clean Doc")
-      expect(response.body).not_to include("Has drafts I can publish")
+      # Footer always offers the drafts quick filter; spotlight alone must not apply it.
+      expect(response.body).to include("Has drafts I can publish")
+      expect(response.body).to include('aria-label="Drafts filter"')
     end
   end
 end

@@ -31,6 +31,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @documents = index_result.documents
     @view_style = index_result.view_style
     @draft_filter = index_result.draft_filter
+    @relevant_filter = index_result.relevant_filter
+    @sort = index_result.sort
     @selected_kinds = index_result.selected_kinds
     @spotlight = index_result.spotlight
     @spotlight_stats = index_result.spotlight_stats
@@ -56,6 +58,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
       ClarityLibrary::DocumentsIndex::DEFAULT_VIEW_STYLE
     )
     @draft_filter = clarity_index_param(params[:drafts], ClarityLibrary::DocumentsIndex::DRAFT_FILTERS, "all")
+    @relevant_filter = clarity_index_param(params[:relevant], ClarityLibrary::DocumentsIndex::RELEVANT_FILTERS, "all")
     @selected_kinds = ClarityLibrary::DocumentsIndex.normalize_kinds(params[:kinds])
     @spotlight = clarity_index_param(params[:spotlight], ClarityLibrary::DocumentsIndex::SPOTLIGHTS, "none")
     @album_filter = params[:album_id].to_s
@@ -70,7 +73,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
   def update_view
     authorize Document, :index?
     redirect_params = {}
-    redirect_params[:drafts] = params[:drafts] if params[:drafts].present?
+    redirect_params[:drafts] = params[:drafts] if params[:drafts].present? && params[:drafts].to_s != "all"
+    redirect_params[:relevant] = params[:relevant] if params[:relevant].to_s == "me"
     redirect_params[:view] = params[:view] if params[:view].present?
     redirect_params[:spotlight] = params[:spotlight] if params[:spotlight].present?
     kinds = ClarityLibrary::DocumentsIndex.normalize_kinds(params[:kinds])

@@ -90,14 +90,21 @@
       .card-footer.bg-light
         .row.align-items-start
           .col-md-6
-            %small.text-muted.d-block.mb-1
-              %i.bi.bi-funnel.me-1
-              Filters:
+            .spotlight-footer-row.mb-0
+              %small.text-muted
+                %i.bi.bi-funnel.me-1
+                Filters:
               - filter_pills.each do |pill|
                 %span.badge.rounded-pill.text-bg-secondary.me-1= pill.label
-            %small.text-muted.d-block
-              Change filters in
-              = link_to "Customize View", customize_view_organization_clarity_documents_path(@organization, customize_params), class: "link-secondary"
+              = link_to "Modify Filters", customize_view_organization_clarity_documents_path(@organization, customize_params), class: "link-secondary small ms-1"
+            .spotlight-footer-quick-filter.mt-2.mb-0
+              .btn-group.btn-group-xs{role: "group", "aria-label" => "Drafts filter"}
+                = link_to "All documents", clarity_library_index_path_with(@organization, drafts: nil), class: "btn #{@draft_filter == 'publishable' ? 'btn-outline-secondary' : 'btn-primary'}"
+                = link_to "Has drafts I can publish", clarity_library_index_path_with(@organization, drafts: "publishable"), class: "btn #{@draft_filter == 'publishable' ? 'btn-primary' : 'btn-outline-secondary'}"
+            .spotlight-footer-quick-filter.mt-2.mb-0
+              .btn-group.btn-group-xs{role: "group", "aria-label" => "Relevance filter"}
+                = link_to "All documents", clarity_library_index_path_with(@organization, relevant: nil), class: "btn #{@relevant_filter == 'me' ? 'btn-outline-secondary' : 'btn-primary'}"
+                = link_to "Relevant to me", clarity_library_index_path_with(@organization, relevant: "me"), class: "btn #{@relevant_filter == 'me' ? 'btn-primary' : 'btn-outline-secondary'}"
           .col-md-6.text-md-end.mt-2.mt-md-0
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "View",
@@ -106,6 +113,13 @@
                      current_value: @view_style,
                      options: [["#{clarity_album_label} and Quick View", "quick_view"], ["List", "list"], ["Drafts", "drafts"], [clarity_album_label_plural, "albums"]],
                      path_for: ->(value) { clarity_library_index_path_with(@organization, view: value, doc: nil) }
+            = render "organizations/goals/spotlight_footer_link_dropdown",
+                     label: "Sort",
+                     icon: "sort-down",
+                     current_label: clarity_library_sort_label(@sort),
+                     current_value: @sort,
+                     options: ClarityLibrary::DocumentsIndex::SORT_OPTIONS,
+                     path_for: ->(value) { clarity_library_index_path_with(@organization, sort: value) }
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "Spotlight",
                      icon: "lightning",
