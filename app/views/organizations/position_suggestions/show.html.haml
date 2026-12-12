@@ -71,10 +71,12 @@
         %p.text-muted.small= link.energy_range_display
         - if assignment.assignment_outcomes.any?
           %h3.h6 Outcomes
-          %ul.mb-0
-            - assignment.assignment_outcomes.each do |outcome|
-              %li
-                .markdown-content.small= render_markdown(outcome.description)
+          - grouped_assignment_outcomes(assignment.assignment_outcomes).each do |group|
+            = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+            %ul.mb-0
+              - group[:items].each do |outcome|
+                %li
+                  .markdown-content.small= render_assignment_outcome_markdown(outcome.description)
       .col-12.col-lg-4
         %h3.h6 Comments
         = render "organizations/position_suggestions/comment_block",
@@ -141,10 +143,12 @@
           %span.badge.text-bg-info.mb-3 Suggested association update
         - if assignment.assignment_outcomes.any?
           %h3.h6 Outcomes
-          %ul.mb-0
-            - assignment.assignment_outcomes.each do |outcome|
-              %li
-                .markdown-content.small= render_markdown(outcome.description)
+          - grouped_assignment_outcomes(assignment.assignment_outcomes).each do |group|
+            = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+            %ul.mb-0
+              - group[:items].each do |outcome|
+                %li
+                  .markdown-content.small= render_assignment_outcome_markdown(outcome.description)
         - elsif assignment.tagline.present?
           .markdown-content.small.text-muted= render_markdown(assignment.tagline)
       .col-12.col-lg-4

@@ -19,6 +19,22 @@ RSpec.describe "Assignment Experience Survey", type: :request do
     sign_in_as_teammate_for_request(person, organization)
   end
 
+  it "groups snapshot outcomes by type" do
+    assignment.assignment_outcomes.destroy_all
+    create(:assignment_outcome, assignment: assignment, outcome_type: "quantitative", description: "Item 10 ships")
+    create(:assignment_outcome, assignment: assignment, outcome_type: "quantitative", description: "Item 2 ships")
+    create(:assignment_outcome, :sentiment, assignment: assignment, description: "Team agrees: we are clear")
+
+    get organization_assignment_survey_path(organization)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include("Assignment Experience Survey")
+    expect(response.body).to include("Quantitative Outcomes")
+    expect(response.body).to include("Sentiment Outcomes")
+    expect(response.body).not_to include("Required Activities/Outputs")
+    expect(response.body.index("Item 2 ships")).to be < response.body.index("Item 10 ships")
+  end
+
   it "renders the beta survey and opens the feedback form" do
     get organization_assignment_survey_path(organization)
 

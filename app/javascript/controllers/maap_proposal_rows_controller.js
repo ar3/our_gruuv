@@ -4,6 +4,7 @@ import { Controller } from "@hotwired/stimulus"
 // New rows prepend so they stay visible when the list is long.
 export default class extends Controller {
   static targets = ["list", "template"]
+  static values = { append: Boolean }
 
   add(event) {
     event.preventDefault()
@@ -11,7 +12,11 @@ export default class extends Controller {
 
     const node = this.templateTarget.content.cloneNode(true)
     const firstChild = node.firstElementChild
-    this.listTarget.prepend(node)
+    if (this.appendValue) {
+      this.listTarget.append(node)
+    } else {
+      this.listTarget.prepend(node)
+    }
 
     if (firstChild) {
       firstChild.scrollIntoView({ behavior: "smooth", block: "nearest" })

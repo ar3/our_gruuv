@@ -42,8 +42,13 @@ RSpec.describe "Team primary outcomes", type: :request do
       expect(response.body).to include("Incidents resolved within SLA")
       expect(response.body).to include("Incident Commander")
       expect(response.body).to include("markdown-content--bordered")
-      expect(response.body).to include("Quantitative")
+      expect(response.body).to include("assignment-outcome--quantitative")
+      expect(response.body).to include("Quantitative Outcomes")
+      expect(response.body).to include("—")
+      expect(response.body).not_to include(">From")
+      expect(response.body).not_to match(/badge[^>]*>\s*Quantitative/)
       expect(response.body.index("Primary Outcomes")).to be < response.body.index("Team Assignments")
+      expect(response.body.index("Incidents resolved within SLA")).to be < response.body.index("Incident Commander")
     end
 
     it "renders primary outcome descriptions as markdown" do

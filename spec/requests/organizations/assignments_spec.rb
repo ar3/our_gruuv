@@ -544,14 +544,16 @@ RSpec.describe 'Organizations::Assignments', type: :request do
           expect(response.body).to include('<strong>Bold outcome</strong>')
         end
 
-        it 'shows Required Activity/Output labels and the activities transition caption' do
+        it 'shows Required Activities/Outputs grouping and the activities transition caption' do
           create(:assignment_outcome, :activity_or_output, assignment: assignment)
           assignment.update!(required_activities: "Publish the weekly brief")
 
           get organization_assignment_path(organization, assignment)
 
           expect(response).to have_http_status(:success)
-          expect(response.body).to include('Required Activity/Output')
+          expect(response.body).to include('Required Activities/Outputs')
+          expect(response.body).to include('assignment-outcome--activity_or_output')
+          expect(response.body).not_to match(/badge[^>]*>\s*Required Activity\/Output/)
           expect(response.body).to include('Publish the weekly customer brief')
           expect(response.body).to include('We will be transitioning these to activity-based outcomes.')
         end

@@ -524,6 +524,23 @@ button[aria-expanded="false"] .collapsed, a[aria-expanded="false"] .collapsed {
 .markdown-content--bordered {
   border-left: 4px solid #dee2e6;
   padding-left: 1rem;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  // Assignment outcome type accents (same palette as former type pills)
+  &.assignment-outcome--quantitative {
+    border-left-color: var(--bs-info);
+  }
+
+  &.assignment-outcome--sentiment {
+    border-left-color: var(--bs-warning);
+  }
+
+  &.assignment-outcome--activity_or_output {
+    border-left-color: var(--bs-secondary);
+  }
 }
 
 // ===== POSITION-SPECIFIC STYLES =====

@@ -59,6 +59,23 @@ RSpec.describe 'Organizations::AssignmentFlows', type: :request do
       expect(response.body).to include('assignment-full-network-graph')
     end
 
+    it 'groups outcomes on the full network graph assignment list' do
+      supplier = create(:assignment, company: organization, title: 'Supplier Assignment')
+      consumer = create(:assignment, company: organization, title: 'Consumer Assignment')
+      create(:assignment_outcome, assignment: supplier, outcome_type: 'quantitative', description: 'Item 10 ships')
+      create(:assignment_outcome, assignment: supplier, outcome_type: 'quantitative', description: 'Item 2 ships')
+      create(:assignment_outcome, :activity_or_output, assignment: supplier, description: 'Publish the weekly brief')
+      create(:assignment_supply_relationship, supplier_assignment: supplier, consumer_assignment: consumer)
+
+      get full_network_graph_organization_assignment_flows_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Quantitative Outcomes')
+      expect(response.body).to include('Required Activities/Outputs')
+      expect(response.body).not_to include('Sentiment Outcomes')
+      expect(response.body.index('Item 2 ships')).to be < response.body.index('Item 10 ships')
+    end
+
     it 'shows assignments that have supply relationships' do
       supplier = create(:assignment, company: organization, title: 'Supplier Assignment')
       consumer = create(:assignment, company: organization, title: 'Consumer Assignment')
@@ -79,6 +96,22 @@ RSpec.describe 'Organizations::AssignmentFlows', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include(assignment_flow.name)
       expect(response.body).to include('Group')
+    end
+
+    it 'groups assignment outcomes by type' do
+      assignment = create(:assignment, company: organization, title: 'Flow Assignment')
+      create(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Item 10 ships')
+      create(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Item 2 ships')
+      create(:assignment_outcome, :sentiment, assignment: assignment, description: 'Team agrees: we are clear')
+      create(:assignment_flow_membership, assignment_flow: assignment_flow, assignment: assignment, placement: 0, added_by: teammate)
+
+      get organization_assignment_flow_path(organization, assignment_flow)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Quantitative Outcomes')
+      expect(response.body).to include('Sentiment Outcomes')
+      expect(response.body).not_to include('Required Activities/Outputs')
+      expect(response.body.index('Item 2 ships')).to be < response.body.index('Item 10 ships')
     end
   end
 

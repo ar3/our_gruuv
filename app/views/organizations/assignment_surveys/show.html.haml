@@ -53,9 +53,11 @@
               .col-12.col-lg-6
                 %h4.h6 Outcomes
                 - if response.snapshot_outcomes.any?
-                  %ul.mb-0
-                    - response.snapshot_outcomes.each do |outcome|
-                      %li= outcome["description"]
+                  - grouped_assignment_outcomes(response.snapshot_outcomes).each do |group|
+                    = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+                    %ul.mb-0
+                      - group[:items].each do |outcome|
+                        %li= outcome["description"]
                 - else
                   %p.text-muted.mb-0 No outcomes are documented.
               .col-12.col-lg-6

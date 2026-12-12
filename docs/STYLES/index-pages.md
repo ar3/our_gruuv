@@ -115,7 +115,7 @@ This document defines the standard style guide for all index pages in the OurGru
 
 - Line 1: `Filters:` + **grey display-only** pills built from query params via a resource FilterDisplay helper/class (human labels only—no ids / `Type_123`), plus **Modify Filters** linking to Customize View.
 - Multi-value params → one pill per value. Do **not** show a “Customized view” pill (that label belongs only on the header owner dropdown).
-- Lines 2–3: up to two page-specific quick-filter button groups (Observations: draft status, then privacy). Use **`btn-group-xs`** (custom compact size) and wrap each group in **`spotlight-footer-quick-filter`**. Keep tighter padding inside the buttons and more margin between stacked groups so they stay distinct.
+- Lines 2–3: up to two page-specific quick-filter button groups (Observations: draft status, then privacy; Teams: membership, then team type). Use **`btn-group-xs`** (custom compact size) and wrap each group in **`spotlight-footer-quick-filter`**. Keep tighter padding inside the buttons and more margin between stacked groups so they stay distinct.
 - Goals also duplicates the header primary filter between the filter line and the draft buttons, using the same muted underlined dropdown style as View / Sort / Spotlight. The header dropdown stays.
 
 **Right** (stacked, end-aligned, three lines)

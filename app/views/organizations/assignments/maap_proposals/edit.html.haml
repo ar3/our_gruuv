@@ -26,7 +26,7 @@
         = f.label :handbook, class: "form-label"
         = f.text_area :handbook, value: @payload.handbook, class: "form-control", rows: 8
 
-      %div{"data-controller" => "maap-proposal-rows"}
+      %div{"data-controller" => "maap-proposal-rows", "data-maap-proposal-rows-append-value" => "true"}
         .d-flex.justify-content-between.align-items-center.mt-4.mb-3
           %h5.mb-0 Outcomes
           %button.btn.btn-sm.btn-outline-primary{type: "button", "data-action" => "maap-proposal-rows#add"}
@@ -34,8 +34,10 @@
             Add outcome
 
         %div{"data-maap-proposal-rows-target" => "list"}
-          - Array(@payload.outcomes).each do |outcome|
-            = render "organizations/assignments/maap_proposals/outcome_fields", outcome: outcome
+          - grouped_assignment_outcomes(Array(@payload.outcomes)).each do |group|
+            = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+            - group[:items].each do |outcome|
+              = render "organizations/assignments/maap_proposals/outcome_fields", outcome: outcome
 
         %template{"data-maap-proposal-rows-target" => "template"}
           = render "organizations/assignments/maap_proposals/outcome_fields", outcome: { "description" => "", "outcome_type" => "quantitative" }

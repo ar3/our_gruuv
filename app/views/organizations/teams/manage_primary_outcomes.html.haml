@@ -66,22 +66,24 @@
                 %p.small.text-muted.mb-2.selection-page-full-width
                   Held by a team member. Choosing an outcome attaches this assignment as required.
               - if row.outcomes.any?
-                - row.outcomes.each do |outcome|
-                  - checked = @selected_outcome_ids.include?(outcome.id)
-                  - pill_label = outcome.description.truncate(48)
-                  %label.card.filterable-option.text-decoration-none{for: "outcome_#{outcome.id}", style: "cursor: pointer;"}
-                    .card-body.py-3
-                      .d-flex.align-items-start
-                        .form-check.me-2.mt-1
-                          = check_box_tag "assignment_outcome_ids[]",
-                            outcome.id,
-                            checked,
-                            class: "form-check-input",
-                            id: "outcome_#{outcome.id}",
-                            data: {selection_toolbar_label: pill_label}
-                        .flex-grow-1
-                          .fw-semibold= outcome.description
-                          %small.text-muted= assignment_outcome_type_label(outcome)
+                - grouped_assignment_outcomes(row.outcomes).each do |group|
+                  = render "shared/assignments/outcome_group_heading", heading: group[:heading], extra_class: "selection-page-full-width"
+                  - group[:items].each do |outcome|
+                    - checked = @selected_outcome_ids.include?(outcome.id)
+                    - pill_label = outcome.description.truncate(48)
+                    %label.card.filterable-option.text-decoration-none{for: "outcome_#{outcome.id}", style: "cursor: pointer;"}
+                      .card-body.py-3
+                        .d-flex.align-items-start
+                          .form-check.me-2.mt-1
+                            = check_box_tag "assignment_outcome_ids[]",
+                              outcome.id,
+                              checked,
+                              class: "form-check-input",
+                              id: "outcome_#{outcome.id}",
+                              data: {selection_toolbar_label: pill_label}
+                          .flex-grow-1
+                            .fw-semibold= outcome.description
+                            %small.text-muted= assignment_outcome_type_label(outcome)
               - else
                 %p.small.text-muted.mb-0.selection-page-full-width.filterable-option
                   No outcomes to choose from on this assignment.

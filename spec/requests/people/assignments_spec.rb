@@ -39,6 +39,21 @@ RSpec.describe 'People::Assignments', type: :request do
         expect(response).to have_http_status(:success)
       end
 
+      it 'groups expected outcomes by type' do
+        create(:assignment_outcome, assignment: assignment, outcome_type: "quantitative", description: "Item 10 ships")
+        create(:assignment_outcome, assignment: assignment, outcome_type: "quantitative", description: "Item 2 ships")
+        create(:assignment_outcome, :activity_or_output, assignment: assignment, description: "Publish the weekly brief")
+
+        get person_assignment_path(employee_person, assignment)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include("Expected Outcomes")
+        expect(response.body).to include("Quantitative Outcomes")
+        expect(response.body).to include("Required Activities/Outputs")
+        expect(response.body).not_to include("Sentiment Outcomes")
+        expect(response.body.index("Item 2 ships")).to be < response.body.index("Item 10 ships")
+      end
+
       it 'loads assignment data' do
         get person_assignment_path(employee_person, assignment)
         expect(assigns(:assignment)).to eq(assignment)

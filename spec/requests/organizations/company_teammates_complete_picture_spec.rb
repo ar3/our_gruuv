@@ -23,6 +23,20 @@ RSpec.describe 'Company teammate complete_picture page', type: :request do
         create(:assignment_check_in, :finalized, teammate: employee_teammate, assignment: assignment)
       end
 
+      it 'groups assignment outcomes by type' do
+        create(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Item 10 ships')
+        create(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Item 2 ships')
+        create(:assignment_outcome, :sentiment, assignment: assignment, description: 'Team agrees: we are clear')
+
+        get complete_picture_organization_company_teammate_path(organization, employee_teammate)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Quantitative Outcomes')
+        expect(response.body).to include('Sentiment Outcomes')
+        expect(response.body).not_to include('Required Activities/Outputs')
+        expect(response.body.index('Item 2 ships')).to be < response.body.index('Item 10 ships')
+      end
+
       it 'shows the employee casual name and assignment check-in link' do
         get complete_picture_organization_company_teammate_path(organization, employee_teammate)
         expect(response).to have_http_status(:success)

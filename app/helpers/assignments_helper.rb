@@ -55,6 +55,35 @@ module AssignmentsHelper
     outcome.respond_to?(:type_badge_class) ? outcome.type_badge_class : "bg-info"
   end
 
+  # Left-border accent for grouped outcome callouts (replaces per-item type pills).
+  def assignment_outcome_border_class(outcome_or_type)
+    type = if outcome_or_type.respond_to?(:outcome_type) || outcome_or_type.is_a?(Hash)
+      AssignmentOutcome.outcome_type_for(outcome_or_type)
+    else
+      outcome_or_type.to_s.presence || "quantitative"
+    end
+
+    "assignment-outcome--#{type}"
+  end
+
+  def grouped_assignment_outcomes(outcomes)
+    AssignmentOutcome.grouped_for_display(outcomes)
+  end
+
+  def assignment_outcomes_in_type_order(outcomes)
+    AssignmentOutcome.sorted_for_display(outcomes)
+  end
+
+  # Outcomes often start with "# " or "## " as literal labels, not headings.
+  # Keep those hashes visible; allow ###+ to remain markdown headings.
+  def normalize_assignment_outcome_markdown(text)
+    text.to_s.gsub(/^(\#{1,2})(?!\#)/m) { "\\#{$1}" }
+  end
+
+  def render_assignment_outcome_markdown(text)
+    render_markdown(normalize_assignment_outcome_markdown(text))
+  end
+
   def assignment_outcome_management_relationship_label(filter_value)
     return nil unless filter_value.present?
     

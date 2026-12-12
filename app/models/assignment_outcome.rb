@@ -8,6 +8,11 @@ class AssignmentOutcome < ApplicationRecord
     "sentiment" => "Sentiment",
     "activity_or_output" => "Required Activity/Output"
   }.freeze
+  GROUP_HEADINGS = {
+    "quantitative" => "Quantitative Outcomes",
+    "sentiment" => "Sentiment Outcomes",
+    "activity_or_output" => "Required Activities/Outputs"
+  }.freeze
   ACTIVITY_OR_OUTPUT_TYPE_CAPTION = "Things those taking on this Assignment will likely do?... Put that in a handbook document, not on the required outcomes list... prefer to manage by quantitative or sentiment outcomes whenever possible.".freeze
   REQUIRED_ACTIVITIES_TRANSITION_CAPTION = "We will be transitioning these to activity-based outcomes.".freeze
 
@@ -33,6 +38,59 @@ class AssignmentOutcome < ApplicationRecord
 
   def self.type_options
     TYPES.map { |type| [type_label(type), type] }
+  end
+
+  def self.group_heading(type)
+    GROUP_HEADINGS[type.to_s] || type_label(type)
+  end
+
+  def self.grouped_for_display(outcomes)
+    grouped = Array(outcomes).group_by { |item| outcome_type_for(item) }
+    ordered_types = TYPES + (grouped.keys - TYPES)
+
+    ordered_types.filter_map do |type|
+      items = grouped[type]
+      next if items.blank?
+
+      {
+        type: type,
+        heading: group_heading(type),
+        items: items.sort_by { |item| alphanumeric_sort_key(outcome_description_for(item)) }
+      }
+    end
+  end
+
+  def self.sorted_for_display(outcomes)
+    grouped_for_display(outcomes).flat_map { |group| group[:items] }
+  end
+
+  def self.outcome_type_for(item)
+    raw = if item.respond_to?(:outcome_type)
+      item.outcome_type
+    elsif item.is_a?(Hash)
+      item["outcome_type"].presence || item[:outcome_type].presence || item["type"].presence || item[:type]
+    end
+    raw.to_s.presence || "quantitative"
+  end
+
+  def self.outcome_description_for(item)
+    if item.respond_to?(:description)
+      item.description.to_s
+    elsif item.is_a?(Hash)
+      (item["description"] || item[:description]).to_s
+    else
+      item.to_s
+    end
+  end
+
+  def self.alphanumeric_sort_key(text)
+    text.to_s.downcase.scan(/\d+|\D+/).map do |chunk|
+      if chunk.match?(/\A\d+\z/)
+        [0, chunk.to_i, chunk]
+      else
+        [1, chunk]
+      end
+    end
   end
 
   def type_label

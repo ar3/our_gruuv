@@ -77,6 +77,39 @@ RSpec.describe "Organizations::MaapAssignmentCreates", type: :request do
     end
   end
 
+  describe "grouped create proposal outcomes" do
+    it "groups outcomes on create proposal show and edit" do
+      sign_in_as_teammate_for_request(person, organization)
+      get new_organization_maap_assignment_create_path(organization)
+      proposal = MaapProposal.creates.order(:id).last
+      payload = proposal.proposed_payload.deep_dup
+      payload["outcomes"] = [
+        { "description" => "Publish the weekly brief", "outcome_type" => "activity_or_output" },
+        { "description" => "Item 10 ships", "outcome_type" => "quantitative" },
+        { "description" => "Item 2 ships", "outcome_type" => "quantitative" },
+        { "description" => "Team agrees: we are clear", "outcome_type" => "sentiment" }
+      ]
+      proposal.update!(proposed_payload: payload)
+
+      get edit_organization_maap_assignment_create_path(organization, proposal)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Quantitative Outcomes")
+      expect(response.body).to include("Sentiment Outcomes")
+      expect(response.body).to include("Required Activities/Outputs")
+      expect(response.body).to include('data-maap-proposal-rows-append-value="true"')
+      expect(response.body.index("Item 2 ships")).to be < response.body.index("Item 10 ships")
+
+      get organization_maap_assignment_create_path(organization, proposal)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Quantitative Outcomes")
+      expect(response.body).to include("Required Activities/Outputs")
+      expect(response.body).to include("assignment-outcome--quantitative")
+      expect(response.body).to include("assignment-outcome--activity_or_output")
+      expect(response.body).not_to match(/badge[^>]*>\s*Required Activity\/Output/)
+      expect(response.body.index("Quantitative Outcomes")).to be < response.body.index("Sentiment Outcomes")
+    end
+  end
+
   describe "GET assignments index" do
     it "links suggest new as primary for teammates without create access" do
       sign_in_as_teammate_for_request(person, organization)

@@ -211,7 +211,7 @@ module SingleItemCheckInHelper
 
   def single_item_check_in_assignment_research_ai_prompt(teammate:, latest_finalized:, outcomes:)
     lines = Array(outcomes).filter_map do |outcome|
-      plain = markdown_to_plain_text(outcome.description)
+      plain = markdown_to_plain_text(normalize_assignment_outcome_markdown(outcome.description))
       next if plain.blank?
 
       "- #{plain}"

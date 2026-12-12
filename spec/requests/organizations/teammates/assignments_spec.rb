@@ -25,6 +25,21 @@ RSpec.describe "Organizations::Teammates::Assignments (1-by-1 check-in page)", t
     context "when the employee has no open check-in" do
       before { sign_in_as_teammate_for_request(employee_person, organization) }
 
+      it "groups expected outcomes by type" do
+        create(:assignment_outcome, assignment: assignment, outcome_type: "quantitative", description: "Item 10 ships")
+        create(:assignment_outcome, assignment: assignment, outcome_type: "quantitative", description: "Item 2 ships")
+        create(:assignment_outcome, :sentiment, assignment: assignment, description: "Team agrees: we are clear")
+
+        get assignment_show_path
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include("Expected Outcomes")
+        expect(response.body).to include("Quantitative Outcomes")
+        expect(response.body).to include("Sentiment Outcomes")
+        expect(response.body).not_to include("Required Activities/Outputs")
+        expect(response.body.index("Item 2 ships")).to be < response.body.index("Item 10 ships")
+      end
+
       it "still shows assignment energy allocation bars and page help" do
         get assignment_show_path
         expect(response).to have_http_status(:success)

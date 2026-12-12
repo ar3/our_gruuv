@@ -63,6 +63,20 @@ module TeamsIndexHelper
     DIRECTION_OPTIONS.find { |_label, value| value == direction.to_s }&.first || "Ascending"
   end
 
+  def teams_index_direction_outcome_label(direction)
+    direction.to_s == "desc" ? "Z to A" : "A to Z"
+  end
+
+  def teams_index_direction_toggle_label(direction = @direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{teams_index_direction_outcome_label(next_direction)}"
+  end
+
+  def teams_index_direction_toggle_path(organization, direction = @direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    teams_index_path_with(organization, direction: next_direction)
+  end
+
   def teams_index_spotlight_label(spotlight)
     SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "Team goal confidence"
   end

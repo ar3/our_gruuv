@@ -127,6 +127,41 @@ RSpec.describe AssignmentOutcome, type: :model do
     end
   end
 
+  describe '.grouped_for_display' do
+    it 'groups by type, hides empty groups, and sorts each group alphanumerically' do
+      later_quantitative = build(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Item 10 ships')
+      earlier_quantitative = build(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Item 2 ships')
+      sentiment = build(:assignment_outcome, :sentiment, assignment: assignment, description: 'Team agrees: we are clear')
+      activity = build(:assignment_outcome, :activity_or_output, assignment: assignment, description: 'Publish the weekly brief')
+
+      groups = described_class.grouped_for_display([activity, later_quantitative, sentiment, earlier_quantitative])
+
+      expect(groups.map { |group| group[:heading] }).to eq([
+        'Quantitative Outcomes',
+        'Sentiment Outcomes',
+        'Required Activities/Outputs'
+      ])
+      expect(groups.first[:items].map(&:description)).to eq(['Item 2 ships', 'Item 10 ships'])
+    end
+
+    it 'omits headings for types that have no items' do
+      quantitative = build(:assignment_outcome, assignment: assignment, outcome_type: 'quantitative', description: 'Ship weekly')
+
+      groups = described_class.grouped_for_display([quantitative])
+
+      expect(groups.map { |group| group[:heading] }).to eq(['Quantitative Outcomes'])
+    end
+
+    it 'groups snapshot hashes by stored type' do
+      groups = described_class.grouped_for_display([
+        { 'type' => 'sentiment', 'description' => 'Team agrees: supported' },
+        { 'type' => 'quantitative', 'description' => 'Close 4 tickets' }
+      ])
+
+      expect(groups.map { |group| group[:heading] }).to eq(['Quantitative Outcomes', 'Sentiment Outcomes'])
+    end
+  end
+
   describe 'instance methods' do
     it 'returns display name' do
       expect(outcome.display_name).to eq(outcome.description)

@@ -236,6 +236,11 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include(organization_teams_health_path(organization))
       expect(response.body).to include(organization_insights_teams_path(organization))
       expect(response.body).to include("Customize View")
+      expect(response.body).to include("Modify Filters")
+      expect(response.body).to include("btn-group-xs")
+      expect(response.body).to include("spotlight-footer-quick-filter")
+      expect(response.body).to include("Show all Teams")
+      expect(response.body).to include("Show Just My Teams")
       expect(response.body).to include("popovertarget=")
       expect(response.body).to include('popover="auto"')
       expect(response.body).to include("spotlight-footer-popover")
@@ -243,10 +248,24 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Outcomes-focused with assignments")
       expect(response.body).to include("Started Team Goals")
       expect(response.body).to include("General teams")
+      expect(response.body).to include("All team types")
       expect(response.body).to include("Filters:")
+      expect(response.body).to include("team-sort-direction")
+      expect(response.body).not_to include(">Direction:<")
+      expect(response.body).not_to include("Same filters can be set in")
       expect(response.body).to include(organization_team_path(organization, team_in_dept))
       expect(response.body).not_to include(edit_organization_team_path(organization, team_in_dept))
       expect(response.body).not_to include(">Actions<")
+    end
+
+    it "toggles sort direction from the spotlight footer while preserving filters" do
+      get organization_teams_path(organization, member_of: "me", team_types: "all", direction: "asc")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("team-sort-direction")
+      expect(response.body).to include("Just my teams")
+      expect(response.body).to include("All team types")
+      expect(response.body).to match(/direction=desc/)
+      expect(response.body).to include("Modify Filters")
     end
 
     it "hides special team types by default and shows them with a badge when asked" do

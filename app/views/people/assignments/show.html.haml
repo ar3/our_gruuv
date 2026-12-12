@@ -76,11 +76,13 @@
                     - if @assignment_outcomes.any?
                       .mb-3
                         %label.form-label.fw-bold Expected Outcomes
-                        - @assignment_outcomes.each do |outcome|
-                          .form-control-plaintext.mb-1.d-flex.align-items-start
-                            %i.bi.bi-check-circle.text-success.me-2.mt-1
-                            .markdown-content.flex-grow-1
-                              = render_markdown(outcome.description)
+                        - grouped_assignment_outcomes(@assignment_outcomes).each do |group|
+                          = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+                          - group[:items].each do |outcome|
+                            .form-control-plaintext.mb-1.d-flex.align-items-start
+                              %i.bi.bi-check-circle.text-success.me-2.mt-1
+                              .markdown-content.flex-grow-1
+                                = render_assignment_outcome_markdown(outcome.description)
                     - else
                       .mb-3
                         %label.form-label.fw-bold Expected Outcomes

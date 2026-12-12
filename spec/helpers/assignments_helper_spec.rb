@@ -6,6 +6,37 @@ RSpec.describe AssignmentsHelper, type: :helper do
   let(:consumer_assignment1) { create(:assignment, company: organization, title: 'Consumer Assignment 1') }
   let(:consumer_assignment2) { create(:assignment, company: organization, title: 'Consumer Assignment 2') }
 
+  describe "#assignment_outcome_border_class" do
+    it "returns the type accent class for records and type strings" do
+      outcome = build(:assignment_outcome, :sentiment)
+      expect(helper.assignment_outcome_border_class(outcome)).to eq("assignment-outcome--sentiment")
+      expect(helper.assignment_outcome_border_class("quantitative")).to eq("assignment-outcome--quantitative")
+      expect(helper.assignment_outcome_border_class("activity_or_output")).to eq("assignment-outcome--activity_or_output")
+    end
+  end
+
+  describe "#render_assignment_outcome_markdown" do
+    it "keeps single and double leading hashes literal and still renders ### as an h3" do
+      html = helper.render_assignment_outcome_markdown("# Count of launches")
+      expect(html).to include("# Count of launches")
+      expect(html).not_to include("<h1>")
+
+      html = helper.render_assignment_outcome_markdown("## Secondary metric")
+      expect(html).to include("## Secondary metric")
+      expect(html).not_to include("<h2>")
+
+      html = helper.render_assignment_outcome_markdown("### Subsection detail")
+      expect(html).to include("<h3>Subsection detail</h3>")
+      expect(html).not_to include("### Subsection detail")
+    end
+
+    it "still renders other markdown inside the outcome" do
+      html = helper.render_assignment_outcome_markdown("# **Bold** launches")
+      expect(html).to include("# <strong>Bold</strong> launches")
+      expect(html).not_to include("<h1>")
+    end
+  end
+
   describe '#assignment_outcome_consumer_assignment_label' do
     context 'when filter is active_consumer' do
       context 'when there are consumer assignments' do

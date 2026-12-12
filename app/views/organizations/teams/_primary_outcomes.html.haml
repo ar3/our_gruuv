@@ -11,20 +11,18 @@
         Manage primary outcomes
   .card-body
     - if primary_outcomes.any?
-      - primary_outcomes.each_with_index do |team_primary_outcome, index|
-        - outcome = team_primary_outcome.assignment_outcome
-        - assignment = outcome.assignment
-        .markdown-content.markdown-content--bordered{class: index == primary_outcomes.size - 1 ? "mb-0" : "mb-3"}
-          .d-flex.justify-content-between.align-items-start
-            .flex-grow-1
-              .markdown-content
-                = render_markdown(outcome.description)
-              %small.text-muted
-                From
-                = link_to assignment.title, organization_assignment_path(organization, assignment), class: "text-decoration-none"
-            .d-flex.flex-column.align-items-end.gap-1
-              %span.badge{class: assignment_outcome_type_badge_class(outcome)}
-                = assignment_outcome_type_label(outcome)
+      - grouped_primary_outcomes = grouped_assignment_outcomes(primary_outcomes.map(&:assignment_outcome))
+      - grouped_primary_outcomes.each_with_index do |group, group_index|
+        = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+        - group[:items].each_with_index do |outcome, index|
+          - assignment = outcome.assignment
+          - last_item = group_index == grouped_primary_outcomes.size - 1 && index == group[:items].size - 1
+          %div{class: (last_item ? "mb-0" : "mb-3")}
+            .markdown-content.markdown-content--bordered.mb-0{class: assignment_outcome_border_class(outcome)}
+              = render_assignment_outcome_markdown(outcome.description)
+            %small.d-block.text-muted.fst-italic.lh-sm.ps-3
+              —
+              = link_to assignment.title, organization_assignment_path(organization, assignment), class: "text-muted text-decoration-none"
     - else
       .alert.alert-light.mb-0
         %p.mb-0

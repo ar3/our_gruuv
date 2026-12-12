@@ -202,9 +202,11 @@
                     - if outcomes.any?
                       .mt-3
                         %h6 Outcomes:
-                        %ul.mb-0
-                          - outcomes.each do |outcome|
-                            %li= outcome.description
+                        - grouped_assignment_outcomes(outcomes).each do |group|
+                          = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+                          %ul.mb-0
+                            - group[:items].each do |outcome|
+                              %li= outcome.description
                     
                     / Assignment Abilities
                     - abilities = tenure.assignment.assignment_abilities.sort_by { |aa| aa.ability.name.downcase }

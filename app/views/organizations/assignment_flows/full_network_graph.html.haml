@@ -57,9 +57,11 @@
                         %small.text-muted= assignment.tagline
                       %td.col-5
                         - if assignment.assignment_outcomes.any?
-                          %ul.mb-0
-                            - assignment.assignment_outcomes.ordered.each do |outcome|
-                              %li= outcome.description
+                          - grouped_assignment_outcomes(assignment.assignment_outcomes).each do |group|
+                            = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+                            %ul.mb-0
+                              - group[:items].each do |outcome|
+                                %li= outcome.description
                         - else
                           %span.text-muted None
                       %td.col-2

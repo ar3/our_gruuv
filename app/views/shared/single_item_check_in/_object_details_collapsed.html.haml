@@ -49,11 +49,13 @@
           - if object.assignment_outcomes.any?
             .mb-2
               %strong Expected Outcomes
-              %ul.mb-0
-                - object.assignment_outcomes.ordered.each do |outcome|
-                  %li
-                    .markdown-content
-                      = render_markdown(outcome.description)
+              - grouped_assignment_outcomes(object.assignment_outcomes).each do |group|
+                = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+                %ul.mb-0
+                  - group[:items].each do |outcome|
+                    %li
+                      .markdown-content
+                        = render_assignment_outcome_markdown(outcome.description)
     - if more_details_url.present?
       .mt-2
         = link_to more_details_link_text, more_details_url, class: "btn btn-sm btn-outline-secondary"

@@ -27,7 +27,7 @@
     - if row[:outcomes].present?
       %ul.mt-0
         - row[:outcomes].each do |outcome|
-          %li.text-muted.markdown-content= render_markdown(outcome)
+          %li.text-muted.markdown-content= render_assignment_outcome_markdown(outcome)
     - else
       %span.text-muted outcomes to be determined
   %p.mb-2.text-muted

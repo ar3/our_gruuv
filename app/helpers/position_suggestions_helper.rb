@@ -44,8 +44,13 @@ module PositionSuggestionsHelper
     if assignment.assignment_outcomes.any?
       parts << tag.h6("Outcomes", class: "fw-semibold mb-1")
       outcomes_html = safe_join(
-        assignment.assignment_outcomes.map do |outcome|
-          tag.div(class: "markdown-content small mb-2") { render_markdown(outcome.description) }
+        AssignmentOutcome.grouped_for_display(assignment.assignment_outcomes).flat_map do |group|
+          [
+            tag.h6(group[:heading], class: "small text-muted fw-semibold mb-1 assignment-outcome-group-heading"),
+            *group[:items].map do |outcome|
+              tag.div(class: "markdown-content small mb-2") { render_assignment_outcome_markdown(outcome.description) }
+            end
+          ]
         end
       )
       parts << tag.div(class: "mb-3") { outcomes_html }

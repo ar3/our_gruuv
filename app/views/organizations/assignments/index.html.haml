@@ -195,7 +195,7 @@
                         %small.text-muted= assignment.tagline
                       %td
                         - if assignment.assignment_outcomes.any?
-                          - assignment.assignment_outcomes.each do |outcome|
+                          - assignment_outcomes_in_type_order(assignment.assignment_outcomes).each do |outcome|
                             = link_to edit_organization_assignment_assignment_outcome_path(@organization, assignment, outcome), class: "badge bg-light me-1 mb-1 text-decoration-none text-spice-#{outcome.outcome_type == 'sentiment' ? '1' : (outcome.outcome_type == 'activity_or_output' ? '3' : '2')}", data: {bs_toggle: 'tooltip', bs_title: outcome.description} do
                               = assignment_outcome_type_label(outcome)
                             %br

@@ -63,24 +63,24 @@
       .card-footer.bg-light
         .row.align-items-start
           .col-md-6
-            %small.text-muted.d-block.mb-2
-              %i.bi.bi-funnel.me-1
-              Filters:
+            .spotlight-footer-row.mb-0
+              %small.text-muted
+                %i.bi.bi-funnel.me-1
+                Filters:
               - if filter_pills.any?
                 - filter_pills.each do |pill|
                   %span.badge.rounded-pill.text-bg-secondary.me-1= pill.label
               - else
                 %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1 General teams
-            .d-flex.flex-wrap.gap-2.mb-2
-              .btn-group{role: "group", "aria-label" => "Team membership filter"}
-                = link_to "Show all Teams", teams_index_path_with(@organization, member_of: nil), class: "btn btn-sm #{@my_teams_filter ? 'btn-outline-secondary' : 'btn-primary'}"
-                = link_to "Show Just My Teams", teams_index_path_with(@organization, member_of: "me"), class: "btn btn-sm #{@my_teams_filter ? 'btn-primary' : 'btn-outline-secondary'}"
-              .btn-group{role: "group", "aria-label" => "Team type filter"}
-                = link_to "General teams", teams_index_path_with(@organization, team_types: nil), class: "btn btn-sm #{@team_types_filter == 'all' ? 'btn-outline-secondary' : 'btn-primary'}"
-                = link_to "All team types", teams_index_path_with(@organization, team_types: "all"), class: "btn btn-sm #{@team_types_filter == 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
-            %small.text-muted.d-block
-              Same filters can be set in
-              = link_to "Customize View", customize_view_organization_teams_path(@organization, customize_params), class: "link-secondary"
+              = link_to "Modify Filters", customize_view_organization_teams_path(@organization, customize_params), class: "link-secondary small ms-1"
+            .spotlight-footer-quick-filter.mt-2.mb-0
+              .btn-group.btn-group-xs{role: "group", "aria-label" => "Team membership filter"}
+                = link_to "Show all Teams", teams_index_path_with(@organization, member_of: nil), class: "btn #{@my_teams_filter ? 'btn-outline-secondary' : 'btn-primary'}"
+                = link_to "Show Just My Teams", teams_index_path_with(@organization, member_of: "me"), class: "btn #{@my_teams_filter ? 'btn-primary' : 'btn-outline-secondary'}"
+            .spotlight-footer-quick-filter.mt-2.mb-0
+              .btn-group.btn-group-xs{role: "group", "aria-label" => "Team type filter"}
+                = link_to "General teams", teams_index_path_with(@organization, team_types: nil), class: "btn #{@team_types_filter == 'all' ? 'btn-outline-secondary' : 'btn-primary'}"
+                = link_to "All team types", teams_index_path_with(@organization, team_types: "all"), class: "btn #{@team_types_filter == 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
           .col-md-6.text-md-end.mt-2.mt-md-0
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "View",
@@ -89,20 +89,25 @@
                      current_value: @view_style,
                      groups: TeamsIndexHelper::VIEW_STYLE_GROUPS,
                      path_for: ->(value) { teams_index_path_with(@organization, view: value) }
-            = render "organizations/goals/spotlight_footer_link_dropdown",
-                     label: "Sort",
-                     icon: "sort-down",
-                     current_label: teams_index_sort_label(@sort),
-                     current_value: @sort,
-                     options: TeamsIndexHelper::SORT_OPTIONS,
-                     path_for: ->(value) { teams_index_path_with(@organization, sort: value) }
-            = render "organizations/goals/spotlight_footer_link_dropdown",
-                     label: "Direction",
-                     icon: "arrow-down-up",
-                     current_label: teams_index_direction_label(@direction),
-                     current_value: @direction,
-                     options: TeamsIndexHelper::DIRECTION_OPTIONS,
-                     path_for: ->(value) { teams_index_path_with(@organization, direction: value) }
+            %small.text-muted.d-block
+              %i.bi.bi-sort-down.me-1
+              Sort:
+              - sort_popover_id = "spotlight-footer-sort-#{SecureRandom.hex(4)}"
+              %span.spotlight-footer-popover-wrap.d-inline
+                %button.btn.btn-link.btn-sm.p-0.text-decoration-underline.dropdown-toggle.text-muted.spotlight-footer-popover-toggle{type: "button", popovertarget: sort_popover_id, "aria-expanded" => "false", style: "border: none; box-shadow: none; font-weight: inherit; color: inherit; vertical-align: baseline;"}
+                  = teams_index_sort_label(@sort)
+                .spotlight-footer-popover.dropdown-menu{id: sort_popover_id, popover: "auto", data: { menu_end: "true" }}
+                  - TeamsIndexHelper::SORT_OPTIONS.each do |text, value|
+                    = link_to text, teams_index_path_with(@organization, sort: value), class: ["dropdown-item", ("active" if value.to_s == @sort.to_s)]
+              - direction_label = teams_index_direction_toggle_label(@direction)
+              - direction_icon = @direction.to_s == "desc" ? "sort-down" : "sort-up"
+              = link_to teams_index_direction_toggle_path(@organization, @direction),
+                        class: "btn btn-link btn-sm p-0 ms-1 text-muted align-baseline",
+                        title: direction_label,
+                        "aria-label" => direction_label,
+                        data: { bs_toggle: "tooltip", bs_placement: "top", test_id: "team-sort-direction" } do
+                %i.bi{class: "bi-#{direction_icon}"}
+                %span.visually-hidden= teams_index_direction_outcome_label(@direction)
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "Spotlight",
                      icon: "lightning",

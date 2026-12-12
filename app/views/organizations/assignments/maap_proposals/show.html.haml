@@ -82,11 +82,11 @@
         .markdown-content.mb-3= render_markdown(@payload.handbook.to_s)
         %h6.text-muted Outcomes
         - if @payload.outcomes.any?
-          - @payload.outcomes.each do |outcome|
-            .border.rounded.p-2.mb-2
-              %strong.d-block.mb-1= outcome["description"]
-              .d-flex.flex-wrap.gap-2.align-items-center
-                %span.badge.bg-secondary= assignment_outcome_type_label(outcome["outcome_type"])
+          - grouped_assignment_outcomes(@payload.outcomes).each do |group|
+            = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+            - group[:items].each do |outcome|
+              .markdown-content.markdown-content--bordered.mb-2{class: assignment_outcome_border_class(outcome)}
+                %strong.d-block.mb-1= outcome["description"]
                 - if outcome["id"].present?
                   %small.text-muted id #{outcome["id"]}
         - else

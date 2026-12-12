@@ -31,7 +31,7 @@
       %ul.mt-0
         - pa.assignment.outcomes.each do |outcome|
           %li.text-muted.markdown-content
-            = render_markdown(outcome.description)
+            = render_assignment_outcome_markdown(outcome.description)
     - else
       %span.text-muted outcomes to be determined
   

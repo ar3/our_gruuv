@@ -45,15 +45,13 @@
     - if @assignment.assignment_outcomes.any?
       .mb-4
         %h3.mb-3 Outcomes
-        - @assignment.assignment_outcomes.ordered.each do |outcome|
-          .mb-3
-            .markdown-content.markdown-content--bordered
-              .d-flex.justify-content-between.align-items-start
-                .flex-grow-1
-                  .markdown-content
-                    = render_markdown(outcome.description)
-                %span.badge{class: assignment_outcome_type_badge_class(outcome)}
-                  = assignment_outcome_type_label(outcome)
+        - grouped_assignment_outcomes(@assignment.assignment_outcomes).each do |group|
+          = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+          - group[:items].each do |outcome|
+            .mb-3
+              .markdown-content.markdown-content--bordered{class: assignment_outcome_border_class(outcome)}
+                .markdown-content
+                  = render_assignment_outcome_markdown(outcome.description)
     
     - if @assignment.required_activities.present?
       .mb-4

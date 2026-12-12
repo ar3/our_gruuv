@@ -32,38 +32,40 @@
         %h5.mb-3
           %i.bi.bi-list-check.me-2
           Edit Existing Outcomes
-        - @assignment.assignment_outcomes.ordered.each_with_index do |outcome, index|
-          .card.mb-3
-            .card-body
-              .row
-                .col-md-7
-                  .mb-3
-                    = form.label "outcome_description_#{outcome.id}", "Outcome", class: "form-label"
-                    = form.text_field "outcome_description_#{outcome.id}", 
-                        value: outcome.description, 
-                        class: "form-control"
-                .col-md-3
-                  .mb-3{"data-controller" => "outcome-type-caption"}
-                    = form.label "outcome_type_#{outcome.id}", "Type", class: "form-label"
-                    = form.select "outcome_type_#{outcome.id}",
-                        options_for_select(assignment_outcome_type_options, outcome.outcome_type),
-                        {},
-                        { class: "form-select",
-                          data: { outcome_type_caption_target: "select", action: "change->outcome-type-caption#sync" } }
-                    %small.form-text.text-muted.d-block.mt-1{class: outcome.outcome_type == "activity_or_output" ? nil : "d-none",
-                      data: { outcome_type_caption_target: "caption" }}
-                      = AssignmentOutcome::ACTIVITY_OR_OUTPUT_TYPE_CAPTION
-                .col-md-2
-                  .mb-3
-                    = form.label "outcome_delete_#{outcome.id}", "-", class: "form-label"
-                    .form-check
-                      = form.check_box "outcome_delete_#{outcome.id}", 
-                        class: "form-check-input",
-                        id: "outcome_delete_#{outcome.id}"
-                      = form.label "outcome_delete_#{outcome.id}", 
-                        "Delete", 
-                        class: "form-check-label",
-                        for: "outcome_delete_#{outcome.id}"
+        - grouped_assignment_outcomes(@assignment.assignment_outcomes).each do |group|
+          = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+          - group[:items].each do |outcome|
+            .card.mb-3
+              .card-body
+                .row
+                  .col-md-7
+                    .mb-3
+                      = form.label "outcome_description_#{outcome.id}", "Outcome", class: "form-label"
+                      = form.text_field "outcome_description_#{outcome.id}",
+                          value: outcome.description,
+                          class: "form-control"
+                  .col-md-3
+                    .mb-3{"data-controller" => "outcome-type-caption"}
+                      = form.label "outcome_type_#{outcome.id}", "Type", class: "form-label"
+                      = form.select "outcome_type_#{outcome.id}",
+                          options_for_select(assignment_outcome_type_options, outcome.outcome_type),
+                          {},
+                          { class: "form-select",
+                            data: { outcome_type_caption_target: "select", action: "change->outcome-type-caption#sync" } }
+                      %small.form-text.text-muted.d-block.mt-1{class: outcome.outcome_type == "activity_or_output" ? nil : "d-none",
+                        data: { outcome_type_caption_target: "caption" }}
+                        = AssignmentOutcome::ACTIVITY_OR_OUTPUT_TYPE_CAPTION
+                  .col-md-2
+                    .mb-3
+                      = form.label "outcome_delete_#{outcome.id}", "-", class: "form-label"
+                      .form-check
+                        = form.check_box "outcome_delete_#{outcome.id}",
+                          class: "form-check-input",
+                          id: "outcome_delete_#{outcome.id}"
+                        = form.label "outcome_delete_#{outcome.id}",
+                          "Delete",
+                          class: "form-check-label",
+                          for: "outcome_delete_#{outcome.id}"
       
 .row
   .col-md-12
