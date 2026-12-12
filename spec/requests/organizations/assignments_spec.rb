@@ -34,6 +34,43 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include('Assignments')
       end
 
+      it 'shows the standard spotlight footer with membership chips and sort direction' do
+        get organization_assignments_path(organization)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Modify Filters')
+        expect(response.body).to include('btn-group-xs')
+        expect(response.body).to include('spotlight-footer-quick-filter')
+        expect(response.body).to include('All assignments')
+        expect(response.body).to include('My current assignments')
+        expect(response.body).to include('My possible assignments')
+        expect(response.body).to include('assignment-sort-direction')
+        expect(response.body).to include('Sort:')
+        expect(response.body).to include('By Department')
+        expect(response.body).to include('None')
+        expect(response.body).to include('spotlight-footer-popover')
+      end
+
+      it 'filters the index to my current and possible assignments' do
+        held = create(:assignment, company: organization, title: 'Held Assignment')
+        create(:assignment_tenure, teammate: person_teammate, assignment: held, anticipated_energy_percentage: 40)
+        tenure = create(:employment_tenure, company: organization, company_teammate: person_teammate)
+        on_position = create(:assignment, company: organization, title: 'Position Required Assignment')
+        create(:position_assignment, position: tenure.position, assignment: on_position, assignment_type: 'required')
+        unrelated = create(:assignment, company: organization, title: 'Unrelated Assignment')
+
+        get organization_assignments_path(organization, membership: 'current')
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include(held.title)
+        expect(response.body).not_to include(on_position.title)
+        expect(response.body).not_to include(unrelated.title)
+
+        get organization_assignments_path(organization, membership: 'possible')
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include(held.title)
+        expect(response.body).to include(on_position.title)
+        expect(response.body).not_to include(unrelated.title)
+      end
+
       it 'shows object lens header with page help and suggest-assignment control for non-creators' do
         get organization_assignments_path(organization)
         expect(response).to have_http_status(:success)

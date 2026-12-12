@@ -22,7 +22,7 @@
           .mb-3
             %label.form-label Departments
             - root_company = @organization.root_company || @organization
-            - departments = root_company.descendants.select { |org| org.department? }
+            - departments = Department.for_company(root_company).active.ordered
             - selected_departments = (@current_filters[:departments] || []).map(&:to_s)
             .row.g-2
               / Add "No Department" option for assignments with nil department
@@ -37,6 +37,20 @@
                     = check_box_tag 'departments[]', department.id, selected_departments.include?(department.id.to_s), class: 'form-check-input', id: "department_#{department.id}"
                     = label_tag "department_#{department.id}", department.display_name, class: 'form-check-label'
           
+          .mb-3
+            %label.form-label Membership
+            .form-check
+              = radio_button_tag "membership", "all", @current_membership != "current" && @current_membership != "possible", class: "form-check-input", id: "membership_all"
+              = label_tag "membership_all", "All assignments", class: "form-check-label"
+            .form-check
+              = radio_button_tag "membership", "current", @current_membership == "current", class: "form-check-input", id: "membership_current"
+              = label_tag "membership_current", "My current assignments", class: "form-check-label"
+            .form-check
+              = radio_button_tag "membership", "possible", @current_membership == "possible", class: "form-check-input", id: "membership_possible"
+              = label_tag "membership_possible", "My possible assignments", class: "form-check-label"
+            %p.small.text-muted.mb-0
+              Current = assignments you hold. Possible = those plus required/suggested on your current and target positions.
+
           .mb-3
             %label.form-label Outcomes
             .btn-group.w-100{role: "group", "aria-label": "Outcomes filter"}
@@ -89,12 +103,11 @@
           %label.form-label.fw-bold Select What Order You See Them In
           .mb-3
             %label.form-label Sort By
-            - sort_options = [['Department and Title', 'department_and_title'], ['Title (A-Z)', 'title'], ['Title (Z-A)', 'title_desc'], ['Company (A-Z)', 'company'], ['Company (Z-A)', 'company_desc'], ['Most Outcomes', 'outcomes'], ['Fewest Outcomes', 'outcomes_desc'], ['Most Abilities', 'abilities'], ['Fewest Abilities', 'abilities_desc']]
-            = select_tag 'sort', options_for_select(sort_options, @current_sort), class: 'form-select', id: 'sort_select'
+            = select_tag "sort", options_for_select(AssignmentsHelper::ASSIGNMENT_INDEX_SORT_OPTIONS, @current_sort), class: "form-select", id: "sort_select"
           .mb-3
             %label.form-label Direction
-            - direction_options = [['Ascending', 'asc'], ['Descending', 'desc']]
-            = select_tag 'direction', options_for_select(direction_options, @current_filters[:direction] || 'asc'), class: 'form-select', id: 'direction_select'
+            - direction_options = [["Ascending", "asc"], ["Descending", "desc"]]
+            = select_tag "direction", options_for_select(direction_options, @current_direction || "asc"), class: "form-select", id: "direction_select"
 
   .row
     .col-md-4
@@ -107,8 +120,11 @@
         .card-body
           %label.form-label.fw-bold Select the Spotlight for Them
           .form-check
-            = radio_button_tag 'spotlight', 'by_department', (@current_spotlight.blank? || @current_spotlight == 'by_department'), class: 'form-check-input', id: 'spotlight_by_department'
-            = label_tag 'spotlight_by_department', 'By Department', class: 'form-check-label'
+            = radio_button_tag "spotlight", "by_department", (@current_spotlight.blank? || @current_spotlight == "by_department"), class: "form-check-input", id: "spotlight_by_department"
+            = label_tag "spotlight_by_department", "By Department", class: "form-check-label"
+          .form-check
+            = radio_button_tag "spotlight", "none", @current_spotlight == "none", class: "form-check-input", id: "spotlight_none"
+            = label_tag "spotlight_none", "None", class: "form-check-label"
 
   .row
     .col-12

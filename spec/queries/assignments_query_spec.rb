@@ -199,19 +199,80 @@ RSpec.describe AssignmentsQuery, type: :query do
         expect(b_index).to be < z_index
       end
 
-      it 'sorts by title descending' do
+      it 'sorts by title descending via legacy sort key' do
         query = AssignmentsQuery.new(organization, { sort: 'title_desc' }, current_person: person, policy_scope: policy_scope)
         results = query.call.to_a
-        
+
         a_index = results.index(assignment_a)
         b_index = results.index(assignment_b)
         z_index = results.index(assignment_z)
-        
+
         expect(a_index).not_to be_nil
         expect(b_index).not_to be_nil
         expect(z_index).not_to be_nil
         expect(z_index).to be < b_index
         expect(b_index).to be < a_index
+        expect(query.current_sort_field).to eq('title')
+        expect(query.current_direction).to eq('desc')
+      end
+
+      it 'sorts by title descending via sort field and direction' do
+        query = AssignmentsQuery.new(
+          organization,
+          { sort: 'title', direction: 'desc' },
+          current_person: person,
+          policy_scope: policy_scope
+        )
+        results = query.call.to_a
+
+        expect(results.index(assignment_z)).to be < results.index(assignment_a)
+      end
+    end
+
+    context 'membership filters' do
+      let!(:held) { create(:assignment, company: organization, title: 'Held') }
+      let!(:on_current_position) { create(:assignment, company: organization, title: 'On Current Position') }
+      let!(:on_future_position) { create(:assignment, company: organization, title: 'On Future Position') }
+      let!(:unrelated) { create(:assignment, company: organization, title: 'Unrelated') }
+
+      before do
+        create(:assignment_tenure, teammate: teammate, assignment: held, anticipated_energy_percentage: 50)
+        tenure = create(:employment_tenure, company: organization, company_teammate: teammate)
+        create(:position_assignment, position: tenure.position, assignment: on_current_position, assignment_type: "required")
+        future_level = create(:position_level, position_major_level: tenure.position.title.position_major_level, level: "9.0")
+        future = create(
+          :position,
+          title: tenure.position.title,
+          position_level: future_level
+        )
+        create(:position_assignment, position: future, assignment: on_future_position, assignment_type: "suggested")
+        teammate.update!(next_goal_position: future)
+      end
+
+      it 'filters to currently held assignments' do
+        query = AssignmentsQuery.new(
+          organization,
+          { membership: 'current' },
+          current_person: person,
+          current_teammate: teammate,
+          policy_scope: policy_scope
+        )
+        results = query.call
+        expect(results).to include(held)
+        expect(results).not_to include(on_current_position, on_future_position, unrelated)
+      end
+
+      it 'filters to held plus current and future position required/suggested' do
+        query = AssignmentsQuery.new(
+          organization,
+          { membership: 'possible' },
+          current_person: person,
+          current_teammate: teammate,
+          policy_scope: policy_scope
+        )
+        results = query.call
+        expect(results).to include(held, on_current_position, on_future_position)
+        expect(results).not_to include(unrelated)
       end
     end
   end

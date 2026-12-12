@@ -19,9 +19,10 @@ class Organizations::AssignmentsController < ApplicationController
       @organization,
       params,
       current_person: current_person,
+      current_teammate: current_company_teammate,
       policy_scope: policy_scope(Assignment)
     )
-    
+
     # Eager-load associations used by index view to avoid N+1 (abilities / assignment_abilities)
     @assignments = query.call.includes(
       :department,
@@ -40,17 +41,18 @@ class Organizations::AssignmentsController < ApplicationController
 
     # Set current filters, sort, view, and spotlight for view
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_membership = query.current_membership
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
-    
+
     # Calculate spotlight stats for by_department (after filters, before sorting)
-    if @current_spotlight == 'by_department'
-      # Use filtered assignments for spotlight stats (load into array to preserve filters)
+    if @current_spotlight == "by_department"
       filtered_assignments_array = @assignments.to_a
       @spotlight_stats = calculate_by_department_stats(filtered_assignments_array)
     end
-    
+
     render layout: determine_layout
   end
 
@@ -342,10 +344,17 @@ class Organizations::AssignmentsController < ApplicationController
     authorize @organization, :show?
     
     # Use query object to get current state (no policy_scope needed for filters only)
-    query = AssignmentsQuery.new(@organization, params, current_person: current_person)
+    query = AssignmentsQuery.new(
+      @organization,
+      params,
+      current_person: current_person,
+      current_teammate: current_company_teammate
+    )
     @current_filters = query.current_filters
     @current_show_archived = query.show_archived?
-    @current_sort = query.current_sort
+    @current_membership = query.current_membership
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
     
@@ -452,6 +461,7 @@ class Organizations::AssignmentsController < ApplicationController
       end
       redirect_params[:departments] = departments_value if departments_value.present?
     end
+    redirect_params[:membership] = params[:membership] if params[:membership].to_s.in?(%w[current possible])
     redirect_params[:outcomes_filter] = params[:outcomes_filter] if params[:outcomes_filter].present?
     redirect_params[:abilities_filter] = params[:abilities_filter] if params[:abilities_filter].present?
     redirect_params[:connections_filter] = params[:connections_filter] if params[:connections_filter].present?

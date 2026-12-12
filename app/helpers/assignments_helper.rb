@@ -1,4 +1,60 @@
 module AssignmentsHelper
+  ASSIGNMENT_INDEX_SORT_OPTIONS = [
+    ["Department and Title", "department_and_title"],
+    ["Title", "title"],
+    ["Company", "company"],
+    ["Outcomes", "outcomes"],
+    ["Abilities", "abilities"]
+  ].freeze
+
+  ASSIGNMENT_INDEX_VIEW_OPTIONS = [["Table", "table"]].freeze
+
+  ASSIGNMENT_INDEX_SPOTLIGHT_OPTIONS = [
+    ["By Department", "by_department"],
+    ["None", "none"]
+  ].freeze
+
+  def assignments_index_path_with(organization, overrides = {})
+    query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
+    query = query.except("controller", "action", "id", "organization_id")
+    query = query.compact_blank
+    organization_assignments_path(organization, query)
+  end
+
+  def assignment_index_sort_label(field = @current_sort)
+    ASSIGNMENT_INDEX_SORT_OPTIONS.find { |_label, value| value == field.to_s }&.first || "Department and Title"
+  end
+
+  def assignment_index_view_label(view = @current_view)
+    ASSIGNMENT_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "Table"
+  end
+
+  def assignment_index_spotlight_label(spotlight = @current_spotlight)
+    ASSIGNMENT_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "By Department"
+  end
+
+  def assignment_index_direction_outcome_label(field, direction)
+    descending = direction.to_s == "desc"
+    case field.to_s
+    when "title", "company", "department_and_title"
+      descending ? "Z to A" : "A to Z"
+    when "outcomes", "abilities"
+      descending ? "Most first" : "Fewest first"
+    else
+      descending ? "Descending" : "Ascending"
+    end
+  end
+
+  def assignment_index_direction_toggle_label(field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{assignment_index_direction_outcome_label(field, next_direction)}"
+  end
+
+  def assignment_index_direction_toggle_path(organization, field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    assignments_index_path_with(organization, sort: field, direction: next_direction)
+  end
+
   def assignments_current_view_name
     return 'Assignment View' unless action_name
 
