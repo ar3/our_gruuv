@@ -11,6 +11,8 @@
         Manage primary outcomes
   .card-body
     - if primary_outcomes.any?
+      %p.small.text-muted.mb-3
+        You can rely on #{team.name} to work together to produce the following outcomes…
       - grouped_primary_outcomes = grouped_assignment_outcomes(primary_outcomes.map(&:assignment_outcome))
       - grouped_primary_outcomes.each_with_index do |group, group_index|
         = render "shared/assignments/outcome_group_heading", heading: group[:heading]

@@ -9,6 +9,9 @@
 - content_for :return_text do
   = @return_text || 'Back to Assignments'
 
+- can_update = policy(@assignment_outcome).update?
+- field_opts = can_update ? {} : { disabled: true }
+
 = form_with model: [@organization, @assignment, @assignment_outcome], url: organization_assignment_assignment_outcome_path(@organization, @assignment, @assignment_outcome), local: true do |form|
   .row
     .col-md-8
@@ -24,50 +27,50 @@
               %ul.mb-0
                 - @assignment_outcome.errors.full_messages.each do |message|
                   %li= message
-          
+
+          - unless can_update
+            .alert.alert-light.border.small.mb-3
+              %i.bi.bi-info-circle.me-1
+              You can review these settings. Only MAAP admins and maintainers of this assignment can save changes.
+
           .mb-3
             = form.label :description, class: 'form-label' do
               Description
               %span.text-danger *
-            = form.text_area :description, class: 'form-control', rows: 3, required: true
-          
+            = form.text_area :description, { class: 'form-control', rows: 3, required: true }.merge(field_opts)
+
           .mb-3{"data-controller" => "outcome-type-caption"}
             = form.label :outcome_type, class: 'form-label' do
               Type
               %span.text-danger *
-            = form.select :outcome_type, options_for_select(assignment_outcome_type_options, @assignment_outcome.outcome_type), {}, { class: 'form-select', required: true, data: { outcome_type_caption_target: "select", action: "change->outcome-type-caption#sync" } }
+            = form.select :outcome_type, options_for_select(assignment_outcome_type_options, @assignment_outcome.outcome_type), {}, { class: 'form-select', required: true, data: { outcome_type_caption_target: "select", action: "change->outcome-type-caption#sync" } }.merge(field_opts)
             %small.form-text.text-muted.d-block.mt-1{class: @assignment_outcome.outcome_type == "activity_or_output" ? nil : "d-none",
               data: { outcome_type_caption_target: "caption" }}
               = AssignmentOutcome::ACTIVITY_OR_OUTPUT_TYPE_CAPTION
-          
+
           .mb-3
             = form.label :progress_report_url, 'Progress Report URL', class: 'form-label'
-            = form.url_field :progress_report_url, class: 'form-control', placeholder: 'https://example.com/report'
+            = form.url_field :progress_report_url, { class: 'form-control', placeholder: 'https://example.com/report' }.merge(field_opts)
             %small.form-text.text-muted Where can we find the data for this outcome?
-          
+
           .mb-3
             = form.label :management_relationship_filter, 'Who to Ask: Management Relationship', class: 'form-label'
-            = form.select :management_relationship_filter, options_for_select([['Doesn\'t matter', ''], ['Actively a direct employee of the Assignment holder', 'direct_employee'], ['Actively the direct manager of the Assignment holder', 'direct_manager'], ['No managerial relationship with assignment holder', 'no_relationship']], @assignment_outcome.management_relationship_filter), {}, { class: 'form-select' }
+            = form.select :management_relationship_filter, options_for_select([['Doesn\'t matter', ''], ['Actively a direct employee of the Assignment holder', 'direct_employee'], ['Actively the direct manager of the Assignment holder', 'direct_manager'], ['No managerial relationship with assignment holder', 'no_relationship']], @assignment_outcome.management_relationship_filter), {}, { class: 'form-select' }.merge(field_opts)
             %small.form-text.text-muted Filter who should be asked based on management relationship
-          
+
           .mb-3
             = form.label :team_relationship_filter, 'Who to Ask: Team Relationship', class: 'form-label'
-            = form.select :team_relationship_filter, options_for_select([['Doesn\'t matter', ''], ['On the same team as the Assignment holder', 'same_team'], ['Not on the same team as the Assignment holder', 'different_team']], @assignment_outcome.team_relationship_filter), {}, { class: 'form-select' }
+            = form.select :team_relationship_filter, options_for_select([['Doesn\'t matter', ''], ['On the same team as the Assignment holder', 'same_team'], ['Not on the same team as the Assignment holder', 'different_team']], @assignment_outcome.team_relationship_filter), {}, { class: 'form-select' }.merge(field_opts)
             %small.form-text.text-muted Filter who should be asked based on team relationship
-          
+
           .mb-3
             = form.label :consumer_assignment_filter, 'Who to Ask: Consumer Assignment Relationship', class: 'form-label'
-            = form.select :consumer_assignment_filter, options_for_select([['Doesn\'t matter', ''], ['Teammate is currently an active ConsumerAssignment holder to this SupplierAssignment', 'active_consumer'], ['Teammate is not currently an active ConsumerAssignment holder to this SupplierAssignment', 'not_consumer']], @assignment_outcome.consumer_assignment_filter), {}, { class: 'form-select' }
+            = form.select :consumer_assignment_filter, options_for_select([['Doesn\'t matter', ''], ['Teammate is currently an active ConsumerAssignment holder to this SupplierAssignment', 'active_consumer'], ['Teammate is not currently an active ConsumerAssignment holder to this SupplierAssignment', 'not_consumer']], @assignment_outcome.consumer_assignment_filter), {}, { class: 'form-select' }.merge(field_opts)
             %small.form-text.text-muted Filter who should be asked based on consumer assignment relationship
-          
+
           .d-flex.align-items-center.gap-2.mt-4
-            - can_update = policy(@assignment_outcome).update?
             - if can_update
               = form.submit 'Save Outcome', class: 'btn btn-primary'
             - else
-              .d-flex.align-items-center.gap-2.w-100
-                .flex-grow-1
-                  = form.submit 'Save Outcome', class: 'btn btn-primary', disabled: true, style: 'opacity: 0.6; cursor: not-allowed;'
-                %i.bi.bi-exclamation-triangle.text-warning{data: {bs_toggle: 'tooltip', bs_title: 'Requires MAAP management permission'}}
+              = form.submit 'Save Outcome', class: 'btn btn-primary', disabled: true
             = link_to 'Cancel', @return_url || organization_assignments_path(@organization), class: 'btn btn-outline-secondary'
-      

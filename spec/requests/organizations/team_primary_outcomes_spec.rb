@@ -39,6 +39,7 @@ RSpec.describe "Team primary outcomes", type: :request do
       get organization_team_path(organization, team)
 
       expect(response).to have_http_status(:success)
+      expect(response.body).to include("You can rely on #{team.name} to work together to produce the following outcomes")
       expect(response.body).to include("Incidents resolved within SLA")
       expect(response.body).to include("Incident Commander")
       expect(response.body).to include("markdown-content--bordered")
@@ -48,6 +49,7 @@ RSpec.describe "Team primary outcomes", type: :request do
       expect(response.body).not_to include(">From")
       expect(response.body).not_to match(/badge[^>]*>\s*Quantitative/)
       expect(response.body.index("Primary Outcomes")).to be < response.body.index("Team Assignments")
+      expect(response.body.index("You can rely on #{team.name}")).to be < response.body.index("Quantitative Outcomes")
       expect(response.body.index("Incidents resolved within SLA")).to be < response.body.index("Incident Commander")
     end
 

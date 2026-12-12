@@ -421,6 +421,14 @@ h4, h5, h6 {
   li {
     margin-bottom: 0.25rem;
   }
+
+  // Trailing block margin creates empty space under single-line assignment outcomes.
+  > :last-child,
+  p:last-child,
+  ul:last-child,
+  ol:last-child {
+    margin-bottom: 0;
+  }
   
   blockquote {
     border-left: 4px solid #007bff;

@@ -318,6 +318,33 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include('No current holders')
       end
 
+      it 'lists teams that need this assignment between holders and accountability flow' do
+        required_team = create(:team, company: organization, name: 'Core Squad')
+        nice_team = create(:team, company: organization, name: 'Orbit Crew')
+        create(:team_assignment_need, team: required_team, assignment: assignment, need_type: 'required')
+        create(:team_assignment_need, :nice_to_have, team: nice_team, assignment: assignment)
+
+        get organization_assignment_path(organization, assignment)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Teams That Need This Assignment')
+        expect(response.body).to include('Required for the team')
+        expect(response.body).to include('Nice-to-have for the team')
+        expect(response.body).to include('Core Squad')
+        expect(response.body).to include('Orbit Crew')
+        expect(response.body).to include(organization_team_path(organization, required_team))
+        expect(response.body.index('Current Holders of This Assignment')).to be < response.body.index('Teams That Need This Assignment')
+        expect(response.body.index('Teams That Need This Assignment')).to be < response.body.index('Assignment Accountability Flow')
+      end
+
+      it 'shows an empty state when no teams need the assignment' do
+        get organization_assignment_path(organization, assignment)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Teams That Need This Assignment')
+        expect(response.body).to include('No teams currently list this assignment as a need.')
+      end
+
       it 'shows analytics section with all metrics' do
         teammate1 = create(:teammate, person: create(:person), organization: organization)
         teammate2 = create(:teammate, person: create(:person), organization: organization)
@@ -604,35 +631,40 @@ RSpec.describe 'Organizations::Assignments', type: :request do
             progress_report_url: 'https://example.com/report')
         end
 
-        it 'shows "Add add\'l config" link when outcome has no additional config' do
+        it 'shows a gear icon linking to outcome settings for each outcome' do
           get organization_assignment_path(organization, assignment)
           expect(response).to have_http_status(:success)
-          expect(response.body).to include("Add add&#39;l config")
+          expect(response.body).to include('bi-gear')
+          expect(response.body).to include('Outcome settings')
+          expect(response.body).not_to include("Add add&#39;l config")
+          expect(response.body).not_to include("Modify/View add&#39;l config")
           expect(response.body).to include(edit_organization_assignment_assignment_outcome_path(organization, assignment, outcome_no_config))
-        end
-
-        it 'shows "Modify/View add\'l config" link when outcome has additional config' do
-          get organization_assignment_path(organization, assignment)
-          expect(response).to have_http_status(:success)
-          expect(response.body).to include("Modify/View add&#39;l config")
           expect(response.body).to include(edit_organization_assignment_assignment_outcome_path(organization, assignment, outcome_with_config))
-        end
-
-        it 'links the additional configuration badge to the outcome edit page' do
-          get organization_assignment_path(organization, assignment)
-          expect(response).to have_http_status(:success)
-          edit_path = edit_organization_assignment_assignment_outcome_path(organization, assignment, outcome_no_config)
-          expect(response.body).to include(edit_path)
         end
 
         it 'displays outcome description as plain text (not wrapped in a link)' do
           get organization_assignment_path(organization, assignment)
           expect(response.body).to include('Outcome with no config')
           expect(response.body).to include('Outcome with config')
-          # Each outcome edit path should appear only once (for the badge), not for the description
+          # Each outcome edit path should appear only once (for the gear), not for the description
           expect(response.body.scan(edit_organization_assignment_assignment_outcome_path(organization, assignment, outcome_no_config)).size).to eq(1)
           expect(response.body.scan(edit_organization_assignment_assignment_outcome_path(organization, assignment, outcome_with_config)).size).to eq(1)
         end
+      end
+    end
+
+    context 'when user is a regular teammate without MAAP permission' do
+      before do
+        person_teammate
+        sign_in_as_teammate_for_request(person, organization)
+      end
+
+      it 'still shows the outcome settings gear' do
+        outcome = create(:assignment_outcome, assignment: assignment, description: 'Visible outcome')
+        get organization_assignment_path(organization, assignment)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('bi-gear')
+        expect(response.body).to include(edit_organization_assignment_assignment_outcome_path(organization, assignment, outcome))
       end
     end
 

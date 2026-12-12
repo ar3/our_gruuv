@@ -62,9 +62,9 @@ RSpec.describe Organizations::Assignments::AssignmentOutcomesController, type: :
         sign_in_as_teammate(regular_person, organization)
       end
 
-      it 'denies access' do
+      it 'allows read-only access' do
         get :edit, params: { organization_id: organization.id, assignment_id: assignment.id, id: assignment_outcome.id }
-        expect(response).to redirect_to(root_path)
+        expect(response).to have_http_status(:success)
       end
     end
   end

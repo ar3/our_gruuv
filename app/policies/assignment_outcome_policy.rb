@@ -17,17 +17,19 @@ class AssignmentOutcomePolicy < ApplicationPolicy
     true
   end
 
+  # Anyone who can view the outcome can open the settings page (read-only unless update?).
   def edit?
-    return true if admin_bypass?
-    return false unless viewing_teammate
-    return false unless record.assignment
-    
-    # Only admins or users with MAAP permissions can edit outcomes
-    viewing_teammate.person&.og_admin? || user_has_maap_permission?
+    show?
   end
 
   def update?
-    edit?
+    return true if admin_bypass?
+    return false unless viewing_teammate
+    return false unless record.assignment
+
+    return true if viewing_teammate.person&.og_admin?
+    return true if user_has_maap_permission?
+    record.assignment.maintained_by?(viewing_teammate)
   end
 
   # Override actual_organization to get organization from assignment

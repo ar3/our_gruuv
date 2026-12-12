@@ -210,6 +210,13 @@ class Organizations::AssignmentsController < ApplicationController
       .joins(position: [:title, :position_level])
       .order('position_assignments.assignment_type, titles.external_title, position_levels.level')
 
+    # Active teams that list this assignment as a need (required / nice-to-have)
+    @team_assignment_needs = @assignment.team_assignment_needs
+      .joins(:team)
+      .merge(Team.active)
+      .includes(:team)
+      .order(Arel.sql("CASE team_assignment_needs.need_type WHEN 'required' THEN 0 ELSE 1 END"), "teams.name ASC")
+
     @assignment_clarity_run = @assignment.latest_assignment_clarity_consultation
 
     assign_public_kudos_for_rateable_card!(

@@ -80,9 +80,29 @@ RSpec.describe 'Organizations::Assignments::AssignmentOutcomes', type: :request 
         sign_in_as_teammate_for_request(regular_person, organization)
       end
 
-      it 'denies access' do
+      it 'allows read-only access to review outcome settings' do
         get edit_organization_assignment_assignment_outcome_path(organization, assignment, assignment_outcome)
-        expect(response).to redirect_to(root_path)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Edit Outcome')
+        expect(response.body).to include('You can review these settings')
+        expect(response.body).to include('disabled')
+        expect(response.body).to include('Save Outcome')
+      end
+    end
+
+    context 'when user is an assignment maintainer' do
+      before do
+        regular_teammate
+        create(:object_maintainer, maintainable: assignment, company_teammate: regular_teammate, added_by: maap_teammate)
+        sign_in_as_teammate_for_request(regular_person, organization)
+      end
+
+      it 'shows an enabled save button' do
+        get edit_organization_assignment_assignment_outcome_path(organization, assignment, assignment_outcome)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Save Outcome')
+        expect(response.body).not_to include('You can review these settings')
+        expect(response.body).not_to match(/type="submit"[^>]*disabled/)
       end
     end
 
@@ -210,12 +230,27 @@ RSpec.describe 'Organizations::Assignments::AssignmentOutcomes', type: :request 
         sign_in_as_teammate_for_request(regular_person, organization)
       end
 
-      it 'denies access' do
+      it 'denies update' do
         patch organization_assignment_assignment_outcome_path(organization, assignment, assignment_outcome), params: update_params
         
         expect(response).to redirect_to(root_path)
         assignment_outcome.reload
         expect(assignment_outcome.description).to eq('Test Outcome')
+      end
+    end
+
+    context 'when user is an assignment maintainer' do
+      before do
+        regular_teammate
+        create(:object_maintainer, maintainable: assignment, company_teammate: regular_teammate, added_by: maap_teammate)
+        sign_in_as_teammate_for_request(regular_person, organization)
+      end
+
+      it 'updates the outcome' do
+        patch organization_assignment_assignment_outcome_path(organization, assignment, assignment_outcome), params: update_params
+
+        assignment_outcome.reload
+        expect(assignment_outcome.description).to eq('Updated Outcome Description')
       end
     end
 
