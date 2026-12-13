@@ -92,8 +92,13 @@
       .card.mb-4
         .card-body
           %label.form-label.fw-bold Select What Order You See Them In
-          - sort_options = [['Seat Needed By (Earliest)', 'seat_needed_by'], ['Seat Needed By (Latest)', 'seat_needed_by_desc'], ['Title (A-Z)', 'title'], ['Title (Z-A)', 'title_desc'], ['State', 'state'], ['Created Date (Newest)', 'created_at'], ['Created Date (Oldest)', 'created_at_asc']]
-          = select_tag 'sort', options_for_select(sort_options, @current_sort), class: 'form-select', id: 'sort_select'
+          .mb-3
+            %label.form-label Sort By
+            = select_tag "sort", options_for_select(SeatsHelper::SEAT_INDEX_SORT_OPTIONS, @current_sort), class: "form-select", id: "sort_select"
+          .mb-3
+            %label.form-label Direction
+            - direction_options = [["Ascending", "asc"], ["Descending", "desc"]]
+            = select_tag "direction", options_for_select(direction_options, @current_direction || "asc"), class: "form-select", id: "direction_select"
   .row
     .col-md-4
       .mb-4
@@ -119,6 +124,21 @@
             = label_tag 'view_seat_maap_health', class: 'form-check-label' do
               %i.bi.bi-heart-pulse.me-2
               MAAP Maturity/Health View
+  .row
+    .col-md-4
+      .mb-4
+        %h2 Select the Spotlight for Them
+
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold Select the Spotlight for Them
+          .form-check
+            = radio_button_tag "spotlight", "coverage_overview", @current_spotlight != "none", class: "form-check-input", id: "spotlight_coverage_overview"
+            = label_tag "spotlight_coverage_overview", "Coverage overview", class: "form-check-label"
+          .form-check
+            = radio_button_tag "spotlight", "none", @current_spotlight == "none", class: "form-check-input", id: "spotlight_none"
+            = label_tag "spotlight_none", "No Spotlight", class: "form-check-label"
   .row
     .col-12
       / Form Actions

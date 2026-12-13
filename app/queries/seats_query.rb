@@ -1,4 +1,18 @@
+# frozen_string_literal: true
+
 class SeatsQuery
+  SORT_FIELDS = %w[seat_needed_by title state created_at].freeze
+  DEFAULT_SORT_FIELD = "seat_needed_by"
+  VIEW_STYLES = %w[table table_with_employee seat_maap_health seat_hierarchy].freeze
+  SPOTLIGHTS = %w[coverage_overview none].freeze
+
+  # Combined keys that are not also valid SORT_FIELDS.
+  LEGACY_SORT_MAP = {
+    "seat_needed_by_desc" => %w[seat_needed_by desc],
+    "title_desc" => %w[title desc],
+    "created_at_asc" => %w[created_at asc]
+  }.freeze
+
   attr_reader :organization, :params
 
   def initialize(organization, params = {})
@@ -21,13 +35,36 @@ class SeatsQuery
     filters
   end
 
+  def current_sort_field
+    sort_field_and_direction.first
+  end
+
+  def current_direction
+    sort_field_and_direction.last
+  end
+
   def current_sort
-    params[:sort] || 'seat_needed_by'
+    current_sort_field
   end
 
   def current_view
     return params[:view] if params[:view].present?
-    'table' # Default to table view
+
+    "table"
+  end
+
+  def current_spotlight
+    value = params[:spotlight].to_s
+    return value if SPOTLIGHTS.include?(value)
+
+    "coverage_overview"
+  end
+
+  def current_has_direct_reports
+    value = params[:has_direct_reports].to_s
+    return value if %w[true false].include?(value)
+
+    "all"
   end
 
   def has_active_filters?
@@ -54,34 +91,54 @@ class SeatsQuery
     return seats unless params[:has_direct_reports].present?
 
     case params[:has_direct_reports].to_s
-    when 'true'
-      # Seats that have at least one reporting seat
+    when "true"
       seats.where(id: Seat.select(:reports_to_seat_id).where.not(reports_to_seat_id: nil))
-    when 'false'
-      # Seats that have no reporting seats
+    when "false"
       seats.where.not(id: Seat.select(:reports_to_seat_id).where.not(reports_to_seat_id: nil))
     else
       seats
     end
   end
 
+  def sort_field_and_direction
+    @sort_field_and_direction ||= begin
+      raw = params[:sort].to_s
+      if LEGACY_SORT_MAP.key?(raw)
+        LEGACY_SORT_MAP[raw]
+      else
+        field = SORT_FIELDS.include?(raw) ? raw : DEFAULT_SORT_FIELD
+        direction = params[:direction].to_s
+        direction = default_direction_for(field) unless %w[asc desc].include?(direction)
+        [field, direction]
+      end
+    end
+  end
+
+  def default_direction_for(field)
+    case field
+    when "created_at" then "desc"
+    else "asc"
+    end
+  end
+
   def apply_sort(seats)
-    case params[:sort]
-    when 'title'
-      seats.joins(:title).order('titles.external_title ASC, seats.seat_needed_by ASC')
-    when 'title_desc'
-      seats.joins(:title).order('titles.external_title DESC, seats.seat_needed_by DESC')
-    when 'seat_needed_by_desc'
-      seats.order(seat_needed_by: :desc)
-    when 'state'
-      seats.order(state: :asc, seat_needed_by: :asc)
-    when 'created_at'
-      seats.order(created_at: :desc)
-    when 'created_at_asc'
-      seats.order(created_at: :asc)
-    else # 'seat_needed_by' or default
+    field = current_sort_field
+    descending = current_direction == "desc"
+    dir_sql = descending ? "DESC" : "ASC"
+
+    case field
+    when "title"
+      seats.joins(:title).order(
+        Arel.sql("titles.external_title #{dir_sql}, seats.seat_needed_by ASC")
+      )
+    when "seat_needed_by"
+      seats.order(seat_needed_by: descending ? :desc : :asc)
+    when "state"
+      seats.order(Arel.sql("seats.state #{dir_sql}, seats.seat_needed_by ASC"))
+    when "created_at"
+      seats.order(created_at: descending ? :desc : :asc)
+    else
       seats.order(seat_needed_by: :asc)
     end
   end
 end
-

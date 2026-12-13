@@ -51,8 +51,12 @@ RSpec.describe SeatsHelper, type: :helper do
 
     describe '#seat_state_quick_filter_path' do
       before do
-        allow(helper).to receive(:params).and_return(
-          ActionController::Parameters.new(view: 'table', sort: 'title', state: %w[draft])
+        allow(helper).to receive(:request).and_return(
+          instance_double(ActionDispatch::Request, query_parameters: {
+            "view" => "table",
+            "sort" => "title",
+            "state" => %w[draft]
+          })
         )
       end
 

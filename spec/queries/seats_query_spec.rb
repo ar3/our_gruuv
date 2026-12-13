@@ -126,11 +126,36 @@ RSpec.describe SeatsQuery do
     it 'returns default sort' do
       query = SeatsQuery.new(organization, {})
       expect(query.current_sort).to eq('seat_needed_by')
+      expect(query.current_direction).to eq('asc')
     end
 
     it 'returns specified sort' do
       query = SeatsQuery.new(organization, { sort: 'title' })
       expect(query.current_sort).to eq('title')
+    end
+
+    it 'maps legacy combined sort keys' do
+      query = SeatsQuery.new(organization, { sort: 'title_desc' })
+      expect(query.current_sort_field).to eq('title')
+      expect(query.current_direction).to eq('desc')
+    end
+
+    it 'accepts field plus direction params' do
+      query = SeatsQuery.new(organization, { sort: 'created_at', direction: 'asc' })
+      expect(query.current_sort_field).to eq('created_at')
+      expect(query.current_direction).to eq('asc')
+    end
+  end
+
+  describe '#current_spotlight' do
+    it 'defaults to coverage_overview' do
+      query = SeatsQuery.new(organization, {})
+      expect(query.current_spotlight).to eq('coverage_overview')
+    end
+
+    it 'recognizes none' do
+      query = SeatsQuery.new(organization, { spotlight: 'none' })
+      expect(query.current_spotlight).to eq('none')
     end
   end
 

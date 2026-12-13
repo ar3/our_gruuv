@@ -80,10 +80,13 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
     
     # Store current filter/sort state for view
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_has_direct_reports = query.current_has_direct_reports
     @has_active_filters = query.has_active_filters?
-    
+
     @spotlight_stats = calculate_spotlight_stats
     
     # Create debug data if debug parameter is present
@@ -267,15 +270,18 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
     query = SeatsQuery.new(organization, params)
     
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_has_direct_reports = query.current_has_direct_reports
     @has_active_filters = query.has_active_filters?
-    
+
     # Preserve current params for return URL (excluding controller/action/page)
     return_params = params.except(:controller, :action, :page).permit!.to_h
     @return_url = organization_seats_path(organization, return_params)
     @return_text = "Back to Seats"
-    
+
     render layout: 'overlay'
   end
 

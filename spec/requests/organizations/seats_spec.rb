@@ -202,6 +202,41 @@ RSpec.describe 'Organizations::Seats', type: :request do
       expect(response.body).not_to include(edit_organization_seat_path(company, indexed_seat))
     end
 
+    it 'shows the standard spotlight footer with status and has-direct-reports chips' do
+      get organization_seats_path(company)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('btn-group-xs')
+      expect(response.body).to include('spotlight-footer-quick-filter')
+      expect(response.body).to include('Has direct reports')
+      expect(response.body).to include('No direct reports')
+      expect(response.body).to include('seat-sort-direction')
+      expect(response.body).to include('Sort:')
+      expect(response.body).to include('spotlight-footer-popover')
+      expect(response.body).not_to include('Same status filter can be set in')
+      expect(assigns(:current_spotlight)).to eq('coverage_overview')
+      expect(assigns(:current_direction)).to be_present
+    end
+
+    it 'keeps the spotlight footer when spotlight is none' do
+      get organization_seats_path(company, spotlight: 'none')
+
+      expect(response).to have_http_status(:success)
+      expect(assigns(:current_spotlight)).to eq('none')
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('seat-sort-direction')
+      expect(response.body).not_to include('Total Active Employees')
+    end
+
+    it 'filters by has_direct_reports from the footer chip' do
+      get organization_seats_path(company, has_direct_reports: 'true')
+
+      expect(response).to have_http_status(:success)
+      expect(assigns(:current_has_direct_reports)).to eq('true')
+      expect(assigns(:current_filters)[:has_direct_reports]).to eq('true')
+    end
+
     it 'hides create-missing actions behind a muted expand link when gaps exist' do
       create(:title, company: company, position_major_level: position_major_level, external_title: 'Orphan Title')
 
@@ -283,6 +318,16 @@ RSpec.describe 'Organizations::Seats', type: :request do
       get customize_view_organization_seats_path(company)
       
       expect(response.body).to include('Seat hierarchy')
+    end
+
+    it 'displays sort field, direction, and No Spotlight' do
+      get customize_view_organization_seats_path(company)
+
+      expect(response.body).to include('id="sort_select"')
+      expect(response.body).to include('id="direction_select"')
+      expect(response.body).to include('No Spotlight')
+      expect(response.body).to include('id="spotlight_none"')
+      expect(response.body).to include('Coverage overview')
     end
   end
 

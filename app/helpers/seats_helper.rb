@@ -2,6 +2,74 @@ module SeatsHelper
   STATE_QUICK_FILTER_CUSTOM_TOOLTIP =
     "Status must be set in Customize View".freeze
 
+  SEAT_INDEX_SORT_OPTIONS = [
+    ["Seat needed by", "seat_needed_by"],
+    ["Title", "title"],
+    ["State", "state"],
+    ["Created date", "created_at"]
+  ].freeze
+
+  SEAT_INDEX_VIEW_OPTIONS = [
+    ["Table", "table"],
+    ["Table with Employee", "table_with_employee"],
+    ["MAAP Maturity/Health View", "seat_maap_health"],
+    ["Seat hierarchy", "seat_hierarchy"]
+  ].freeze
+
+  SEAT_INDEX_SPOTLIGHT_OPTIONS = [
+    ["Coverage overview", "coverage_overview"],
+    ["None", "none"]
+  ].freeze
+
+  SEAT_STATE_QUICK_FILTER_OPTIONS = [
+    [:filled, "Filled only"],
+    [:unfilled, "Unfilled only"],
+    [:all_open, "All Open"],
+    [:draft, "Draft only"],
+    [:all, "All"]
+  ].freeze
+
+  def seats_index_path_with(organization, overrides = {})
+    query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
+    query = query.except("controller", "action", "id", "organization_id")
+    query = query.compact_blank
+    organization_seats_path(organization, query)
+  end
+
+  def seat_index_sort_label(field = @current_sort)
+    SEAT_INDEX_SORT_OPTIONS.find { |_label, value| value == field.to_s }&.first || "Seat needed by"
+  end
+
+  def seat_index_view_label(view = @current_view)
+    SEAT_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || view.to_s.humanize
+  end
+
+  def seat_index_spotlight_label(spotlight = @current_spotlight)
+    SEAT_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "Coverage overview"
+  end
+
+  def seat_index_direction_outcome_label(field, direction)
+    descending = direction.to_s == "desc"
+    case field.to_s
+    when "title", "state"
+      descending ? "Z to A" : "A to Z"
+    when "seat_needed_by", "created_at"
+      descending ? "Newest first" : "Oldest first"
+    else
+      descending ? "Descending" : "Ascending"
+    end
+  end
+
+  def seat_index_direction_toggle_label(field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{seat_index_direction_outcome_label(field, next_direction)}"
+  end
+
+  def seat_index_direction_toggle_path(organization, field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    seats_index_path_with(organization, sort: field, direction: next_direction)
+  end
+
   # :all / :filled / :unfilled / :all_open / :draft when filters match a neat preset; :custom otherwise.
   # Unfilled = open only. All Open = open + filled (active seats; excludes draft/archived).
   def seat_state_quick_filter_selection(filters)
@@ -16,27 +84,24 @@ module SeatsHelper
   end
 
   def seat_state_quick_filter_path(organization, selection)
-    path_params = params.except(
-      :controller, :action, :page, :state, :organization_id, :id
-    ).permit!.to_h
-
     case selection.to_sym
     when :filled
-      path_params[:state] = %w[filled]
+      seats_index_path_with(organization, state: %w[filled])
     when :unfilled
-      path_params[:state] = %w[open]
+      seats_index_path_with(organization, state: %w[open])
     when :all_open
-      path_params[:state] = %w[open filled]
+      seats_index_path_with(organization, state: %w[open filled])
     when :draft
-      path_params[:state] = %w[draft]
+      seats_index_path_with(organization, state: %w[draft])
     when :all
-      path_params.delete("state")
-      path_params.delete(:state)
+      seats_index_path_with(organization, state: nil)
     else
       raise ArgumentError, "Unknown seat state quick filter selection: #{selection}"
     end
+  end
 
-    organization_seats_path(organization, path_params)
+  def seats_has_direct_reports_path(organization, value)
+    seats_index_path_with(organization, has_direct_reports: value)
   end
 
   def seat_state_badge_class(state)
