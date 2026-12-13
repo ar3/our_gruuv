@@ -1,6 +1,6 @@
 # Spotlight footer (index pages)
 
-**Status:** Pattern locked. **Canonical example:** Observations index (`organizations/observations/index` spotlight `.card-footer`). Goals index, goals list embeds, the Teams index, the Clarity Library index, the Assignments index, the Abilities index, Celebrate milestones, the Teammates (Employees) list, and the Seats index also follow this pattern. Adopt on other indexes when that page is the focus—do not batch-migrate unless asked. Other already-upgraded indexes keep the previous four-line right column until their later migration phase.
+**Status:** Pattern locked. **Canonical example:** Observations index (`organizations/observations/index` spotlight `.card-footer`). Goals index, goals list embeds, the Teams index, the Clarity Library index, the Assignments index, the Abilities index, Celebrate milestones, the Teammates (Employees) list, the Seats index, and the Positions index also follow this pattern. Adopt on other indexes when that page is the focus—do not batch-migrate unless asked. Other already-upgraded indexes keep the previous four-line right column until their later migration phase.
 
 **Style guide:** `docs/STYLES/index-pages.md` (Spotlight footer)  
 **Cursor rule:** `.cursor/rules/spotlight-footer.mdc`  
@@ -93,7 +93,7 @@ These are settled for later footer migrations:
 
 - Making grey filter pills interactive (dropdown or removable)—deferred; too many on-page filter surfaces already.
 - Batch-migrating every index in one change.
-- Replacing Customize View; footer switches are shortcuts for single-select chrome (view/sort/direction/spotlight) plus the page’s popular quick filters.
+- Replacing Customize View; footer switches are shortcuts for single-select chrome (view/sort/direction/spotlight) plus the page’s popular quick filters. Header Customize View may live inside **More actions** when the page also has Other actions — see `docs/UX/index-more-actions.md`.
 - Removing a header primary-filter dropdown after it has been duplicated in the footer.
 
 ## Checklist when upgrading another index

@@ -13,7 +13,7 @@ When a page uses (or should use) `shared/object_lens_header/switchers`, keep the
 4. **Page help** info icon (`shared/page_help/header_info_button`) — directly to the right of the lens  
 5. **Primary action** — directly to the right of the info icon  
 
-Pass (4) and (5) together via the switchers `trailing:` capture. Do **not** push the primary action to the far right with `justify-content-between` inside the header title column. Secondary chrome (Customize View, etc.) stays in `content_for :header_action`.
+Pass (4) and (5) together via the switchers `trailing:` capture. Do **not** push the primary action to the far right with `justify-content-between` inside the header title column. Secondary chrome stays in `content_for :header_action`: standalone **Customize View** when that is the only secondary control, or **More actions** (Customize View + former Other actions) when the page has additional page-level secondary links — see [index-more-actions.md](index-more-actions.md).
 
 ---
 

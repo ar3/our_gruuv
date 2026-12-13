@@ -1,0 +1,45 @@
+-# Page-header overflow for index secondary actions.
+-# locals: customize_path (optional), actions (Array of action hashes), label (optional)
+-# action: { label:, path:, icon: (optional), method: :get|:post (optional),
+-#           disabled:, title:, show_permission_warning:, html: (optional escape hatch) }
+-# When customize_path is blank and actions empty, renders nothing.
+-# Full write-up: docs/UX/index-more-actions.md
+- customize_path = local_assigns[:customize_path]
+- actions = Array(local_assigns[:actions])
+- label = local_assigns.fetch(:label, "More actions")
+
+- if customize_path.present? || actions.any?
+  .dropdown.d-inline-block
+    %button.btn.btn-outline-secondary.dropdown-toggle{type: "button", "data-bs-toggle" => "dropdown", "aria-expanded" => "false", "aria-label" => label}
+      = label
+    %ul.dropdown-menu.dropdown-menu-end
+      - if customize_path.present?
+        %li
+          = link_to customize_path, class: "dropdown-item" do
+            %i.bi.bi-sliders.me-2
+            Customize View
+        - if actions.any?
+          %li
+            %hr.dropdown-divider
+      - actions.each do |action|
+        %li
+          - if action[:html].present?
+            .dropdown-item-text
+              = action[:html]
+          - elsif action[:method].to_s.downcase == "post"
+            = button_to action[:path], method: :post, class: "dropdown-item", form: { class: "d-inline" }, disabled: action[:disabled] do
+              - if action[:icon].present?
+                %i.bi{class: "#{action[:icon]} me-2"}
+              = action[:label]
+          - elsif action[:disabled]
+            %span.dropdown-item.disabled.d-inline-flex.align-items-center.gap-1{title: action[:title], "aria-disabled" => "true"}
+              - if action[:icon].present?
+                %i.bi{class: "#{action[:icon]} me-2"}
+              = action[:label]
+              - if action[:show_permission_warning]
+                %i.bi.bi-exclamation-triangle.text-warning{data: {bs_toggle: "tooltip", bs_title: action[:title], bs_placement: "top"}, title: action[:title]}
+          - else
+            = link_to action[:path], class: "dropdown-item", title: action[:title] do
+              - if action[:icon].present?
+                %i.bi{class: "#{action[:icon]} me-2"}
+              = action[:label]

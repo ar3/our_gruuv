@@ -1,0 +1,35 @@
+.row
+  .col-md-8
+    .row.text-center
+      .col-3
+        .h3.text-primary= @spotlight_stats[:total_positions]
+        %small.text-muted Positions
+      .col-3
+        .h3.text-success= @spotlight_stats[:with_assignments]
+        %small.text-muted With assignments
+      .col-3
+        .h3.text-warning= @spotlight_stats[:without_assignments]
+        %small.text-muted Without assignments
+      .col-3
+        .h3.text-info= @spotlight_stats[:average_assignment_count]
+        %small.text-muted Avg assignments
+  .col-md-4
+    - if @spotlight_stats[:without_assignments].to_i.positive?
+      .alert.alert-warning.small.mb-0
+        %i.bi.bi-exclamation-triangle.me-2
+        %strong #{@spotlight_stats[:without_assignments]} position#{'s' if @spotlight_stats[:without_assignments] != 1} still need assignments
+    - else
+      .alert.alert-success.small.mb-0
+        %i.bi.bi-check-circle.me-2
+        %strong Every listed position has at least one assignment
+
+- top_positions = Array(@spotlight_stats[:top_positions])
+- if top_positions.any?
+  .mt-3
+    %h6.mb-2 Highest assignment counts
+    %ul.list-unstyled.mb-0
+      - top_positions.each do |row|
+        - position = row[:position]
+        %li.d-flex.justify-content-between.align-items-center.py-1.border-bottom
+          = link_to position.display_name, organization_position_path(@organization, position), class: "text-decoration-none"
+          %span.badge.bg-primary= row[:count]

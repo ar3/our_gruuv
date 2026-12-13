@@ -1,4 +1,84 @@
 module PositionsHelper
+  POSITION_INDEX_SORT_OPTIONS = [
+    ["Name", "name"],
+    ["Level", "level"],
+    ["Assignment count", "assignments"],
+    ["Created date", "created_at"]
+  ].freeze
+
+  POSITION_INDEX_VIEW_OPTIONS = [
+    ["List", "table"]
+  ].freeze
+
+  POSITION_INDEX_SPOTLIGHT_OPTIONS = [
+    ["High Assignment Count", "high_assignment_count"],
+    ["Recently Created", "recently_created"],
+    ["None", "none"]
+  ].freeze
+
+  POSITION_TITLES_POSITION_COUNT_OPTIONS = [
+    [:all, "All"],
+    [:exactly_3, "Titles with 3 positions"],
+    [:less_than_3, "Titles with less than 3 positions"]
+  ].freeze
+
+  POSITION_HAS_ASSIGNMENTS_OPTIONS = [
+    [:all, "All"],
+    [:with, "Positions with Assignments"],
+    [:without, "Positions w/o Assignments"]
+  ].freeze
+
+  def positions_index_path_with(organization, overrides = {})
+    query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
+    query = query.except("controller", "action", "id", "organization_id")
+    query = query.compact_blank
+    organization_positions_path(organization, query)
+  end
+
+  def position_index_sort_label(field = @current_sort)
+    POSITION_INDEX_SORT_OPTIONS.find { |_label, value| value == field.to_s }&.first || "Name"
+  end
+
+  def position_index_view_label(view = @current_view)
+    POSITION_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "List"
+  end
+
+  def position_index_spotlight_label(spotlight = @current_spotlight)
+    POSITION_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "None"
+  end
+
+  def position_index_direction_outcome_label(field, direction)
+    descending = direction.to_s == "desc"
+    case field.to_s
+    when "name", "level"
+      descending ? "Z to A" : "A to Z"
+    when "created_at"
+      descending ? "Newest first" : "Oldest first"
+    when "assignments"
+      descending ? "Most first" : "Fewest first"
+    else
+      descending ? "Descending" : "Ascending"
+    end
+  end
+
+  def position_index_direction_toggle_label(field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{position_index_direction_outcome_label(field, next_direction)}"
+  end
+
+  def position_index_direction_toggle_path(organization, field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    positions_index_path_with(organization, sort: field, direction: next_direction)
+  end
+
+  def positions_titles_position_count_path(organization, value)
+    positions_index_path_with(organization, titles_position_count: value)
+  end
+
+  def positions_has_assignments_path(organization, value)
+    positions_index_path_with(organization, has_assignments: value)
+  end
+
   def position_expectation_alignment_score_blurb(band, position)
     return "" if band.blank? || band[:blurb].blank?
 

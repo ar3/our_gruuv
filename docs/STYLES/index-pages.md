@@ -47,15 +47,36 @@ This document defines the standard style guide for all index pages in the OurGru
 ```
 
 ### 3. Header Action Section
-- **Customize Button**: Add a "Filter & Sort" button that opens a modal
-- **Icon**: Use Bootstrap icons (`bi-funnel`)
+
+Secondary page chrome lives in `content_for :header_action` (not in the object-lens trailing cluster — that is for page help + primary create/edit).
+
+#### Customize View only
+
+When Customize View is the only secondary control, keep a standalone outline button:
 
 ```haml
 - content_for :header_action do
-  %button.btn.btn-outline-secondary{"data-bs-toggle" => "modal", "data-bs-target" => "#[resource]FilterModal", type: "button"}
-    %i.bi.bi-funnel.me-2
-    Filter & Sort
+  - customize_params = params.except(:controller, :action, :page).permit!.to_h
+  = link_to customize_view_organization_…_path(@organization, customize_params), class: "btn btn-outline-secondary" do
+    %i.bi.bi-sliders.me-2
+    Customize View
 ```
+
+#### More actions (Customize View + Other actions)
+
+When the page also has page-level secondary links (the old mid-page **Other actions** strip: related pages, CSV downloads, etc.), replace the Customize View button with a **More actions** dropdown. Put Customize View first, then a divider, then the other actions. Remove the mid-page Other actions strip.
+
+**Canonical example / full write-up:** Positions index · `docs/UX/index-more-actions.md` · partial `shared/index_more_actions`.
+
+```haml
+- content_for :header_action do
+  - customize_params = params.except(:controller, :action, :page).permit!.to_h
+  = render "shared/index_more_actions",
+           customize_path: customize_view_organization_…_path(@organization, customize_params),
+           actions: …_index_other_actions(@organization)
+```
+
+Do not bury the primary create (`+`) inside More actions. Footer **Modify Filters** still links to Customize View.
 
 ### 4. Spotlight Section (Optional)
 - **Purpose**: Provide key insights and data overview for the resource
@@ -115,7 +136,7 @@ This document defines the standard style guide for all index pages in the OurGru
 
 - Line 1: `Filters:` + **grey display-only** pills built from query params via a resource FilterDisplay helper/class (human labels only—no ids / `Type_123`), plus **Modify Filters** linking to Customize View.
 - Multi-value params → one pill per value. Do **not** show a “Customized view” pill (that label belongs only on the header owner dropdown).
-- Lines 2–3: up to two page-specific quick-filter button groups (Observations: draft status, then privacy; Teams: membership, then team type; Clarity Library: drafts, then relevant to me; Assignments: membership only; Abilities: attainment, then position-required; Celebrate milestones: All/My milestones, then timeframe; Teammates/Employees: none—empty lines; Seats: seat status, then has direct reports). Use **`btn-group-xs`** (custom compact size) and wrap each group in **`spotlight-footer-quick-filter`**. Keep tighter padding inside the buttons and more margin between stacked groups so they stay distinct.
+- Lines 2–3: up to two page-specific quick-filter button groups (Observations: draft status, then privacy; Teams: membership, then team type; Clarity Library: drafts, then relevant to me; Assignments: membership only; Abilities: attainment, then position-required; Celebrate milestones: All/My milestones, then timeframe; Teammates/Employees: none—empty lines; Seats: seat status, then has direct reports; Positions: titles by position count, then positions by assignments). Use **`btn-group-xs`** (custom compact size) and wrap each group in **`spotlight-footer-quick-filter`**. Keep tighter padding inside the buttons and more margin between stacked groups so they stay distinct.
 - Goals also duplicates the header primary filter between the filter line and the draft buttons, using the same muted underlined dropdown style as View / Sort / Spotlight. The header dropdown stays.
 
 **Right** (stacked, end-aligned, three lines)
@@ -130,13 +151,16 @@ This document defines the standard style guide for all index pages in the OurGru
 **Out of scope unless asked:** interactive filter pills; batch-migrating every index; replacing Customize View.
 
 ### 5. Bulk Action Row (Optional)
-- **Purpose**: Row of secondary actions (Filter/Sort, View Flows, Download, View Analytics, etc.) between spotlight and main content
+
+Prefer **More actions** in the header for page-level secondary links (downloads, related admin pages) — see §3 and `docs/UX/index-more-actions.md`. Do not add a new mid-page **Other actions** strip.
+
+A bordered bulk-action row remains optional only for list-scoped controls that are not a good fit for the header menu (e.g. selection-dependent batch tools). When used:
+
 - **Styling**: Use a bordered band with `border-top border-bottom py-3 my-3` for visual separation
 - **Buttons**: **All buttons in the bulk action row MUST use secondary styling** so the row reads as supporting actions, not primary CTAs
-  - Use `btn btn-sm btn-outline-secondary` for every button in this row (Filter/Sort, View X, Download all, View Analytics, etc.)
+  - Use `btn btn-sm btn-outline-secondary` for every button in this row
   - Do not use `btn-outline-primary` or `btn-primary` in the bulk action row
-- **Layout**: Left-aligned group (e.g. Filter/Sort, View Flows) and right-aligned group (e.g. View Analytics, Download all) using `d-flex justify-content-between` with `gap-2`
-- **Apply to**: Use this same pattern on all index pages that have a bulk action row
+- **Layout**: Left-aligned group and right-aligned group using `d-flex justify-content-between` with `gap-2`
 
 ```haml
 .border-top.border-bottom.py-3.my-3

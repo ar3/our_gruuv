@@ -24,7 +24,7 @@ Use the `content_for` pattern with:
 - `content_for :title` for page title (REQUIRED - first line)
 - `content_for :go_back_link` for navigation
 - `content_for :header` for title and create button
-- `content_for :header_action` for filter/sort button
+- `content_for :header_action` for Customize View or **More actions** (see index-pages / `docs/UX/index-more-actions.md`)
 - Standard table layout with responsive wrapper
 
 ### Show Pages

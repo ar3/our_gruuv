@@ -53,14 +53,17 @@ RSpec.describe 'Organizations::Positions', type: :request do
       expect(positions).to include(position_v1, position_v1_2, position_v2, position_v0)
     end
 
-    it 'renders Other actions with Position levels and downloads for employed teammates' do
+    it 'renders More actions with Customize View, Position levels, and downloads for employed teammates' do
       teammate = person.company_teammates.find_by!(organization: organization)
       teammate.update!(first_employed_at: 1.year.ago, last_terminated_at: nil)
 
       get organization_positions_path(organization)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('Other actions')
+      expect(response.body).to include('More actions')
+      expect(response.body).to include('Customize View')
+      expect(response.body).to include(customize_view_organization_positions_path(organization))
+      expect(response.body).not_to include('Other actions')
       expect(response.body).to include('Position levels')
       expect(response.body).to include(organization_position_major_levels_path(organization))
       expect(response.body).to include('Download positions (CSV)')
@@ -102,6 +105,55 @@ RSpec.describe 'Organizations::Positions', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('bi-archive')
       expect(response.body).to include(archive_organization_position_path(organization, position_v1))
+    end
+
+    it 'shows the standard spotlight footer with quick filters' do
+      get organization_positions_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('btn-group-xs')
+      expect(response.body).to include('spotlight-footer-quick-filter')
+      expect(response.body).to include('Titles with 3 positions')
+      expect(response.body).to include('Positions with Assignments')
+      expect(response.body).to include('spotlight-footer-popover')
+      expect(assigns(:current_spotlight)).to eq('none')
+      expect(response.body).to include('All')
+    end
+
+    it 'keeps the spotlight footer when spotlight is none and renders bodies when selected' do
+      get organization_positions_path(organization, spotlight: 'none')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Modify Filters')
+      expect(assigns(:current_spotlight)).to eq('none')
+
+      get organization_positions_path(organization, spotlight: 'high_assignment_count')
+      expect(response).to have_http_status(:success)
+      expect(assigns(:current_spotlight)).to eq('high_assignment_count')
+      expect(response.body).to include('With assignments')
+      expect(response.body).to include('Highest assignment counts')
+
+      get organization_positions_path(organization, spotlight: 'recently_created')
+      expect(response).to have_http_status(:success)
+      expect(assigns(:current_spotlight)).to eq('recently_created')
+      expect(response.body).to include('Created in last 30 days')
+      expect(response.body).to include('Most recently created')
+    end
+
+    it 'filters titles by position count via quick filter' do
+      get organization_positions_path(organization, titles_position_count: 'less_than_3')
+      expect(response).to have_http_status(:success)
+      titles = assigns(:titles)
+      expect(titles).to be_empty
+
+      incomplete = create(:title, company: organization, position_major_level: title.position_major_level,
+                          external_title: 'Only One Level')
+      create(:position, title: incomplete, position_level: position_level_1)
+
+      get organization_positions_path(organization, titles_position_count: 'less_than_3')
+      expect(response).to have_http_status(:success)
+      expect(assigns(:titles).map(&:id)).to include(incomplete.id)
+      expect(assigns(:titles).map(&:id)).not_to include(title.id)
     end
 
     context 'fill missing levels control' do

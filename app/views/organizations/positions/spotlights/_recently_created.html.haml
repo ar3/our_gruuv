@@ -1,0 +1,32 @@
+.row
+  .col-md-8
+    .row.text-center
+      .col-4
+        .h3.text-primary= @spotlight_stats[:total_positions]
+        %small.text-muted Positions shown
+      .col-4
+        .h3.text-success= @spotlight_stats[:created_last_30_days]
+        %small.text-muted Created in last 30 days
+      .col-4
+        .h3.text-info= @spotlight_stats[:created_last_90_days]
+        %small.text-muted Created in last 90 days
+  .col-md-4
+    - if @spotlight_stats[:created_last_30_days].to_i.positive?
+      .alert.alert-info.small.mb-0
+        %i.bi.bi-clock-history.me-2
+        %strong #{@spotlight_stats[:created_last_30_days]} new position#{'s' if @spotlight_stats[:created_last_30_days] != 1} in the last month
+    - else
+      .alert.alert-secondary.small.mb-0
+        %i.bi.bi-info-circle.me-2
+        %strong No positions created in the last 30 days
+
+- recent_positions = Array(@spotlight_stats[:recent_positions])
+- if recent_positions.any?
+  .mt-3
+    %h6.mb-2 Most recently created
+    %ul.list-unstyled.mb-0
+      - recent_positions.each do |row|
+        - position = row[:position]
+        %li.d-flex.justify-content-between.align-items-center.py-1.border-bottom
+          = link_to position.display_name, organization_position_path(@organization, position), class: "text-decoration-none"
+          %small.text-muted= row[:created_at] ? l(row[:created_at].to_date, format: :long) : "—"

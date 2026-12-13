@@ -5,120 +5,52 @@ class Organizations::PositionsController < ApplicationController
   before_action :set_related_data, only: [:new, :edit, :create, :update]
 
   def index
-    @current_show_archived = params[:show_archived].to_s == '1'
-    scope = @organization.positions
-    scope = scope.unarchived unless @current_show_archived
-    @positions = scope.includes(:title, :position_level)
-    
-    # Apply filters
-    @positions = @positions.where(title_id: params[:title]) if params[:title].present?
-    @positions = @positions.where(position_level_id: params[:position_level]) if params[:position_level].present?
-    
-    # Filter by department
-    if params[:department].present?
-      @positions = @positions.joins(:title).where(titles: { department_id: params[:department] })
-    end
-    
-    # Filter by major version (using SQL LIKE for efficiency)
-    if params[:major_version].present?
-      major_version = params[:major_version].to_i
-      @positions = @positions.where("semantic_version LIKE ?", "#{major_version}.%")
-    end
-    
-    # Apply sorting
-    case params[:sort]
-    when 'name'
-      @positions = @positions.joins(:title).order('titles.external_title')
-    when 'level'
-      @positions = @positions.joins(:position_level).order('position_levels.level')
-    when 'assignments'
-      @positions = @positions.left_joins(:position_assignments).group('positions.id').order('COUNT(position_assignments.id) DESC')
-    when 'created_at'
-      @positions = @positions.order(created_at: :desc)
-    when 'created_at_asc'
-      @positions = @positions.order(created_at: :asc)
-    else
-      @positions = @positions.ordered
-    end
-    
-    # Apply direction if specified
-    if params[:direction] == 'desc'
-      case params[:sort]
-      when 'name'
-        @positions = @positions.joins(:title).order('titles.external_title DESC')
-      when 'level'
-        @positions = @positions.joins(:position_level).order('position_levels.level DESC')
-      end
-    end
-    
-    # Load titles with department for grouping
-    # Eager load positions + major's levels to avoid N+1 (counts + fill-missing control)
-    titles_scope = @organization.titles
-    titles_scope = titles_scope.unarchived unless @current_show_archived
-    @titles = titles_scope
-      .includes(
-        :department,
-        position_major_level: :position_levels,
-        positions: [:position_level]
-      )
-      .order(:external_title)
-    # When not showing archived, filter out archived positions from each title’s list (view uses @current_show_archived to match)
-    unless @current_show_archived
-      @titles.each { |t| t.association(:positions).target = t.positions.to_a.reject(&:archived?) }
-    end
-    
-    # Preload position assignment counts to avoid N+1 queries
-    # Get all position IDs first
-    position_ids = @titles.flat_map { |t| t.positions.map(&:id) }
-    
-    # Load all position assignments in one query and group by position_id
-    # Only query if there are positions to avoid empty query
+    query = PositionsQuery.new(@organization, params)
+    @positions = query.positions
+    @titles = query.titles_for_index
+
+    position_ids = @titles.flat_map { |title| title.positions.map(&:id) }
     position_assignments_by_position = if position_ids.any?
-      PositionAssignment
-        .where(position_id: position_ids)
-        .group_by(&:position_id)
+      PositionAssignment.where(position_id: position_ids).group_by(&:position_id)
     else
       {}
     end
-    
-    # Attach counts to positions as instance variables to avoid method calls
+
     @titles.each do |title|
       title.positions.each do |position|
         pas = position_assignments_by_position[position.id] || []
-        position.instance_variable_set(:@required_count, pas.count { |pa| pa.assignment_type == 'required' })
-        position.instance_variable_set(:@suggested_count, pas.count { |pa| pa.assignment_type == 'suggested' })
+        position.instance_variable_set(:@required_count, pas.count { |pa| pa.assignment_type == "required" })
+        position.instance_variable_set(:@suggested_count, pas.count { |pa| pa.assignment_type == "suggested" })
       end
     end
 
     @can_manage_maap = policy(@organization).manage_maap?
     @fill_missing_by_title_id = @titles.to_h { |title| [title.id, Titles::FillMissingLevelsControl.for(title)] }
-    
-    # Group titles by department for display
-    @titles_by_department = @titles.group_by { |title| title.department }
-    
-    # Sort departments hierarchically by display_name (which includes full path)
-    # This will naturally sort: Company, Company > Department A, Company > Department A > Department A.1, etc.
+
+    @titles_by_department = @titles.group_by(&:department)
     @titles_by_department = @titles_by_department.sort_by do |department, _titles|
-      # nil departments (no department) should come first, then sort by display_name
-      department ? [1, department.display_name] : [0, '']
+      department ? [1, department.display_name] : [0, ""]
     end.to_h
-    
-    # Sort titles within each department alphanumerically
-    @titles_by_department.each do |_department, titles|
-      titles.sort_by! { |title| title.external_title }
-    end
-    
-    # Pre-calculate counts for each department to avoid N+1 queries
+
     @department_stats = {}
     @titles_by_department.each do |department, titles|
-      distinct_titles_count = titles.count
-      total_positions_count = titles.sum { |t| t.positions.size }
       @department_stats[department] = {
-        titles_count: distinct_titles_count,
-        positions_count: total_positions_count
+        titles_count: titles.count,
+        positions_count: titles.sum { |title| title.positions.size }
       }
     end
-    
+
+    @current_filters = query.current_filters
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_show_archived = query.show_archived?
+    @current_titles_position_count = query.current_titles_position_count
+    @current_has_assignments = query.current_has_assignments
+    @has_active_filters = query.has_active_filters?
+    @spotlight_stats = query.spotlight_stats
+
     render layout: determine_layout
   end
 
@@ -272,31 +204,35 @@ class Organizations::PositionsController < ApplicationController
   def customize_view
     authorize @organization, :show?
     set_related_data
-    
-    # Load current state from params
+
+    query = PositionsQuery.new(@organization, params)
     @current_filters = {
       title: params[:title],
       position_level: params[:position_level],
       department: params[:department],
       major_version: params[:major_version],
-      sort: params[:sort] || 'name',
-      direction: params[:direction] || 'asc',
-      view: params[:view] || 'table',
-      spotlight: params[:spotlight] || 'none',
-      show_archived: params[:show_archived].to_s == '1'
+      titles_position_count: query.current_titles_position_count,
+      has_assignments: query.current_has_assignments,
+      sort: query.current_sort_field,
+      direction: query.current_direction,
+      view: query.current_view,
+      spotlight: query.current_spotlight,
+      show_archived: query.show_archived?
     }
-    
-    @current_sort = @current_filters[:sort]
-    @current_view = @current_filters[:view]
-    @current_spotlight = @current_filters[:spotlight]
-    @current_show_archived = @current_filters[:show_archived]
-    
-    # Preserve current params for return URL
+
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_show_archived = query.show_archived?
+    @current_titles_position_count = query.current_titles_position_count
+    @current_has_assignments = query.current_has_assignments
+
     return_params = params.except(:controller, :action, :page).permit!.to_h
     @return_url = organization_positions_path(@organization, return_params)
     @return_text = "Back to Positions"
-    
-    render layout: 'overlay'
+
+    render layout: "overlay"
   end
 
   def update_view
