@@ -45,5 +45,6 @@ RSpec.describe Llm::PurposeDefaults do
     expect(Llm::ProgressiveOutcomeTitleSuggester.default_model_id).to eq(sonnet)
     expect(Llm::TranscriptCueRatingsExtractor.model_id).to eq(sonnet)
     expect(Llm::AssignmentOutcomeTypeClassifier.default_model_id).to eq(nova_lite)
+    expect(Llm::AssignmentBlobLineClassifier.default_model_id).to eq(nova_lite)
   end
 end

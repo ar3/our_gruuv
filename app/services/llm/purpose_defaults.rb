@@ -43,6 +43,7 @@ module Llm
     # Haiku 5.5 is priced in-app but is not enabled on this account.
     NOVA_LITE_PURPOSES = %w[
       assignment_outcome_type_default
+      assignment_blob_line_disposition
     ].freeze
 
     EFFORT_BY_PURPOSE = {
@@ -63,6 +64,7 @@ module Llm
       "slack_chunk" => "low",
       "transcript_cue_ratings" => "low",
       "assignment_outcome_type_default" => "low",
+      "assignment_blob_line_disposition" => "low",
       "seat_suggestion" => "low",
       "position_change_eligibility" => "medium",
       "position_change_eligibility_manager_overlay" => "medium",
