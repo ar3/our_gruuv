@@ -24,11 +24,11 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
       params[:view] = 'managers_view'
     end
     
-    # Determine spotlight type
-    @current_spotlight = determine_spotlight
-    
     # Use CompanyTeammatesQuery for filtering and sorting
     query = CompanyTeammatesQuery.new(@organization, params, current_person: current_person)
+
+    # Determine spotlight type (auto-select when manager filter present and spotlight unset)
+    @current_spotlight = determine_spotlight(query)
     
     # Get teammates with all filters except status (to keep ActiveRecord relation)
     filtered_teammates = query.call
@@ -186,7 +186,8 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
     
     # Store current filter/sort state for view
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
     @has_active_filters = query.has_active_filters?
   end
@@ -235,9 +236,10 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
     query = CompanyTeammatesQuery.new(@organization, params, current_person: current_person)
     
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
-    @current_spotlight = determine_spotlight
+    @current_spotlight = determine_spotlight(query)
     @has_active_filters = query.has_active_filters?
     @active_managers = active_managers_for_organization
     @active_departments = active_departments_for_organization
@@ -495,19 +497,20 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
       end
     end
 
-    def determine_spotlight
-      # If spotlight param is set, use it (legacy check_ins_health spotlight removed)
+    def determine_spotlight(query = nil)
+      # If spotlight param is set, use query validation (legacy check_ins_health → overview)
       if params[:spotlight].present?
-        return 'teammates_overview' if params[:spotlight] == 'check_ins_health'
+        return query.current_spotlight if query
 
-        return params[:spotlight]
+        return "teammates_overview" if params[:spotlight] == "check_ins_health"
+        return params[:spotlight].to_s
       end
-      
+
       # Auto-select employee health overview when viewing a manager's employees
-      return 'employee_health_overview' if params[:manager_teammate_id].present?
-      
+      return "employee_health_overview" if params[:manager_teammate_id].present?
+
       # Default to teammates_overview (matches CompanyTeammatesQuery default)
-      'teammates_overview'
+      "teammates_overview"
     end
 
     def eager_load_check_in_data(teammates)
@@ -538,17 +541,19 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
       teammates_for_joins ||= teammates
       
       case spotlight_type
-      when 'teammate_tenures'
+      when "none"
+        {}
+      when "teammate_tenures"
         calculate_tenure_stats(teammates)
-      when 'employee_locations'
+      when "employee_locations"
         calculate_location_stats(teammates)
-      when 'manager_overview'
+      when "manager_overview"
         calculate_manager_overview_stats(teammates, teammates_for_joins)
-      when 'manager_distribution'
+      when "manager_distribution"
         calculate_manager_distribution_stats(teammates, teammates_for_joins)
-      when 'manager_lite'
+      when "manager_lite"
         calculate_manager_lite_stats(teammates, teammates_for_joins)
-      when 'employee_health_overview'
+      when "employee_health_overview"
         calculate_employee_health_overview_stats
       else # 'teammates_overview' or default
         calculate_teammates_overview_stats(teammates, teammates_for_joins)

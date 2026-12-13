@@ -471,4 +471,33 @@ RSpec.describe CompanyTeammatesQuery, type: :query do
       expect(results.map(&:class).uniq).to eq([CompanyTeammate])
     end
   end
+
+  describe 'sort field and direction' do
+    it 'defaults to name ascending' do
+      query = described_class.new(organization, {}, current_person: manager)
+      expect(query.current_sort_field).to eq('name')
+      expect(query.current_direction).to eq('asc')
+    end
+
+    it 'maps legacy combined sort keys' do
+      query = described_class.new(organization, { sort: 'name_desc' }, current_person: manager)
+      expect(query.current_sort_field).to eq('name')
+      expect(query.current_direction).to eq('desc')
+    end
+
+    it 'accepts field plus direction params' do
+      query = described_class.new(
+        organization,
+        { sort: 'employment_date', direction: 'asc' },
+        current_person: manager
+      )
+      expect(query.current_sort_field).to eq('employment_date')
+      expect(query.current_direction).to eq('asc')
+    end
+
+    it 'recognizes none spotlight' do
+      query = described_class.new(organization, { spotlight: 'none' }, current_person: manager)
+      expect(query.current_spotlight).to eq('none')
+    end
+  end
 end

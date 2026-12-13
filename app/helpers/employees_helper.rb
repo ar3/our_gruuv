@@ -1,6 +1,76 @@
 module EmployeesHelper
   include CheckInHelper
 
+  EMPLOYEE_INDEX_SORT_OPTIONS = [
+    ["Name", "name"],
+    ["Employment status", "status"],
+    ["Organization", "organization"],
+    ["Employment date", "employment_date"]
+  ].freeze
+
+  EMPLOYEE_INDEX_VIEW_OPTIONS = [
+    ["Table", "table"],
+    ["Cards", "cards"],
+    ["List", "list"],
+    ["Start Page", "start_page"],
+    ["Manager's View", "managers_view"],
+    ["Check-in Status Style 1", "check_in_status"]
+  ].freeze
+
+  EMPLOYEE_INDEX_SPOTLIGHT_OPTIONS = [
+    ["Teammates Overview", "teammates_overview"],
+    ["Teammate Tenures", "teammate_tenures"],
+    ["Employee Locations", "employee_locations"],
+    ["Manager Distribution", "manager_distribution"],
+    ["Employee Health Overview", "employee_health_overview"],
+    ["Manager Lite", "manager_lite"],
+    ["None", "none"]
+  ].freeze
+
+  def employees_index_path_with(organization, overrides = {})
+    query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
+    query = query.except("controller", "action", "id", "organization_id")
+    query = query.compact_blank
+    organization_employees_path(organization, query)
+  end
+
+  def employee_index_sort_label(field = @current_sort)
+    EMPLOYEE_INDEX_SORT_OPTIONS.find { |_label, value| value == field.to_s }&.first || "Name"
+  end
+
+  def employee_index_view_label(view = @current_view)
+    EMPLOYEE_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || view.to_s.humanize
+  end
+
+  def employee_index_spotlight_label(spotlight = @current_spotlight)
+    EMPLOYEE_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first ||
+      spotlight.to_s.humanize
+  end
+
+  def employee_index_direction_outcome_label(field, direction)
+    descending = direction.to_s == "desc"
+    case field.to_s
+    when "name", "organization"
+      descending ? "Z to A" : "A to Z"
+    when "employment_date"
+      descending ? "Newest first" : "Oldest first"
+    when "status"
+      descending ? "Terminated first" : "Active first"
+    else
+      descending ? "Descending" : "Ascending"
+    end
+  end
+
+  def employee_index_direction_toggle_label(field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{employee_index_direction_outcome_label(field, next_direction)}"
+  end
+
+  def employee_index_direction_toggle_path(organization, field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    employees_index_path_with(organization, sort: field, direction: next_direction)
+  end
+
   def employees_index_other_actions(organization)
     can_download = policy(organization).download_company_teammates_csv?
 

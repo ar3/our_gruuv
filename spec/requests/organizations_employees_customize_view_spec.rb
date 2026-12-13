@@ -156,6 +156,16 @@ RSpec.describe 'Organizations::Employees#customize_view', type: :request do
       expect(response.body).not_to include('id="spotlight_check_ins_health_style_1"')
       expect(response.body).not_to include('id="spotlight_check_ins_health_style_2"')
     end
+
+    it 'shows sort field, direction, and No Spotlight' do
+      get customize_view_organization_employees_path(organization)
+
+      expect(response).to be_successful
+      expect(response.body).to include('id="sort_select"')
+      expect(response.body).to include('id="direction_select"')
+      expect(response.body).to include('No Spotlight')
+      expect(response.body).to include('id="spotlight_none"')
+    end
   end
 
   describe 'presets' do

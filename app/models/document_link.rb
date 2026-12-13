@@ -21,6 +21,7 @@ class DocumentLink < ApplicationRecord
 
   def refresh_document_search_index
     document&.update_pg_search_document
+    linkable.update_pg_search_document if linkable.is_a?(Assignment)
   end
 
   def linkable_belongs_to_document_organization

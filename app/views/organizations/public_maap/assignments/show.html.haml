@@ -59,11 +59,15 @@
         = render "shared/assignments/required_activities_transition_caption"
         = render "shared/assignments/required_activities", content: @assignment.required_activities, bordered: true
     
-    - if @assignment.handbook.present?
-      .mb-4
-        %h3.mb-3 Handbook
-        .markdown-content.markdown-content--bordered
-          = render_markdown(@assignment.handbook)
+    - public_handbook_docs = assignment_public_handbook_clarity_documents(@assignment)
+    = render "shared/assignments/handbook_section",
+             assignment: @assignment,
+             organization: @organization,
+             documents: public_handbook_docs,
+             body: false,
+             heading_tag: :h3,
+             bordered: true,
+             wrapper_class: "mb-4"
 
     - if @observations.any?
       .mb-4

@@ -52,6 +52,7 @@ RSpec.describe AgentTools::GetAssignment, type: :service do
       title: "Engineering Flow Architect",
       tagline: "Own the flow",
       handbook: "Docs",
+      handbook_documents: [],
       outcomes: ["Smooth delivery"]
     )
     expect(row[:abilities]).to contain_exactly(
@@ -64,6 +65,36 @@ RSpec.describe AgentTools::GetAssignment, type: :service do
         assignment_type: "required",
         min_estimated_energy: 30,
         max_estimated_energy: 50
+      )
+    )
+  end
+
+  it "prefers linked Playbook/Handbook docs over the handbook blob" do
+    document = create(
+      :document,
+      :with_text_block,
+      :linked_to_assignment,
+      organization: organization,
+      owner: teammate,
+      assignment: assignment,
+      kind: "playbook",
+      title: "Flow Playbook",
+      body: "Run the weekly flow review."
+    )
+    path = AgentTools::RecordPaths.assignment_path(context, assignment)
+
+    result = described_class.call(context: context, path: path)
+
+    expect(result.ok?).to be(true)
+    row = result.data[:assignment]
+    expect(row[:handbook]).to be_nil
+    expect(row[:handbook_documents]).to contain_exactly(
+      hash_including(
+        title: "Flow Playbook",
+        kind: "playbook",
+        kind_label: "Playbook / Handbook",
+        path: AgentTools::RecordPaths.clarity_document_path(context, document),
+        markdown: a_string_including("Run the weekly flow review.")
       )
     )
   end

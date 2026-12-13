@@ -143,6 +143,27 @@ RSpec.describe 'Organizations::PublicMaap::Assignments', type: :request do
         expect(response.body).to include('Handbook')
         expect(response.body).to include('Handbook Content')
       end
+
+      it 'lists org-wide Playbook/Handbook docs as title/link only and demotes the blob' do
+        owner = create(:teammate, :unassigned_employee, organization: company)
+        document = create(:document, :with_text_block, :linked_to_assignment,
+                          organization: company,
+                          owner: owner,
+                          assignment: assignment_company,
+                          kind: 'playbook',
+                          title: 'Public Desk Playbook',
+                          body: 'Do not show this handbook body on public MAAP.')
+
+        get organization_public_maap_assignment_path(company, assignment_company)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Handbook')
+        expect(response.body).to include('Public Desk Playbook')
+        expect(response.body).to include(organization_clarity_document_path(company, document))
+        expect(response.body).to include('Playbook / Handbook')
+        expect(response.body).not_to include('Do not show this handbook body on public MAAP.')
+        expect(response.body).not_to include('Handbook Content')
+      end
     end
 
     context 'when assignment is archived' do

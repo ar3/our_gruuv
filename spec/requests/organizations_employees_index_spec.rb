@@ -33,8 +33,29 @@ RSpec.describe 'Organizations::Employees#index', type: :request do
     expect(assigns(:spotlight_stats)).to be_present
     expect(assigns(:current_filters)).to be_present
     expect(assigns(:current_sort)).to be_present
+    expect(assigns(:current_direction)).to be_present
     expect(assigns(:current_view)).to be_present
     expect(assigns(:has_active_filters)).to be_present
+  end
+
+  it 'shows the standard spotlight footer without quick-filter chips' do
+    get organization_employees_path(organization)
+    expect(response).to be_successful
+    expect(response.body).to include('Modify Filters')
+    expect(response.body).to include('employee-sort-direction')
+    expect(response.body).to include('Sort:')
+    expect(response.body).to include('spotlight-footer-popover')
+    expect(response.body).not_to include('spotlight-footer-quick-filter')
+    expect(response.body).not_to include('btn-group-xs')
+  end
+
+  it 'keeps the spotlight footer when spotlight is none' do
+    get organization_employees_path(organization, spotlight: 'none')
+    expect(response).to be_successful
+    expect(assigns(:current_spotlight)).to eq('none')
+    expect(response.body).to include('Modify Filters')
+    expect(response.body).to include('employee-sort-direction')
+    expect(assigns(:spotlight_stats)).to eq({})
   end
 
   describe 'manager filter functionality' do
@@ -107,8 +128,13 @@ RSpec.describe 'Organizations::Employees#index', type: :request do
     end
 
     it 'calculates manager-specific spotlight stats' do
-      get organization_employees_path(organization, manager_teammate_id: manager_teammate.id, display: 'check_in_status')
-      
+      get organization_employees_path(
+        organization,
+        manager_teammate_id: manager_teammate.id,
+        display: 'check_in_status',
+        spotlight: 'manager_lite'
+      )
+
       spotlight_stats = assigns(:spotlight_stats)
       expect(spotlight_stats).to include(:total_teammates)
       expect(spotlight_stats).to include(:teammates_with_position_check_in)

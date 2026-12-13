@@ -124,7 +124,13 @@
       .card.mb-4
         .card-body
           %label.form-label.fw-bold Select What Order You See Them In
-          = select_tag 'sort', options_for_select([['Name (A-Z)', 'name_asc'], ['Name (Z-A)', 'name_desc'], ['Employment Status', 'status'], ['Organization', 'organization'], ['Employment Date', 'employment_date']], @current_sort), class: 'form-select', id: 'sort_select'
+          .mb-3
+            %label.form-label Sort By
+            = select_tag "sort", options_for_select(EmployeesHelper::EMPLOYEE_INDEX_SORT_OPTIONS, @current_sort), class: "form-select", id: "sort_select"
+          .mb-3
+            %label.form-label Direction
+            - direction_options = [["Ascending", "asc"], ["Descending", "desc"]]
+            = select_tag "direction", options_for_select(direction_options, @current_direction || "asc"), class: "form-select", id: "direction_select"
   .row
     .col-md-4
       .mb-4
@@ -190,6 +196,9 @@
           .form-check
             = radio_button_tag 'spotlight', 'manager_lite', @current_spotlight == 'manager_lite', class: 'form-check-input', id: 'spotlight_manager_lite'
             = label_tag 'spotlight_manager_lite', 'Manager Lite', class: 'form-check-label'
+          .form-check
+            = radio_button_tag 'spotlight', 'none', @current_spotlight == 'none', class: 'form-check-input', id: 'spotlight_none'
+            = label_tag 'spotlight_none', 'No Spotlight', class: 'form-check-label'
   .row
     .col-12
       / Form Actions

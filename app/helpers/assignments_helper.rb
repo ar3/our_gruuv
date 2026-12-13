@@ -228,4 +228,29 @@ module AssignmentsHelper
   def all_proposed_edits_label(assignment)
     "All proposed edits (#{open_maap_proposals_count(assignment)})"
   end
+
+  # Linked Playbook/Handbook docs the current viewer may open (Pundit).
+  def assignment_viewable_handbook_clarity_documents(assignment, documents: nil)
+    docs = documents || assignment.handbook_clarity_documents
+    docs = docs.includes(:owner, :blocks) if docs.respond_to?(:includes)
+    Array(docs).select { |document| policy(document).show? }
+  end
+
+  # Org-wide or public Playbook/Handbook docs for public MAAP title/link listing.
+  def assignment_public_handbook_clarity_documents(assignment)
+    docs = assignment.handbook_clarity_documents
+    docs = docs.includes(:owner, :blocks) if docs.respond_to?(:includes)
+    Array(docs).select do |document|
+      document.publicly_viewable? || assignment_org_wide_handbook_document?(document, assignment)
+    end
+  end
+
+  def assignment_org_wide_handbook_document?(document, assignment)
+    document.viewer_type == "Organization" && document.viewer_id == assignment.company_id
+  end
+
+  # Prefer linked Playbook/Handbook docs; keep the blob until the viewer can see one.
+  def assignment_show_handbook_blob?(assignment, viewable_handbook_documents:)
+    assignment.handbook.present? && Array(viewable_handbook_documents).empty?
+  end
 end

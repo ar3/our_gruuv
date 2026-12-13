@@ -27,18 +27,25 @@ module AgentTools
       assignment = Assignment.includes(
         :assignment_outcomes,
         assignment_abilities: :ability,
-        position_assignments: { position: [:position_level, :title] }
+        position_assignments: { position: [:position_level, :title] },
+        clarity_documents: :blocks
       ).find(assignment.id)
 
       ok(
-        assignment: MaapSerializers.assignment(context, assignment, detail: Detail::DEFAULT).merge(
+        assignment: MaapSerializers.assignment(
+          context,
+          assignment,
+          detail: Detail::DEFAULT,
+          handbook_document_body: true
+        ).merge(
           abilities: MaapSerializers.assignment_ability_links(context, assignment),
           positions: MaapSerializers.assignment_positions(context, assignment)
         ),
         note:
           "Ability rows are milestone_level + path/name only. Milestone prose: use get_ability. " \
           "positions is a compact reverse lookup — for a paginated browse use " \
-          "list_positions(assignment_path=..., assignment_link=required|suggested|all)."
+          "list_positions(assignment_path=..., assignment_link=required|suggested|all). " \
+          "handbook_documents are linked Playbook/Handbook Clarity docs (preferred over handbook blob when present)."
       )
     rescue AgentTools::NotAuthorized => e
       err(e.message, code: "not_authorized")

@@ -1,4 +1,23 @@
+# frozen_string_literal: true
+
 class CompanyTeammatesQuery
+  SORT_FIELDS = %w[name status organization employment_date].freeze
+  DEFAULT_SORT_FIELD = "name"
+  VIEW_STYLES = %w[
+    table cards list start_page managers_view check_in_status vertical_hierarchy
+  ].freeze
+  SPOTLIGHTS = %w[
+    teammates_overview teammate_tenures employee_locations manager_distribution
+    employee_health_overview manager_lite manager_overview none
+  ].freeze
+
+  # Only combined keys that are not also valid SORT_FIELDS. Bare field names
+  # (status, organization, employment_date) use default_direction_for + params[:direction].
+  LEGACY_SORT_MAP = {
+    "name_asc" => %w[name asc],
+    "name_desc" => %w[name desc]
+  }.freeze
+
   attr_reader :organization, :params, :current_person
 
   def initialize(organization, params = {}, current_person: nil)
@@ -19,7 +38,7 @@ class CompanyTeammatesQuery
     # This should be applied after pagination in the controller
     teammates.distinct
   end
-  
+
   def call_with_status_filter
     teammates = call
     filter_by_status(teammates)
@@ -48,8 +67,16 @@ class CompanyTeammatesQuery
     filters
   end
 
+  def current_sort_field
+    sort_field_and_direction.first
+  end
+
+  def current_direction
+    sort_field_and_direction.last
+  end
+
   def current_sort
-    params[:sort] || 'name_asc'
+    current_sort_field
   end
 
   def current_view
@@ -66,7 +93,11 @@ class CompanyTeammatesQuery
   end
 
   def current_spotlight
-    params[:spotlight] || 'teammates_overview'
+    value = params[:spotlight].to_s
+    return "teammates_overview" if value == "check_ins_health"
+    return value if SPOTLIGHTS.include?(value)
+
+    "teammates_overview"
   end
 
   def has_active_filters?
@@ -81,19 +112,19 @@ class CompanyTeammatesQuery
     return teammates if statuses.empty?
 
     # Separate shortcuts from granular statuses
-    shortcuts = statuses.select { |s| ['active', 'terminated', 'all_employed'].include?(s.to_s) }
+    shortcuts = statuses.select { |s| ["active", "terminated", "all_employed"].include?(s.to_s) }
     granular_statuses = statuses - shortcuts
 
     # Apply database-level filters for shortcuts (more efficient)
-    if shortcuts.include?('active')
+    if shortcuts.include?("active")
       teammates = teammates.where.not(first_employed_at: nil).where(last_terminated_at: nil)
     end
 
-    if shortcuts.include?('all_employed')
+    if shortcuts.include?("all_employed")
       teammates = teammates.where.not(first_employed_at: nil)
     end
 
-    if shortcuts.include?('terminated')
+    if shortcuts.include?("terminated")
       teammates = teammates.where.not(last_terminated_at: nil)
     end
 
@@ -115,12 +146,12 @@ class CompanyTeammatesQuery
     expanded = []
     statuses.each do |status|
       case status.to_s
-      when 'active'
-        expanded.concat(['assigned_employee', 'unassigned_employee'])
-      when 'all_employed'
-        expanded.concat(['assigned_employee', 'unassigned_employee', 'terminated'])
-      when 'terminated'
-        expanded << 'terminated'
+      when "active"
+        expanded.concat(["assigned_employee", "unassigned_employee"])
+      when "all_employed"
+        expanded.concat(["assigned_employee", "unassigned_employee", "terminated"])
+      when "terminated"
+        expanded << "terminated"
       else
         # Keep granular statuses as-is
         expanded << status.to_s
@@ -152,17 +183,17 @@ class CompanyTeammatesQuery
 
     permissions.each do |permission|
       case permission
-      when 'employment_mgmt'
+      when "employment_mgmt"
         filtered_teammates = filtered_teammates.where(can_manage_employment: true)
-      when 'employment_create'
+      when "employment_create"
         filtered_teammates = filtered_teammates.where(can_create_employment: true)
-      when 'maap_mgmt'
+      when "maap_mgmt"
         filtered_teammates = filtered_teammates.where(can_manage_maap: true)
-      when 'customize_company'
+      when "customize_company"
         filtered_teammates = filtered_teammates.where(can_customize_company: true)
-      when 'kudos_rewards'
+      when "kudos_rewards"
         filtered_teammates = filtered_teammates.where(can_manage_kudos_rewards: true)
-      when 'billing'
+      when "billing"
         filtered_teammates = filtered_teammates.where(can_manage_billing: true)
       end
     end
@@ -196,27 +227,61 @@ class CompanyTeammatesQuery
     teammates.where(organization_id: all_org_ids)
   end
 
+  def sort_field_and_direction
+    @sort_field_and_direction ||= begin
+      raw = params[:sort].to_s
+      if LEGACY_SORT_MAP.key?(raw)
+        LEGACY_SORT_MAP[raw]
+      else
+        field = SORT_FIELDS.include?(raw) ? raw : DEFAULT_SORT_FIELD
+        direction = params[:direction].to_s
+        direction = default_direction_for(field) unless %w[asc desc].include?(direction)
+        [field, direction]
+      end
+    end
+  end
+
+  def default_direction_for(field)
+    case field
+    when "employment_date" then "desc"
+    else "asc"
+    end
+  end
+
   def apply_sort(teammates)
-    case params[:sort]
-    when 'name_desc'
-      teammates.joins(:person).order('people.last_name DESC, people.first_name DESC')
-    when 'status'
+    field = current_sort_field
+    descending = current_direction == "desc"
+    dir_sql = descending ? "DESC" : "ASC"
+
+    case field
+    when "name"
+      teammates.joins(:person).order(Arel.sql("people.last_name #{dir_sql}, people.first_name #{dir_sql}"))
+    when "status"
       # Sort by status in meaningful order: assigned_employee, unassigned_employee, huddler, follower, terminated
-      teammates.joins(:person).order(
-        Arel.sql("CASE 
+      order_expr = if descending
+        Arel.sql("CASE
+          WHEN last_terminated_at IS NOT NULL THEN 1
+          WHEN first_employed_at IS NOT NULL AND last_terminated_at IS NULL THEN 5
+          WHEN first_employed_at IS NULL AND last_terminated_at IS NULL THEN 3
+          ELSE 2
+        END")
+      else
+        Arel.sql("CASE
           WHEN last_terminated_at IS NOT NULL THEN 5
           WHEN first_employed_at IS NOT NULL AND last_terminated_at IS NULL THEN 1
           WHEN first_employed_at IS NULL AND last_terminated_at IS NULL THEN 3
           ELSE 4
-        END"),
-        'people.last_name ASC, people.first_name ASC'
-      )
-    when 'organization'
-      teammates.joins(:organization).order('organizations.name ASC, people.last_name ASC, people.first_name ASC')
-    when 'employment_date'
-      teammates.joins(:person).order('first_employed_at DESC NULLS LAST, people.last_name ASC, people.first_name ASC')
-    else # 'name_asc' or default
-      teammates.joins(:person).order('people.last_name ASC, people.first_name ASC')
+        END")
+      end
+      teammates.joins(:person).order(order_expr, "people.last_name ASC, people.first_name ASC")
+    when "organization"
+      teammates.joins(:organization, :person)
+               .order(Arel.sql("organizations.name #{dir_sql}, people.last_name ASC, people.first_name ASC"))
+    when "employment_date"
+      teammates.joins(:person)
+               .order(Arel.sql("first_employed_at #{dir_sql} NULLS LAST, people.last_name ASC, people.first_name ASC"))
+    else
+      teammates.joins(:person).order("people.last_name ASC, people.first_name ASC")
     end
   end
 end

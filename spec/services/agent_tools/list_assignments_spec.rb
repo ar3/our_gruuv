@@ -44,9 +44,44 @@ RSpec.describe AgentTools::ListAssignments, type: :service do
       tagline: "Keep the ops humming",
       required_activities: "Standups daily",
       handbook: "Be kind",
+      handbook_documents: [],
       outcomes: ["Ship on time"]
     )
     expect(row[:path]).to be_present
+  end
+
+  it "exposes linked Playbook/Handbook docs and demotes the handbook blob" do
+    live = create(
+      :assignment,
+      company: organization,
+      title: "Handbooked Role",
+      handbook: "Legacy blob"
+    )
+    document = create(
+      :document,
+      :with_text_block,
+      :linked_to_assignment,
+      organization: organization,
+      owner: teammate,
+      assignment: live,
+      kind: "playbook",
+      title: "Ops Playbook",
+      body: "Prefer the Clarity handbook."
+    )
+
+    result = described_class.call(context: context, limit: 50)
+
+    expect(result.ok?).to be(true)
+    row = result.data[:assignments].find { |a| a[:title] == "Handbooked Role" }
+    expect(row[:handbook]).to be_nil
+    expect(row[:handbook_documents]).to contain_exactly(
+      hash_including(
+        title: "Ops Playbook",
+        kind: "playbook",
+        path: AgentTools::RecordPaths.clarity_document_path(context, document)
+      )
+    )
+    expect(row[:handbook_documents].first).not_to have_key(:markdown)
   end
 
   it "supports minimal detail and query filter" do

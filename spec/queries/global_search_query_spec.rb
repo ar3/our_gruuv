@@ -324,6 +324,56 @@ RSpec.describe GlobalSearchQuery, type: :query do
       end
     end
 
+    context 'searching assignments by linked Playbook/Handbook Clarity content' do
+      let!(:assignment_with_playbook) do
+        create(
+          :assignment,
+          company: organization,
+          title: 'Quiet Handbook Role',
+          tagline: 'Keep systems calm',
+          handbook: 'Standard handbook'
+        )
+      end
+      let!(:playbook_document) do
+        create(
+          :document,
+          :with_text_block,
+          :linked_to_assignment,
+          organization: organization,
+          owner: teammate,
+          assignment: assignment_with_playbook,
+          kind: 'playbook',
+          title: 'Ops Desk Guide',
+          body: 'UniquePlaybookNarwhal escalation path'
+        )
+      end
+      let!(:other_assignment) do
+        create(
+          :assignment,
+          company: organization,
+          title: 'Other Quiet Handbook Role',
+          tagline: 'Other tagline'
+        )
+      end
+      let(:query) do
+        GlobalSearchQuery.new(
+          query: 'UniquePlaybookNarwhal',
+          current_organization: organization,
+          current_teammate: teammate
+        )
+      end
+
+      before do
+        assignment_with_playbook.update_pg_search_document
+      end
+
+      it 'finds the assignment via linked Playbook/Handbook document text' do
+        results = query.call
+        expect(results[:assignments]).to include(assignment_with_playbook)
+        expect(results[:assignments]).not_to include(other_assignment)
+      end
+    end
+
     context 'searching abilities by milestone description' do
       let!(:ability_with_milestone) do
         create(

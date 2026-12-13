@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content-first navigation — Phase 1 locked</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/proto.css">
+</head>
+<body class="proto has-proto-banner proto-b">
+  <div class="proto-banner">
+    <span class="proto-model">Phase 1 locked · Content-first (B)</span>
+    <nav>
+      <span style="color:#adb5bd;">Reference prototype — not product</span>
+    </nav>
+  </div>
+
+  <header class="proto-top">
+    <button type="button" class="proto-menu-btn" data-open-menu aria-label="Open menu">
+      <i class="bi bi-list"></i> Menu
+    </button>
+    <a class="proto-brand" href="#home" data-nav="home">CareerPlug's Gruuv</a>
+    <div class="proto-search">
+      <input type="search" placeholder="Search and/or Ask OG" aria-label="Search">
+    </div>
+    <span class="proto-pill" title="Pending work">30</span>
+    <div class="proto-user"><i class="bi bi-person-circle"></i> Amy Campero</div>
+  </header>
+
+  <div class="proto-backdrop" data-close-menu></div>
+  <aside class="proto-drawer" aria-label="Menu">
+    <div class="drawer-label">Everyday</div>
+    <a href="#home" data-nav="home" class="active"><i class="bi bi-mortarboard"></i> OG Academy</a>
+    <a href="#home" data-nav="home"><i class="bi bi-link-45deg"></i> My One Thing</a>
+    <a href="#assignments" data-nav="assignments"><i class="bi bi-bullseye"></i> Goals</a>
+    <a href="#home" data-nav="home"><i class="bi bi-eye"></i> Observations (OGO)</a>
+    <a href="#assignments" data-nav="assignments"><i class="bi bi-list-check"></i> Assignments</a>
+    <a href="#home" data-nav="home"><i class="bi bi-journal-richtext"></i> Clarity Library</a>
+    <a href="#home" data-nav="home"><i class="bi bi-people"></i> Teammates</a>
+    <div class="drawer-label">Also</div>
+    <a href="#home" data-nav="home">Insights</a>
+    <a href="#home" data-nav="home">Team Health</a>
+    <a href="#home" data-nav="home">Admin</a>
+    <a href="#home" data-nav="home">Sitemap</a>
+    <div style="padding:0.75rem 1rem;">
+      <button type="button" class="proto-menu-btn" data-close-menu>Close menu</button>
+    </div>
+  </aside>
+
+  <div class="proto-shell">
+    <main class="proto-main">
+      <section class="proto-page active" data-page="home">
+        <div class="proto-place">
+          <div class="proto-place-trail">
+            <button type="button" class="proto-back" data-proto-back aria-label="Back">
+              <i class="bi bi-arrow-left"></i> Back
+            </button>
+            <span class="proto-place-divider" aria-hidden="true">|</span>
+            <div class="proto-crumbs" aria-label="Breadcrumb">
+              <a href="#home" data-nav="home">CareerPlug</a> /
+              <span class="current">OG Academy</span>
+            </div>
+          </div>
+          <div class="proto-next">
+            <span class="label">Next</span>
+            <a class="proto-chip" href="#home" data-nav="home">My One Thing</a>
+            <a class="proto-chip" href="#assignments" data-nav="assignments">Goals</a>
+            <a class="proto-chip" href="#home" data-nav="home">Clarity Library</a>
+          </div>
+          <div class="proto-been">
+            <span class="label">Recent</span>
+            <a class="proto-chip" href="#assignments" data-nav="assignments">Assignments</a>
+            <a class="proto-chip" href="#home" data-nav="home">About Amy C.</a>
+            <a class="proto-chip" href="#home" data-nav="home">Team Health</a>
+          </div>
+        </div>
+
+        <h1>OG Academy</h1>
+        <p class="lead">Learn OurGruuv by doing… quick start now… deeper mastery over time.</p>
+        <div class="proto-card-grid">
+          <div class="proto-card">
+            <h3>My One Thing</h3>
+            <p>The one clarity action that makes everything else easier.</p>
+            <a class="btn" href="#home" data-nav="home">Open</a>
+          </div>
+          <div class="proto-card">
+            <h3>Goals</h3>
+            <p>Confidence checks and progress on goals you own.</p>
+            <a class="btn" href="#assignments" data-nav="assignments">Open Assignments sample</a>
+          </div>
+          <div class="proto-card">
+            <h3>Clarity Library</h3>
+            <p>Process and how-to documents next to Assignments.</p>
+            <a class="btn" href="#home" data-nav="home">Browse</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="proto-page" data-page="assignments">
+        <div class="proto-place">
+          <div class="proto-place-trail">
+            <button type="button" class="proto-back" data-proto-back aria-label="Back">
+              <i class="bi bi-arrow-left"></i> Back
+            </button>
+            <span class="proto-place-divider" aria-hidden="true">|</span>
+            <div class="proto-crumbs" aria-label="Breadcrumb">
+              <a href="#home" data-nav="home">CareerPlug</a> /
+              <span class="current">Assignments</span>
+            </div>
+          </div>
+          <div class="proto-next">
+            <span class="label">Next</span>
+            <a class="proto-chip" href="#home" data-nav="home">Clarity Library</a>
+            <a class="proto-chip" href="#assignments" data-nav="assignments">Assignments · Health</a>
+            <a class="proto-chip" href="#home" data-nav="home">Abilities</a>
+          </div>
+          <div class="proto-been">
+            <span class="label">Recent</span>
+            <a class="proto-chip" href="#home" data-nav="home">OG Academy</a>
+            <a class="proto-chip" href="#home" data-nav="home">About Amy C.</a>
+          </div>
+        </div>
+
+        <div class="proto-switchers">
+          <span>Assignments</span>
+          <span class="muted">·</span>
+          <span>List</span>
+        </div>
+        <p class="lead">Browse and manage assignments.</p>
+        <table class="proto-table">
+          <thead>
+            <tr><th>Assignment</th><th>Department</th><th>Abilities</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>People Manager</td><td>People Team</td><td>Accountability, Coaching</td></tr>
+            <tr><td>Employee Growth Plan Champion</td><td>People Team</td><td>Writing</td></tr>
+            <tr><td>Product Launch Committee</td><td>No Department</td><td>Accountability, Writing</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/proto.js"></script>
+</body>
+</html>

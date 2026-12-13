@@ -50,11 +50,13 @@
                         .form-control-plaintext
                           = render "shared/assignments/required_activities", content: @assignment.required_activities
                     
-                    - if @assignment.handbook.present?
-                      .mb-3
-                        %label.form-label.fw-bold Handbook
-                        .markdown-content
-                          = render_markdown(@assignment.handbook)
+                    - handbook_docs = assignment_viewable_handbook_clarity_documents(@assignment)
+                    - if handbook_docs.present? || assignment_show_handbook_blob?(@assignment, viewable_handbook_documents: handbook_docs)
+                      = render "shared/assignments/handbook_section",
+                               assignment: @assignment,
+                               organization: @assignment.company,
+                               documents: handbook_docs,
+                               heading_tag: :label
                     
                     / Position Connection Status
                     .mb-3

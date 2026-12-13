@@ -20,7 +20,9 @@ module AgentTools
 
       company = context.organization.root_company || context.organization
       relation = context.policy_scope(Assignment).unarchived.where(company: company).ordered
-      relation = relation.includes(:assignment_outcomes) if Detail.expensive?(detail_level)
+      if Detail.expensive?(detail_level)
+        relation = relation.includes(:assignment_outcomes, clarity_documents: :blocks)
+      end
 
       ability = nil
       if ability_path.present? || ability_id.present?
@@ -79,12 +81,14 @@ module AgentTools
     private
 
     def assignment_matches?(assignment, needle)
-      [
+      texts = [
         assignment.title,
         assignment.tagline,
         assignment.required_activities,
-        assignment.handbook
-      ].compact.any? { |text| text.to_s.downcase.include?(needle) }
+        assignment.handbook,
+        *assignment.handbook_clarity_documents.map(&:title)
+      ]
+      texts.compact.any? { |text| text.to_s.downcase.include?(needle) }
     end
   end
 end

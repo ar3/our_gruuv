@@ -42,10 +42,16 @@
               %strong Required Activities
               = render "shared/assignments/required_activities_transition_caption"
               = render "shared/assignments/required_activities", content: object.required_activities
-          - if object.handbook.present?
+          - handbook_docs = assignment_viewable_handbook_clarity_documents(object)
+          - if handbook_docs.present? || assignment_show_handbook_blob?(object, viewable_handbook_documents: handbook_docs)
             .mb-2
-              %strong Handbook
-              .markdown-content.mb-0= render_markdown(object.handbook)
+              = render "shared/assignments/handbook_section",
+                       assignment: object,
+                       organization: object.company,
+                       documents: handbook_docs,
+                       heading: "Handbook",
+                       heading_tag: :h6,
+                       wrapper_class: nil
           - if object.assignment_outcomes.any?
             .mb-2
               %strong Expected Outcomes

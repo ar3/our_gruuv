@@ -146,7 +146,8 @@
                     = link_to organization_ability_path(aa.ability.company, aa.ability), class: "text-decoration-none" do
                       = "#{milestone_level_display(aa.milestone_level).downcase} #{aa.ability.name} (M#{aa.milestone_level})"
 
-        - if @assignment.handbook.present?
+        - viewable_handbook_docs = Array(@clarity_documents).select { |document| Assignment::HANDBOOK_DOCUMENT_KINDS.include?(document.kind) }
+        - if assignment_show_handbook_blob?(@assignment, viewable_handbook_documents: viewable_handbook_docs)
           .mb-3
             %h6.text-muted Handbook
             .markdown-content.markdown-content--bordered

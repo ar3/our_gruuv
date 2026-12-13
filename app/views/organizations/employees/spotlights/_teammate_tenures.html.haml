@@ -1,42 +1,22 @@
-/ Spotlight Section
-.row.justify-content-center.mb-4
-  .col-lg-12
-    .card.border-0.shadow-sm
-      .card-body
-        .row
-          .col-12
-            / Main statistics/metrics area
-            .row.text-center
-              - tenure_distribution = @spotlight_stats
-              .col-1
-                %nbsp
-              .col-2
-                .h3.text-spice-1= tenure_distribution[:less_than_one_year]
-                %small.text-muted < 1 Year
-              .col-2
-                .h3.text-spice-2= tenure_distribution[:one_to_two_years]
-                %small.text-muted 1-2 Years
-              .col-2
-                .h3.text-spice-3= tenure_distribution[:two_to_five_years]
-                %small.text-muted 2-5 Years
-              .col-2
-                .h3.text-spice-4= tenure_distribution[:five_to_ten_years]
-                %small.text-muted 5-10 Years
-              .col-2
-                .h3.text-spice-5= tenure_distribution[:ten_plus_years]
-                %small.text-muted 10+ Years
-          
-      .card-footer.bg-light
-        .row.align-items-center
-          .col-md-6
-            %small.text-muted
-              %i.bi.bi-building.me-1
-              Organization: #{@organization.display_name}
-              %br
-              %i.bi.bi-people.me-1
-              Showing teammates from company and descendants
-          .col-md-6.text-end
-            %small.text-muted
-              %i.bi.bi-eye.me-1
-              Spotlight: Teammate Tenures
-
+.row
+  .col-12
+    / Main statistics/metrics area
+    .row.text-center
+      - tenure_distribution = @spotlight_stats
+      .col-1
+        %nbsp
+      .col-2
+        .h3.text-spice-1= tenure_distribution[:less_than_one_year]
+        %small.text-muted < 1 Year
+      .col-2
+        .h3.text-spice-2= tenure_distribution[:one_to_two_years]
+        %small.text-muted 1-2 Years
+      .col-2
+        .h3.text-spice-3= tenure_distribution[:two_to_five_years]
+        %small.text-muted 2-5 Years
+      .col-2
+        .h3.text-spice-4= tenure_distribution[:five_to_ten_years]
+        %small.text-muted 5-10 Years
+      .col-2
+        .h3.text-spice-5= tenure_distribution[:ten_plus_years]
+        %small.text-muted 10+ Years

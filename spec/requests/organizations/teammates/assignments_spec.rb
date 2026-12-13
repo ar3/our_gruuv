@@ -40,6 +40,28 @@ RSpec.describe "Organizations::Teammates::Assignments (1-by-1 check-in page)", t
         expect(response.body.index("Item 2 ships")).to be < response.body.index("Item 10 ships")
       end
 
+      it "shows linked Playbook/Handbook Clarity docs and demotes the handbook blob" do
+        assignment.update!(handbook: "LegacyTeammateHandbookBlob")
+        create(
+          :document,
+          :with_text_block,
+          :linked_to_assignment,
+          organization: organization,
+          owner: employee_teammate,
+          assignment: assignment,
+          kind: "playbook",
+          title: "1:1 Desk Playbook",
+          body: "Prefer this teammate handbook doc."
+        )
+
+        get assignment_show_path
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include("1:1 Desk Playbook")
+        expect(response.body).to include("Prefer this teammate handbook doc.")
+        expect(response.body).not_to include("LegacyTeammateHandbookBlob")
+      end
+
       it "still shows assignment energy allocation bars and page help" do
         get assignment_show_path
         expect(response).to have_http_status(:success)

@@ -255,6 +255,42 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include(organization_clarity_document_reactions_path(organization, document))
       end
 
+      it 'hides the handbook blob when a viewable Playbook/Handbook Clarity doc is linked' do
+        assignment.update!(handbook: 'Legacy handbook blob UniqueBlobPhrase')
+        create(:document, :with_text_block, :linked_to_assignment,
+               organization: organization,
+               owner: person_teammate,
+               assignment: assignment,
+               kind: 'playbook',
+               title: 'Desk Playbook',
+               body: 'Prefer this handbook doc.')
+
+        get organization_assignment_path(organization, assignment)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Desk Playbook')
+        expect(response.body).to include('Prefer this handbook doc.')
+        expect(response.body).not_to include('UniqueBlobPhrase')
+      end
+
+      it 'keeps the handbook blob when only a restricted Playbook/Handbook doc is linked' do
+        assignment.update!(handbook: 'VisibleLegacyHandbookBlob')
+        create(:document, :with_text_block, :linked_to_assignment, :owner_only,
+               organization: organization,
+               owner: admin_teammate,
+               assignment: assignment,
+               kind: 'playbook',
+               title: 'Secret Playbook',
+               body: 'Owners only body.')
+
+        get organization_assignment_path(organization, assignment)
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('VisibleLegacyHandbookBlob')
+        expect(response.body).not_to include('Secret Playbook')
+        expect(response.body).to include('restricted Clarity document')
+      end
+
       it 'renders view switcher' do
         get organization_assignment_path(organization, assignment)
         expect(response.body).to include('Organization View')

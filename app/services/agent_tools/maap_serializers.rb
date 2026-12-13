@@ -9,19 +9,44 @@ module AgentTools
 
     module_function
 
-    def assignment(context, assignment, detail: Detail::DEFAULT)
+    def assignment(context, assignment, detail: Detail::DEFAULT, handbook_document_body: false)
       base = {
         title: assignment.title,
         path: RecordPaths.assignment_path(context, assignment)
       }
       return base unless Detail.expensive?(detail)
 
+      handbook_docs = viewable_handbook_clarity_documents(context, assignment)
+      handbook_blob = handbook_docs.any? ? nil : assignment.handbook
+
       base.merge(
         tagline: assignment.tagline,
         required_activities: assignment.required_activities,
-        handbook: assignment.handbook,
+        handbook: handbook_blob,
+        handbook_documents: handbook_docs.map { |document|
+          handbook_clarity_document_row(context, document, include_body: handbook_document_body)
+        },
         outcomes: assignment.assignment_outcomes.ordered.filter_map { |o| o.description.presence }
       )
+    end
+
+    def viewable_handbook_clarity_documents(context, assignment)
+      teammate = context.company_teammate
+      docs = assignment.handbook_clarity_documents
+      docs = docs.includes(:blocks) if docs.respond_to?(:includes)
+      Array(docs).select { |document| document.viewable_by?(teammate) }
+    end
+
+    def handbook_clarity_document_row(context, document, include_body: false)
+      row = {
+        title: document.title,
+        kind: document.kind,
+        kind_label: Document.kind_label(document.kind),
+        path: RecordPaths.clarity_document_path(context, document)
+      }
+      return row unless include_body
+
+      row.merge(markdown: document.to_markdown)
     end
 
     def ability(context, ability, detail: Detail::DEFAULT)

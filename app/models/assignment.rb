@@ -40,8 +40,22 @@ class Assignment < ApplicationRecord
   has_many :document_links, as: :linkable, dependent: :destroy
   has_many :clarity_documents, through: :document_links, source: :document
 
+  # Clarity kind used for Assignment handbook content (label: "Playbook / Handbook").
+  HANDBOOK_DOCUMENT_KINDS = %w[playbook].freeze
+
   def latest_assignment_clarity_consultation
     og_consultations.for_kind(OgConsultation::KIND_ASSIGNMENT_CLARITY).latest_first.first
+  end
+
+  # Linked unarchived Playbook/Handbook Clarity docs (blobs still exist until later phases).
+  def handbook_clarity_documents
+    if clarity_documents.loaded?
+      clarity_documents
+        .select { |document| document.deleted_at.nil? && HANDBOOK_DOCUMENT_KINDS.include?(document.kind) }
+        .sort_by { |document| document.title.to_s.downcase }
+    else
+      clarity_documents.unarchived.where(kind: HANDBOOK_DOCUMENT_KINDS).ordered
+    end
   end
 
   # Validations
@@ -245,8 +259,21 @@ class Assignment < ApplicationRecord
       tagline,
       required_activities,
       handbook,
-      assignment_outcomes.map { |outcome| outcome.description.to_s }.join(" ")
+      assignment_outcomes.map { |outcome| outcome.description.to_s }.join(" "),
+      handbook_clarity_search_text
     ].compact.join(" ")
+  end
+
+  def handbook_clarity_search_text
+    docs = handbook_clarity_documents
+    docs = docs.includes(:blocks) if docs.respond_to?(:includes)
+    Array(docs).map do |document|
+      [
+        document.title,
+        Document.kind_label(document.kind),
+        document.blocks.map(&:to_markdown)
+      ].flatten.compact.join(" ")
+    end.join(" ")
   end
 
   # True when this assignment is marked required on the teammate's active position in +organization+.

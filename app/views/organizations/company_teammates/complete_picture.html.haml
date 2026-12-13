@@ -196,6 +196,15 @@
                         %strong Required Activities:
                         = render "shared/assignments/required_activities_transition_caption"
                         = render "shared/assignments/required_activities", content: tenure.assignment.required_activities
+
+                    - handbook_docs = assignment_viewable_handbook_clarity_documents(tenure.assignment)
+                    - if handbook_docs.present? || assignment_show_handbook_blob?(tenure.assignment, viewable_handbook_documents: handbook_docs)
+                      .mt-3
+                        = render "shared/assignments/handbook_section",
+                                 assignment: tenure.assignment,
+                                 organization: @current_organization,
+                                 documents: handbook_docs,
+                                 wrapper_class: nil
                     
                     / Assignment Outcomes
                     - outcomes = tenure.assignment.assignment_outcomes

@@ -112,12 +112,16 @@
                         %label.form-label.fw-bold Required Abilities
                         .form-control-plaintext.text-muted No ability requirements defined
 
-                - if @assignment.handbook.present?
+                - handbook_docs = assignment_viewable_handbook_clarity_documents(@assignment)
+                - if handbook_docs.present? || assignment_show_handbook_blob?(@assignment, viewable_handbook_documents: handbook_docs)
                   .row.mt-3
                     .col-12
-                      %label.form-label.fw-bold Handbook
-                      .markdown-content
-                        = render_markdown(@assignment.handbook)
+                      = render "shared/assignments/handbook_section",
+                               assignment: @assignment,
+                               organization: @organization,
+                               documents: handbook_docs,
+                               heading_tag: :label,
+                               wrapper_class: nil
 
                 - if @assignment.published_external_reference.present? || @assignment.draft_external_reference.present?
                   .row.mt-3
