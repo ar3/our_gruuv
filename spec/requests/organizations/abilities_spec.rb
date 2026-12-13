@@ -376,6 +376,32 @@ RSpec.describe 'Organizations::Abilities', type: :request do
       sign_in_as_teammate_for_request(person, organization)
     end
 
+    it 'shows the standard spotlight footer with attainment and required-for chips' do
+      get organization_abilities_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('btn-group-xs')
+      expect(response.body).to include('spotlight-footer-quick-filter')
+      expect(response.body).to include('All abilities')
+      expect(response.body).to include("Abilities I&#39;ve attained").or include("Abilities I've attained")
+      expect(response.body).to include('Required for current position')
+      expect(response.body).to include('Required for current and future position')
+      expect(response.body).to include('ability-sort-direction')
+      expect(response.body).to include('Sort:')
+      expect(response.body).to include('spotlight-footer-popover')
+    end
+
+    it 'filters to abilities I have attained' do
+      attained = create(:ability, company: organization, name: 'Attained Ability')
+      other = create(:ability, company: organization, name: 'Not Attained Ability')
+      create(:teammate_milestone, company_teammate: teammate, ability: attained, milestone_level: 1)
+
+      get organization_abilities_path(organization, attained: 'me')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(attained.name)
+      expect(response.body).not_to include(other.name)
+    end
+
     it 'filters by major version 1' do
       get organization_abilities_path(organization, major_version: 1)
       expect(response).to have_http_status(:success)

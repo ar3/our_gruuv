@@ -1,4 +1,70 @@
 module AbilitiesHelper
+  ABILITY_INDEX_SORT_OPTIONS = [
+    ["Department and Name", "department_and_name"],
+    ["Name", "name"],
+    ["Milestones", "milestones"],
+    ["Created date", "created_at"],
+    ["Version", "version"]
+  ].freeze
+
+  ABILITY_INDEX_VIEW_OPTIONS = [
+    ["Table", "table"],
+    ["Cards", "cards"],
+    ["List", "list"]
+  ].freeze
+
+  ABILITY_INDEX_SPOTLIGHT_OPTIONS = [
+    ["By Department", "by_department"],
+    ["Ability Overview", "ability_overview"],
+    ["Most Popular Abilities", "most_popular"],
+    ["Recently Created", "recently_created"],
+    ["High Activity", "high_activity"],
+    ["None", "none"]
+  ].freeze
+
+  def abilities_index_path_with(organization, overrides = {})
+    query = request.query_parameters.stringify_keys.merge(overrides.stringify_keys)
+    query = query.except("controller", "action", "id", "organization_id")
+    query = query.compact_blank
+    organization_abilities_path(organization, query)
+  end
+
+  def ability_index_sort_label(field = @current_sort)
+    ABILITY_INDEX_SORT_OPTIONS.find { |_label, value| value == field.to_s }&.first || "Department and Name"
+  end
+
+  def ability_index_view_label(view = @current_view)
+    ABILITY_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "Table"
+  end
+
+  def ability_index_spotlight_label(spotlight = @current_spotlight)
+    ABILITY_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "By Department"
+  end
+
+  def ability_index_direction_outcome_label(field, direction)
+    descending = direction.to_s == "desc"
+    case field.to_s
+    when "name", "department_and_name", "version"
+      descending ? "Z to A" : "A to Z"
+    when "milestones"
+      descending ? "Most first" : "Fewest first"
+    when "created_at"
+      descending ? "Newest first" : "Oldest first"
+    else
+      descending ? "Descending" : "Ascending"
+    end
+  end
+
+  def ability_index_direction_toggle_label(field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    "Sort #{ability_index_direction_outcome_label(field, next_direction)}"
+  end
+
+  def ability_index_direction_toggle_path(organization, field = @current_sort, direction = @current_direction)
+    next_direction = direction.to_s == "asc" ? "desc" : "asc"
+    abilities_index_path_with(organization, sort: field, direction: next_direction)
+  end
+
   # PaperTrail actor + timestamps for the spotlight footer (same pattern as assignment audit footer).
   def ability_audit_created_meta(ability)
     first_version = ability.versions.reorder(created_at: :asc, id: :asc).first

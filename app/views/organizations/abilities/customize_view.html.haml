@@ -21,29 +21,52 @@
           
           .mb-3
             %label.form-label Name
-            = text_field_tag 'name', @current_filters[:name], class: 'form-control', placeholder: 'Search by name'
-          
+            = text_field_tag "name", @current_filters[:name], class: "form-control", placeholder: "Search by name"
+
+          .mb-3
+            %label.form-label Attainment
+            .form-check
+              = radio_button_tag "attained", "all", @current_attained != "me", class: "form-check-input", id: "attained_all"
+              = label_tag "attained_all", "All abilities", class: "form-check-label"
+            .form-check
+              = radio_button_tag "attained", "me", @current_attained == "me", class: "form-check-input", id: "attained_me"
+              = label_tag "attained_me", "Abilities I've attained", class: "form-check-label"
+
+          .mb-3
+            %label.form-label Required for position
+            .form-check
+              = radio_button_tag "required_for", "all", !@current_required_for.to_s.in?(%w[current current_and_future]), class: "form-check-input", id: "required_for_all"
+              = label_tag "required_for_all", "All", class: "form-check-label"
+            .form-check
+              = radio_button_tag "required_for", "current", @current_required_for == "current", class: "form-check-input", id: "required_for_current"
+              = label_tag "required_for_current", "Required for current position", class: "form-check-label"
+            .form-check
+              = radio_button_tag "required_for", "current_and_future", @current_required_for == "current_and_future", class: "form-check-input", id: "required_for_current_and_future"
+              = label_tag "required_for_current_and_future", "Required for current and future position", class: "form-check-label"
+            %p.small.text-muted.mb-0
+              Position requirements include direct position abilities plus abilities on required assignments.
+
           .mb-3
             %label.form-label Milestone Status
             .form-check
-              = check_box_tag 'milestone_status[]', 'with_milestones', @current_filters[:milestone_status]&.include?('with_milestones'), class: 'form-check-input', id: 'milestone_status_with'
-              = label_tag 'milestone_status_with', 'With Milestones', class: 'form-check-label'
+              = check_box_tag "milestone_status[]", "with_milestones", @current_filters[:milestone_status]&.include?("with_milestones"), class: "form-check-input", id: "milestone_status_with"
+              = label_tag "milestone_status_with", "With Milestones", class: "form-check-label"
             .form-check
-              = check_box_tag 'milestone_status[]', 'without_milestones', @current_filters[:milestone_status]&.include?('without_milestones'), class: 'form-check-input', id: 'milestone_status_without'
-              = label_tag 'milestone_status_without', 'Without Milestones', class: 'form-check-label'
+              = check_box_tag "milestone_status[]", "without_milestones", @current_filters[:milestone_status]&.include?("without_milestones"), class: "form-check-input", id: "milestone_status_without"
+              = label_tag "milestone_status_without", "Without Milestones", class: "form-check-label"
             .form-check
-              = check_box_tag 'milestone_status[]', 'high_activity', @current_filters[:milestone_status]&.include?('high_activity'), class: 'form-check-input', id: 'milestone_status_high'
-              = label_tag 'milestone_status_high', 'High Activity', class: 'form-check-label'
-          
+              = check_box_tag "milestone_status[]", "high_activity", @current_filters[:milestone_status]&.include?("high_activity"), class: "form-check-input", id: "milestone_status_high"
+              = label_tag "milestone_status_high", "High Activity", class: "form-check-label"
+
           .mb-3
             %label.form-label Major Version
-            - major_version_options = [['All Versions', '']] + (0..10).map { |v| ["v#{v}.x.x", v] }
-            = select_tag 'major_version', options_for_select(major_version_options, @current_filters[:major_version]), class: 'form-select'
+            - major_version_options = [["All Versions", ""]] + (0..10).map { |v| ["v#{v}.x.x", v] }
+            = select_tag "major_version", options_for_select(major_version_options, @current_filters[:major_version]), class: "form-select"
 
           .mb-3
             .form-check
-              = check_box_tag 'show_archived', '1', @current_show_archived, class: 'form-check-input', id: 'show_archived'
-              = label_tag 'show_archived', 'Show archived abilities', class: 'form-check-label'
+              = check_box_tag "show_archived", "1", @current_show_archived, class: "form-check-input", id: "show_archived"
+              = label_tag "show_archived", "Show archived abilities", class: "form-check-label"
 
   .row
     .col-md-4
@@ -57,12 +80,11 @@
           %label.form-label.fw-bold Select What Order You See Them In
           .mb-3
             %label.form-label Sort By
-            - sort_options = [['Department and Name', 'department_and_name'], ['Name (A-Z)', 'name'], ['Most Milestones', 'milestones'], ['Fewest Milestones', 'milestones_desc'], ['Created Date (Newest)', 'created_at'], ['Created Date (Oldest)', 'created_at_asc'], ['Version', 'version']]
-            = select_tag 'sort', options_for_select(sort_options, @current_sort), class: 'form-select', id: 'sort_select'
+            = select_tag "sort", options_for_select(AbilitiesHelper::ABILITY_INDEX_SORT_OPTIONS, @current_sort), class: "form-select", id: "sort_select"
           .mb-3
             %label.form-label Direction
-            - direction_options = [['Ascending', 'asc'], ['Descending', 'desc']]
-            = select_tag 'direction', options_for_select(direction_options, @current_filters[:direction] || 'asc'), class: 'form-select', id: 'direction_select'
+            - direction_options = [["Ascending", "asc"], ["Descending", "desc"]]
+            = select_tag "direction", options_for_select(direction_options, @current_direction || "asc"), class: "form-select", id: "direction_select"
 
   .row
     .col-md-4

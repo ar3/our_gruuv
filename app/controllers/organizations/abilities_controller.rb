@@ -11,94 +11,39 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
 
   def index
     authorize @organization, :view_abilities?
-    scope = policy_scope(Ability).for_company(@organization).includes(:department)
-    scope = scope.unarchived unless params[:show_archived].to_s == '1'
-    @abilities = scope
-    
-    # Apply filters
-    @abilities = @abilities.where("abilities.name ILIKE ?", "%#{params[:name]}%") if params[:name].present?
-    
-    # Filter by department
-    if params[:department_id].present?
-      if params[:department_id] == 'none'
-        @abilities = @abilities.where(department_id: nil)
-      else
-        @abilities = @abilities.where(department_id: params[:department_id])
-      end
-    end
-    
-    if params[:milestone_status].present?
-      milestone_statuses = Array(params[:milestone_status])
-      if milestone_statuses.include?('with_milestones')
-        @abilities = @abilities.joins(:teammate_milestones).distinct
-      elsif milestone_statuses.include?('without_milestones')
-        @abilities = @abilities.left_joins(:teammate_milestones).where(teammate_milestones: { id: nil })
-      elsif milestone_statuses.include?('high_activity')
-        @abilities = @abilities.joins(:teammate_milestones).group('abilities.id').having('COUNT(teammate_milestones.id) > 5')
-      end
-    end
-    
-    # Filter by major version (using SQL LIKE for efficiency)
-    if params[:major_version].present?
-      major_version = params[:major_version].to_i
-      @abilities = @abilities.where("semantic_version LIKE ?", "#{major_version}.%")
-    end
-    
-    # Apply sorting (default department_and_name for grouped-by-department style)
-    case params[:sort]
-    when 'name'
-      @abilities = @abilities.order('abilities.name')
-    when 'department_and_name'
-      @abilities = @abilities.left_joins(:department).order(Arel.sql("COALESCE(departments.name, '')"), Arel.sql("abilities.name"))
-    when 'milestones'
-      @abilities = @abilities.left_joins(:teammate_milestones).group('abilities.id').order('COUNT(teammate_milestones.id) DESC')
-    when 'milestones_desc'
-      @abilities = @abilities.left_joins(:teammate_milestones).group('abilities.id').order('COUNT(teammate_milestones.id) ASC')
-    when 'created_at'
-      @abilities = @abilities.order(created_at: :desc)
-    when 'created_at_asc'
-      @abilities = @abilities.order(created_at: :asc)
-    when 'version'
-      @abilities = @abilities.order(:semantic_version)
-    else
-      # Default: sort by department then name (for grouped-by-department view)
-      @abilities = @abilities.left_joins(:department).order(Arel.sql("COALESCE(departments.name, '')"), Arel.sql("abilities.name"))
-    end
-    
-    # Apply direction if specified
-    if params[:direction] == 'desc' && params[:sort] == 'name'
-      @abilities = @abilities.order(Arel.sql("abilities.name DESC"))
-    end
-    
+    query = AbilitiesQuery.new(
+      @organization,
+      params,
+      current_teammate: current_company_teammate,
+      policy_scope: policy_scope(Ability)
+    )
+    @abilities = query.call
+
     # Group abilities by department (nil = "No Department"), sorted like assignments index
     abilities_array = @abilities.to_a
     grouped = abilities_array.group_by(&:department)
-    @abilities_by_department = grouped.sort_by { |dept, _| dept ? [1, dept.display_name] : [0, ''] }.to_h
+    @abilities_by_department = grouped.sort_by { |dept, _| dept ? [1, dept.display_name] : [0, ""] }.to_h
     @abilities_by_department.transform_values! { |list| list.sort_by(&:name) }
     @department_stats = {}
     @abilities_by_department.each do |dept, list|
       @department_stats[dept] = { abilities_count: list.size }
     end
-    
-    # Current filters, sort, view, spotlight for display (default spotlight: by_department)
-    @current_spotlight = params[:spotlight].presence || 'by_department'
-    @current_sort = params[:sort].presence || 'department_and_name'
-    @current_view = params[:view].presence || 'table'
-    @current_filters = {
-      name: params[:name],
-      department_id: params[:department_id],
-      milestone_status: params[:milestone_status],
-      major_version: params[:major_version],
+
+    @current_spotlight = query.current_spotlight
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_view = query.current_view
+    @current_attained = query.current_attained
+    @current_required_for = query.current_required_for
+    @current_filters = query.current_filters.merge(
       sort: @current_sort,
-      direction: params[:direction],
+      direction: @current_direction,
       view: @current_view,
-      spotlight: @current_spotlight,
-      show_archived: params[:show_archived].to_s == '1'
-    }
-    @current_show_archived = @current_filters[:show_archived]
-    
-    # Spotlight stats for by_department
-    if @current_spotlight == 'by_department'
+      spotlight: @current_spotlight
+    )
+    @current_show_archived = query.show_archived?
+
+    if @current_spotlight == "by_department"
       @spotlight_stats = calculate_abilities_by_department_stats(abilities_array)
     end
   end
@@ -216,36 +161,35 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
 
   def customize_view
     authorize @organization, :show?
-    @current_filters = {
-      name: params[:name],
-      category: params[:category],
-      milestone_status: params[:milestone_status],
-      major_version: params[:major_version],
-      department_id: params[:department_id],
-      sort: params[:sort] || 'department_and_name',
-      direction: params[:direction] || 'asc',
-      view: params[:view] || 'table',
-      spotlight: params[:spotlight] || 'by_department',
-      show_archived: params[:show_archived].to_s == '1'
-    }
-    @current_sort = @current_filters[:sort]
-    @current_view = @current_filters[:view]
-    @current_spotlight = @current_filters[:spotlight]
-    @current_show_archived = @current_filters[:show_archived]
+    query = AbilitiesQuery.new(
+      @organization,
+      params,
+      current_teammate: current_company_teammate,
+      policy_scope: policy_scope(Ability)
+    )
+    @current_filters = query.current_filters
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_attained = query.current_attained
+    @current_required_for = query.current_required_for
+    @current_show_archived = query.show_archived?
     @departments = Department.for_company(company).active.ordered.sort_by(&:display_name)
-    
-    # Preserve current params for return URL
+
     return_params = params.except(:controller, :action, :page).permit!.to_h
     @return_url = organization_abilities_path(@organization, return_params)
     @return_text = "Back to Abilities"
-    
-    render layout: 'overlay'
+
+    render layout: "overlay"
   end
 
   def update_view
     authorize @organization, :show?
     redirect_params = params.except(:controller, :action, :utf8, :_method, :commit).permit!.to_h
     redirect_params[:show_archived] = params[:show_archived] if params[:show_archived].present?
+    redirect_params.delete("attained") unless redirect_params["attained"].to_s == "me"
+    redirect_params.delete("required_for") unless redirect_params["required_for"].to_s.in?(%w[current current_and_future])
     redirect_to organization_abilities_path(@organization, redirect_params)
   end
 
