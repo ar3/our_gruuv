@@ -230,20 +230,23 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
 
   def customize_view
     authorize TeammateMilestone, :new?
-    
+
     # Load current state from params
     query = MilestonesQuery.new(organization, params, current_person: current_person)
-    
+
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
-    
+    @current_attained = query.current_attained
+    @current_timeframe = query.current_timeframe
+
     # Preserve current params for return URL
     return_params = params.except(:controller, :action, :page).permit!.to_h
     @return_url = celebrate_milestones_organization_path(organization, return_params)
     @return_text = "Back to Celebrate Milestones"
-    
+
     render layout: 'overlay'
   end
 

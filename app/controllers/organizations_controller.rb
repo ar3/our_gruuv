@@ -290,19 +290,22 @@ class OrganizationsController < Organizations::OrganizationNamespaceBaseControll
     # Use MilestonesQuery to handle filtering, sorting, and view customization
     query = MilestonesQuery.new(@organization, params, current_person: current_person)
     @recent_milestones = query.call
-    
+
     # Group by person for easier display
     @milestones_by_person = @recent_milestones.group_by { |milestone| milestone.company_teammate.person }
-    
+
     # Get counts for the page
     @total_milestones = @recent_milestones.count
     @unique_people = @milestones_by_person.keys.count
-    
+
     # Store view customization state
     @current_filters = query.current_filters
-    @current_sort = query.current_sort
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
+    @current_attained = query.current_attained
+    @current_timeframe = query.current_timeframe
   end
 
   def accountability_chart

@@ -54,15 +54,69 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
              published_by_teammate: certifier_teammate,
              certifying_teammate: certifier_teammate,
              attained_at: 10.days.ago)
-      
+
       get celebrate_milestones_organization_path(organization)
       expect(assigns(:organization).id).to eq(organization.id)
       expect(assigns(:recent_milestones)).to be_present
       expect(assigns(:milestones_by_person)).to be_present
       expect(assigns(:current_filters)).to be_a(Hash)
       expect(assigns(:current_sort)).to be_present
+      expect(assigns(:current_direction)).to be_present
       expect(assigns(:current_view)).to be_present
       expect(assigns(:current_spotlight)).to be_present
+      expect(assigns(:current_attained)).to eq('all')
+      expect(assigns(:current_timeframe)).to eq('last_90_days')
+    end
+
+    it 'shows the standard spotlight footer with my-milestones and timeframe chips' do
+      get celebrate_milestones_organization_path(organization)
+      expect(response).to be_successful
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('btn-group-xs')
+      expect(response.body).to include('spotlight-footer-quick-filter')
+      expect(response.body).to include('All milestones')
+      expect(response.body).to include('My milestones')
+      expect(response.body).to include('Last 30 days')
+      expect(response.body).to include('Last 90 days')
+      expect(response.body).to include('This year')
+      expect(response.body).to include('All time')
+      expect(response.body).to include('milestone-sort-direction')
+      expect(response.body).to include('Sort:')
+      expect(response.body).to include('spotlight-footer-popover')
+    end
+
+    it 'keeps the spotlight footer when spotlight is none' do
+      get celebrate_milestones_organization_path(organization, spotlight: 'none')
+      expect(response).to be_successful
+      expect(assigns(:current_spotlight)).to eq('none')
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('All milestones')
+      expect(response.body).to include('milestone-sort-direction')
+    end
+
+    it 'filters to my milestones' do
+      mine = create(:teammate_milestone,
+                    teammate: teammate,
+                    ability: ability1,
+                    milestone_level: 1,
+                    published_at: Time.current,
+                    published_by_teammate: certifier_teammate,
+                    certifying_teammate: certifier_teammate,
+                    attained_at: 4.days.ago)
+      theirs = create(:teammate_milestone,
+                      teammate: teammate1,
+                      ability: ability1,
+                      milestone_level: 2,
+                      published_at: Time.current,
+                      published_by_teammate: certifier_teammate,
+                      certifying_teammate: certifier_teammate,
+                      attained_at: 3.days.ago)
+
+      get celebrate_milestones_organization_path(organization, attained: 'me')
+      milestones = assigns(:recent_milestones)
+      expect(milestones).to include(mine)
+      expect(milestones).not_to include(theirs)
+      expect(assigns(:current_attained)).to eq('me')
     end
 
     describe 'filtering by privacy' do
@@ -780,14 +834,17 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
                                                                 timeframe: 'last_30_days',
                                                                 privacy: 'published',
                                                                 person: person1.id,
-                                                                sort: 'attained_at_asc',
+                                                                sort: 'attained_at',
+                                                                direction: 'asc',
                                                                 view: 'wall_badge',
                                                                 spotlight: 'high_achievers')
-      
+
       expect(response).to have_http_status(:success)
       expect(response.body).to include('wall_badge')
       expect(response.body).to include('high_achievers')
-      expect(response.body).to include('attained_at_asc')
+      expect(response.body).to include('attained_at')
+      expect(assigns(:current_sort)).to eq('attained_at')
+      expect(assigns(:current_direction)).to eq('asc')
     end
 
     it 'sets return URL with current params' do
@@ -811,7 +868,10 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
 
     it 'displays all filter options' do
       get customize_view_organization_teammate_milestones_path(organization)
-      
+
+      expect(response.body).to include('Whose milestones')
+      expect(response.body).to include('All milestones')
+      expect(response.body).to include('My milestones')
       expect(response.body).to include('Timeframe')
       expect(response.body).to include('Ability')
       expect(response.body).to include('Milestone Level')
@@ -821,15 +881,13 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
 
     it 'displays all sort options' do
       get customize_view_organization_teammate_milestones_path(organization)
-      
-      expect(response.body).to include('Most Recent')
-      expect(response.body).to include('Oldest First')
-      expect(response.body).to include('Person Name (A-Z)')
-      expect(response.body).to include('Person Name (Z-A)')
-      expect(response.body).to include('Ability Name (A-Z)')
-      expect(response.body).to include('Ability Name (Z-A)')
-      expect(response.body).to include('Milestone Level (High to Low)')
-      expect(response.body).to include('Milestone Level (Low to High)')
+
+      expect(response.body).to include('Attained date')
+      expect(response.body).to include('Person name')
+      expect(response.body).to include('Ability name')
+      expect(response.body).to include('Milestone level')
+      expect(response.body).to include('Ascending')
+      expect(response.body).to include('Descending')
     end
 
     it 'displays all spotlight options' do
@@ -873,10 +931,11 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
                                                                 view: 'wall_confetti',
                                                                 sort: 'milestone_level_desc',
                                                                 spotlight: 'level_5')
-      
+
       expect(response.body).to include('wall_confetti')
-      expect(response.body).to include('milestone_level_desc')
       expect(response.body).to include('level_5')
+      expect(assigns(:current_sort)).to eq('milestone_level')
+      expect(assigns(:current_direction)).to eq('desc')
     end
 
     it 'defaults to wall_badge view when no view specified' do
