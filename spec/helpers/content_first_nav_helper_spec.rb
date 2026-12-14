@@ -68,12 +68,52 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
   end
 
   describe "#content_first_next_links" do
-    it "suggests object/lens pivots on an Assignments list page" do
+    before do
       allow(helper).to receive(:controller_path).and_return("organizations/assignments")
       allow(helper).to receive(:action_name).and_return("index")
+      allow(helper).to receive(:request).and_return(
+        instance_double(ActionDispatch::Request, path: organization_assignments_path(organization))
+      )
+    end
 
+    it "suggests object/lens pivots on an Assignments list page" do
       labels = helper.content_first_next_links.map { |l| l[:label] }
       expect(labels).to include(a_string_matching(/Assignments · /))
     end
+
+    it "returns at most two links and never the current page" do
+      links = helper.content_first_next_links(limit: 2)
+      expect(links.size).to be <= 2
+      expect(links.map { |l| l[:path] }).not_to include(organization_assignments_path(organization))
+    end
+  end
+
+  describe "#content_first_recent_links" do
+    let(:assignments_path) { organization_assignments_path(organization) }
+    let(:goals_path) { organization_goals_path(organization) }
+    let(:obs_path) { organization_observations_path(organization) }
+
+    before do
+      allow(helper).to receive(:request).and_return(
+        instance_double(ActionDispatch::Request, path: assignments_path)
+      )
+      without_partial_double_verification do
+        allow(helper).to receive(:sidebar_recent_page_visits).and_return(
+          [
+            OpenStruct.new(page_title: "Assignments", url: assignments_path),
+            OpenStruct.new(page_title: "Goals", url: goals_path),
+            OpenStruct.new(page_title: "Goals again", url: "#{goals_path}?view=list"),
+            OpenStruct.new(page_title: "Observations", url: obs_path)
+          ]
+        )
+      end
+    end
+
+    it "excludes current page, Likely Next paths, and duplicate destinations; caps at two" do
+      links = helper.content_first_recent_links(limit: 2, exclude_paths: [goals_path])
+      expect(links.map { |l| l[:label] }).to eq(["Observations"])
+      expect(links.size).to be <= 2
+    end
   end
 end
+

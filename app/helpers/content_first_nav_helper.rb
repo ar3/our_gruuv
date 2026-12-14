@@ -149,11 +149,11 @@ module ContentFirstNavHelper
     items
   end
 
-  # Object/lens-aware Next chips for the place row (Phase 2 B lean-in).
-  def content_first_next_links(limit: 3)
+  # Object/lens-aware "Likely Next" chips for the place row (Phase 2 B lean-in).
+  def content_first_next_links(limit: 2)
     return [] unless current_organization
 
-    links = []
+    candidates = []
     object_key, lens_key = content_first_current_object_lens
     if object_key && lens_key
       object_lens_available_lenses(current_organization, object_key).each do |lens|
@@ -162,7 +162,7 @@ module ContentFirstNavHelper
         path = object_lens_path(current_organization, object_key, lens)
         next if path.blank?
 
-        links << {
+        candidates << {
           label: "#{object_lens_object_label(object_key)} · #{object_lens_lens_label(lens)}",
           path: path
         }
@@ -181,27 +181,30 @@ module ContentFirstNavHelper
         next if path.blank?
 
         resolved = object_lens_resolve_lens(current_organization, key, lens_key)
-        links << {
+        candidates << {
           label: "#{object[:label]} · #{object_lens_lens_label(resolved)}",
           path: path
         }
-        break if links.size >= limit
       end
     else
-      content_first_everyday_menu_items.first(limit).each do |item|
-        links << { label: item[:label], path: item[:path] }
+      content_first_everyday_menu_items.each do |item|
+        candidates << { label: item[:label], path: item[:path] }
       end
     end
 
-    links.first(limit)
+    content_first_unique_place_links(candidates, limit: limit)
   end
 
-  def content_first_recent_links(limit: 3)
+  # Recent chips: exclude current page and any path already shown in Likely Next.
+  def content_first_recent_links(limit: 2, exclude_paths: [])
     return [] unless current_person
 
-    sidebar_recent_page_visits.first(limit).map do |visit|
+    excluded = Array(exclude_paths)
+    candidates = sidebar_recent_page_visits.map do |visit|
       { label: visit.page_title.presence || "Recent", path: visit.url }
     end
+
+    content_first_unique_place_links(candidates, limit: limit, exclude_paths: excluded)
   end
 
   def content_first_menu_item_active?(item)
@@ -217,6 +220,43 @@ module ContentFirstNavHelper
     return if path.blank?
 
     items << { key: key, label: label, icon: icon, path: path }
+  end
+
+  def content_first_path_key(path_or_url)
+    raw = path_or_url.to_s.strip
+    return "" if raw.blank?
+
+    path = begin
+      uri = URI.parse(raw)
+      (uri.path.presence || raw.split("?", 2).first).to_s
+    rescue URI::InvalidURIError
+      raw.split("?", 2).first.to_s
+    end
+    path.chomp("/")
+  end
+
+  def content_first_current_path_key
+    content_first_path_key(request.path)
+  end
+
+  def content_first_unique_place_links(candidates, limit:, exclude_paths: [])
+    seen = Array(exclude_paths).map { |path| content_first_path_key(path) }
+    seen << content_first_current_path_key
+    seen = seen.reject(&:blank?).uniq
+
+    links = []
+    candidates.each do |candidate|
+      path = candidate[:path]
+      next if path.blank?
+
+      key = content_first_path_key(path)
+      next if key.blank? || seen.include?(key)
+
+      seen << key
+      links << candidate
+      break if links.size >= limit
+    end
+    links
   end
 
   # Best-effort map from current request → Object × Lens coordinates.
