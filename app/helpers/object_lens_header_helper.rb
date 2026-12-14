@@ -10,10 +10,11 @@ module ObjectLensHeaderHelper
     { key: :check_ins, label: "Check-ins" },
     # Person-scoped last before catalog divider.
     { key: :milestones, label: "Milestones" },
-    # Org/MAAP catalog — Abilities → Assignments → Positions, then Values → Library → Teams.
+    # Org/MAAP catalog — Abilities → Assignments → Positions → Seats, then Values → Library → Teams.
     { key: :abilities, label: "Abilities", divider_before: true },
     { key: :assignments, label: "Assignments" },
     { key: :position, label: "Positions" },
+    { key: :seats, label: "Seats" },
     { key: :values, label: "Values", divider_before: true },
     { key: :clarity_library, label: "Library" },
     { key: :teams, label: "Teams" },
@@ -32,6 +33,7 @@ module ObjectLensHeaderHelper
     clarity_library: :list,
     values: :list,
     position: :list,
+    seats: :list,
     teams: :list,
     departments: :list
   }.freeze
@@ -121,6 +123,12 @@ module ObjectLensHeaderHelper
       organization_positions_health_path(organization)
     when %i[position insights]
       organization_insights_seats_titles_positions_path(organization)
+    when %i[seats list]
+      organization_seats_path(organization)
+    when %i[seats health]
+      organization_seats_health_path(organization)
+    when %i[seats insights]
+      organization_insights_seats_path(organization)
     when %i[teams list]
       organization_teams_path(organization)
     when %i[teams health]
@@ -181,6 +189,8 @@ module ObjectLensHeaderHelper
       policy(organization).view_aspirations?
     when %i[position list], %i[position insights], %i[position health]
       policy(organization).view_titles?
+    when %i[seats list], %i[seats insights], %i[seats health]
+      policy(organization).view_seats?
     when %i[teams list]
       policy(organization).show?
     when %i[teams health]

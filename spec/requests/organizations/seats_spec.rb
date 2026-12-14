@@ -206,6 +206,10 @@ RSpec.describe 'Organizations::Seats', type: :request do
       get organization_seats_path(company)
 
       expect(response).to have_http_status(:success)
+      expect(response.body).to include('Switch object')
+      expect(response.body).to include('Switch page type')
+      expect(response.body).to include(organization_seats_health_path(company))
+      expect(response.body).to include(organization_insights_seats_path(company))
       expect(response.body).to include('Modify Filters')
       expect(response.body).to include('btn-group-xs')
       expect(response.body).to include('spotlight-footer-quick-filter')

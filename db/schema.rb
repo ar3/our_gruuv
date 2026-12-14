@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_11_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_14_111055) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -2180,6 +2180,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_11_100000) do
     t.text "seat_disclaimer"
     t.bigint "reports_to_seat_id"
     t.bigint "team_id"
+    t.string "job_posting_url"
     t.index ["reports_to_seat_id"], name: "index_seats_on_reports_to_seat_id"
     t.index ["team_id"], name: "index_seats_on_team_id"
     t.index ["title_id", "seat_needed_by"], name: "index_seats_on_position_type_and_needed_by", unique: true

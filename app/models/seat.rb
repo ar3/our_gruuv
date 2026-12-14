@@ -24,6 +24,9 @@ class Seat < ApplicationRecord
   # Validations
   validates :seat_needed_by, presence: true
   validates :title, presence: true
+  validates :job_posting_url,
+            format: { with: /\Ahttps?:\/\/\S+\z/i, message: "must be a valid http(s) URL" },
+            allow_blank: true
   validate :at_least_one_title_selected
   validate :all_titles_belong_to_same_company
   validate :associated_titles_unique_for_needed_by
@@ -32,6 +35,7 @@ class Seat < ApplicationRecord
   after_save :sync_pending_title_ids
   after_commit :ensure_primary_title_associated, on: [:create, :update]
   before_validation :normalize_job_description_hr_blanks
+  before_validation :normalize_job_posting_url
 
   # Enums
   # Lifecycle: draft → being_considered → open ↔ filled; open (never filled) → archived;
@@ -356,6 +360,10 @@ class Seat < ApplicationRecord
     self.work_environment = work_environment.presence
     self.physical_requirements = physical_requirements.presence
     self.travel = travel.presence
+  end
+
+  def normalize_job_posting_url
+    self.job_posting_url = job_posting_url.to_s.strip.presence
   end
 
   def at_least_one_title_selected

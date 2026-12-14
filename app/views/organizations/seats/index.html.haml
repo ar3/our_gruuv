@@ -1,13 +1,14 @@
 - content_for :title, "Seats"
 
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Seats", url: nil }])
+
 - content_for :header do
   - can_create_seat = policy(Seat).create?
   - primary_create_path = can_create_seat ? new_organization_seat_path(organization) : new_organization_maap_seat_create_path(organization)
   - primary_create_label = can_create_seat ? "Create New Seat" : "Suggest New Seat"
-  .d-flex.align-items-center
-    %h1.mb-0.me-2
-      Seats
-    .btn-group.ms-2
+  - object_lens_trailing = capture do
+    .btn-group
       = link_to primary_create_path,
                 class: "btn btn-primary",
                 title: primary_create_label,
@@ -29,6 +30,12 @@
           = link_to "Suggest New Seat", new_organization_maap_seat_create_path(organization), class: "dropdown-item"
         %li
           = link_to "View Suggested New Seats", organization_maap_seat_creates_path(organization), class: "dropdown-item"
+  = render "shared/object_lens_header/switchers",
+           organization: organization,
+           current_object: :seats,
+           current_lens: :list,
+           trailing: object_lens_trailing
+
 - content_for :header_action do
   - customize_params = params.except(:controller, :action, :page).permit!.to_h
   = link_to customize_view_organization_seats_path(organization, customize_params), class: "btn btn-outline-secondary" do

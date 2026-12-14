@@ -424,6 +424,7 @@ Rails.application.routes.draw do
     post :positions_health_refresh_all,
          to: 'organizations/positions_health#refresh_all',
          as: :positions_health_refresh_all
+    get :seats_health, to: 'organizations/seats_health#index'
     get :departments_health, to: 'organizations/departments_health#index'
     post :departments_health_refresh_all,
          to: 'organizations/departments_health#refresh_all',

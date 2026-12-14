@@ -88,6 +88,12 @@
                 = f.label :costs_risks, "What are the costs/risks if we choose not to hire for this role now?", class: "form-label"
                 = f.text_area :costs_risks, class: "form-control", rows: 3, placeholder: "Describe the impact of delaying this hire"
 
+              .mb-3
+                = f.label :job_posting_url, "Job posting URL", class: "form-label"
+                = f.url_field :job_posting_url, class: "form-control", placeholder: "https://…"
+                %small.form-text.text-muted
+                  Required for health when this seat is Open — link to the live posting.
+
           .row
             .col-12
               %h5.mt-4.mb-3

@@ -20,6 +20,10 @@ RSpec.describe "Organizations::Insights seats", type: :request do
 
     expect(response).to have_http_status(:success)
     expect(response.body).to include("Insights: Seats")
+    expect(response.body).to include("Switch object")
+    expect(response.body).to include("Switch page type")
+    expect(response.body).to include(organization_seats_path(organization))
+    expect(response.body).to include(organization_seats_health_path(organization))
     expect(response.body).to include("Seats Analytics")
     expect(response.body).to include("seats-by-state-chart")
     expect(response.body).to include("seats-by-department-chart")

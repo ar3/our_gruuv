@@ -122,6 +122,15 @@
           %dt.col-sm-3.text-muted Needed By
           %dd.col-sm-9= @seat.seat_needed_by.strftime("%B %d, %Y")
 
+          %dt.col-sm-3.text-muted Job posting URL
+          %dd.col-sm-9
+            - if @seat.job_posting_url.present?
+              = link_to @seat.job_posting_url, @seat.job_posting_url, class: "text-decoration-none", target: "_blank", rel: "noopener noreferrer"
+            - else
+              %span.text-muted --Not set--
+              - if @seat.open?
+                %span.badge.text-bg-warning.ms-2 Needed for Open seats
+
       .col-lg-4.d-flex.flex-column.gap-4
         = render "organizations/seats/actions_card", organization: organization, seat: @seat
 

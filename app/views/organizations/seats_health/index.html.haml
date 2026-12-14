@@ -1,0 +1,205 @@
+- content_for :title, "Seats Health"
+- page_help_id = "seatsHealthPageHelp"
+- overview = @overview
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "See whether Seats accurately mirror the org. Click for details."
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :seats,
+           current_lens: :health,
+           trailing: object_lens_trailing
+
+.mb-4
+  = content_for :go_back_link
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/seats_health/page_help"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Seats Health", url: nil }])
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-body
+        .row.align-items-center
+          .col-md-9
+            .row.text-center.g-3
+              .col-6.col-md-2
+                .h3{class: seats_health_issue_badge_class(overview.tenures_without_seats_count)}= overview.tenures_without_seats_count
+                %small.text-muted Without seats
+              .col-6.col-md-2
+                .h3{class: seats_health_issue_badge_class(overview.open_without_posting_count)}= overview.open_without_posting_count
+                %small.text-muted Open, no URL
+              .col-6.col-md-2
+                .h3{class: seats_health_issue_badge_class(overview.stale_open_without_posting_count)}= overview.stale_open_without_posting_count
+                %small.text-muted Stale, no URL
+              .col-6.col-md-2
+                .h3{class: seats_health_issue_badge_class(overview.titles_without_seats_count)}= overview.titles_without_seats_count
+                %small.text-muted Titles w/o seats
+              .col-6.col-md-2
+                .h3{class: seats_health_issue_badge_class(overview.mismatched_seats_count)}= overview.mismatched_seats_count
+                %small.text-muted State mismatch
+          .col-md-3
+            - if overview.issue_count.positive?
+              .alert.alert-danger.small.mb-0
+                %i.bi.bi-exclamation-triangle.me-2
+                %strong= pluralize(overview.issue_count, "issue")
+            - else
+              .alert.alert-success.small.mb-0
+                %i.bi.bi-check-circle.me-2
+                %strong Seat map looks accurate
+      .card-footer.bg-light
+        %small.text-muted
+          Healthy when every active tenure has a seat, every open seat has a job posting URL, titles that should exist in the seat map have seats, and seat states match tenures.
+
+.row.justify-content-center.mb-3
+  .col-lg-12
+    = render "organizations/health/dashboard_toolbar",
+      organization: @organization,
+      current: :seats_health,
+      show_switcher: false,
+      other_actions: []
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm.mb-3
+      .card-header.bg-white.d-flex.justify-content-between.align-items-center
+        %h5.mb-0
+          %i.bi.bi-people.me-2
+          Active teammates without seats
+        - if overview.tenures_without_seats_count.positive? && policy(Seat).create?
+          = button_to create_missing_employee_seats_organization_seats_path(@organization),
+                      method: :post,
+                      class: "btn btn-outline-primary btn-sm",
+                      data: { confirm: "Create seats for #{overview.tenures_without_seats_count} employee(s) without seats?" } do
+            Create missing employee seats
+      .card-body
+        - if overview.tenures_without_seats.empty?
+          %p.text-muted.mb-0 Every active employment tenure has a seat.
+        - else
+          .table-responsive
+            %table.table.table-hover.mb-0
+              %thead.table-light
+                %tr
+                  %th Teammate
+                  %th Position / title
+                  %th Started
+              %tbody
+                - overview.tenures_without_seats.each do |row|
+                  %tr
+                    %td
+                      - if row.teammate
+                        = link_to row.person&.display_name || "Teammate", internal_organization_company_teammate_path(@organization, row.teammate), class: "text-decoration-none"
+                      - else
+                        Unknown teammate
+                    %td= row.position&.title&.external_title || row.position&.to_s || "—"
+                    %td= row.tenure.started_at&.to_date&.strftime("%b %d, %Y") || "—"
+
+    .card.border-0.shadow-sm.mb-3
+      .card-header.bg-white
+        %h5.mb-0
+          %i.bi.bi-link-45deg.me-2
+          Open seats without job posting URL
+      .card-body
+        - if overview.open_without_posting.empty?
+          %p.text-muted.mb-0 No open seats are missing a posting URL (excluding stale).
+        - else
+          .table-responsive
+            %table.table.table-hover.mb-0
+              %thead.table-light
+                %tr
+                  %th Seat
+                  %th Needed by
+                  %th
+              %tbody
+                - overview.open_without_posting.each do |row|
+                  %tr
+                    %td= link_to row.seat.display_name, organization_seat_path(@organization, row.seat), class: "text-decoration-none"
+                    %td= row.seat.seat_needed_by.strftime("%b %d, %Y")
+                    %td.text-end
+                      = link_to "Add URL", edit_organization_seat_path(@organization, row.seat), class: "btn btn-outline-secondary btn-sm"
+
+    .card.border-0.shadow-sm.mb-3
+      .card-header.bg-white
+        %h5.mb-0
+          %i.bi.bi-hourglass-split.me-2
+          Stale open seats without job posting URL
+      .card-body
+        - if overview.stale_open_without_posting.empty?
+          %p.text-muted.mb-0 No open seats are past needed-by without a posting URL.
+        - else
+          .table-responsive
+            %table.table.table-hover.mb-0
+              %thead.table-light
+                %tr
+                  %th Seat
+                  %th Needed by
+                  %th
+              %tbody
+                - overview.stale_open_without_posting.each do |row|
+                  %tr
+                    %td= link_to row.seat.display_name, organization_seat_path(@organization, row.seat), class: "text-decoration-none"
+                    %td
+                      %span.text-danger= row.seat.seat_needed_by.strftime("%b %d, %Y")
+                      %span.badge.text-bg-danger.ms-1 Past due
+                    %td.text-end
+                      = link_to "Add URL", edit_organization_seat_path(@organization, row.seat), class: "btn btn-outline-secondary btn-sm"
+
+    .card.border-0.shadow-sm.mb-3
+      .card-header.bg-white.d-flex.justify-content-between.align-items-center
+        %h5.mb-0
+          %i.bi.bi-tag.me-2
+          Titles without seats
+        - if overview.titles_without_seats_count.positive? && policy(Seat).create?
+          = button_to create_missing_title_seats_organization_seats_path(@organization),
+                      method: :post,
+                      class: "btn btn-outline-primary btn-sm",
+                      data: { confirm: "Create seats for #{overview.titles_without_seats_count} title(s) without seats?" } do
+            Create missing title seats
+      .card-body
+        - if overview.titles_without_seats.empty?
+          %p.text-muted.mb-0 Every unarchived title has at least one seat.
+        - else
+          .table-responsive
+            %table.table.table-hover.mb-0
+              %thead.table-light
+                %tr
+                  %th Title
+                  %th Department
+              %tbody
+                - overview.titles_without_seats.each do |row|
+                  %tr
+                    %td= link_to row.title.external_title, organization_title_path(@organization, row.title), class: "text-decoration-none"
+                    %td= row.title.department&.display_name || "Company-wide"
+
+    .card.border-0.shadow-sm.mb-3
+      .card-header.bg-white
+        %h5.mb-0
+          %i.bi.bi-arrow-repeat.me-2
+          State / tenure mismatches
+      .card-body
+        - if overview.mismatched_seats.empty?
+          %p.text-muted.mb-0 Seat states match employment tenures.
+        - else
+          .table-responsive
+            %table.table.table-hover.mb-0
+              %thead.table-light
+                %tr
+                  %th Seat
+                  %th State
+                  %th Issue
+                  %th
+              %tbody
+                - overview.mismatched_seats.each do |row|
+                  %tr
+                    %td= link_to row.seat.display_name, organization_seat_path(@organization, row.seat), class: "text-decoration-none"
+                    %td= row.seat.state_display_label
+                    %td= row.reason
+                    %td.text-end
+                      - if policy(row.seat).reconcile?
+                        = link_to "Reconcile", reconcile_organization_seat_path(@organization, row.seat), class: "btn btn-outline-warning btn-sm", data: { turbo_method: :patch }

@@ -370,6 +370,7 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
       :why_needed,
       :why_now,
       :costs_risks,
+      :job_posting_url,
       :state
     )
   end

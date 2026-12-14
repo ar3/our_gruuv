@@ -1,0 +1,37 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Keep the seat map accurate so anyone looking at Seats sees the organization as it should be — who we are paying for and what we are hiring for.
+
+  %h3.fw-semibold.mb-2 Context
+  %p.mb-3
+    Titles and Positions describe what is possible. Seats describe what we are staffing and planning for. Health here is about accuracy of that seat map, not Title Expectation Alignment.
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %h5.fw-semibold.mb-2 What you see
+  %ul.mb-3
+    %li Spotlight counts for each unhealthy signal.
+    %li Sections list the people, seats, and titles that need a fix, with links to act.
+    %li Open seats need a job posting URL; past needed-by without a URL is treated as stale hiring.
+
+  %h5.fw-semibold.mb-2 Example
+  %p.mb-3
+    Two active employment tenures have no seat, three open seats lack a posting URL (one past needed-by), one title has no seats, and one open seat still has an active tenure so its state needs reconcile.
+
+  %h5.fw-semibold.mb-2 Signal legend
+  %ul.list-unstyled.mb-0
+    %li.mb-1
+      %span.d-inline-block.rounded-circle.me-2.bg-danger{style: "width:0.65rem;height:0.65rem;"}
+      Active teammates without seats — create or assign seats so every active tenure maps to a seat
+    %li.mb-1
+      %span.d-inline-block.rounded-circle.me-2.bg-warning{style: "width:0.65rem;height:0.65rem;"}
+      Open without posting URL — open seats must have a job posting URL
+    %li.mb-1
+      %span.d-inline-block.rounded-circle.me-2.bg-danger{style: "width:0.65rem;height:0.65rem;"}
+      Stale open without posting — open, past needed-by, and still missing a URL
+    %li.mb-1
+      %span.d-inline-block.rounded-circle.me-2.bg-warning{style: "width:0.65rem;height:0.65rem;"}
+      Titles without seats — unarchived titles with no seat yet
+    %li.mb-0
+      %span.d-inline-block.rounded-circle.me-2.bg-warning{style: "width:0.65rem;height:0.65rem;"}
+      State / tenure mismatch — seat state does not match employment tenures; reconcile on the seat

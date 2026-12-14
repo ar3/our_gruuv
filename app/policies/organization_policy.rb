@@ -208,6 +208,11 @@ class OrganizationPolicy < ApplicationPolicy
     admin_bypass? || true
   end
 
+  # Seats · Health — seat map accuracy (same audience as viewing Seats).
+  def seats_health?
+    view_seats?
+  end
+
   def view_goals?
     return false unless viewing_teammate
     return false unless organization_in_hierarchy?
