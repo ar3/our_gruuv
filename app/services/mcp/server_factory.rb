@@ -48,6 +48,8 @@ module Mcp
       add_clarity_document_link adds a see-both link and never unlinks.
       list_clarity_albums / get_clarity_album expose the album tree. create_clarity_album errors if
       an active sibling already has that name. file_clarity_document files or unfiles one doc.
+      archive_clarity_document soft-archives or unarchives one doc (archived required true/false; same
+      archive permission as the app). Archived docs disappear from list/get until unarchived.
     TEXT
 
     def self.build(agent_tools_context:)

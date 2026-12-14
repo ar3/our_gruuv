@@ -30,6 +30,7 @@ module AgentTools
       "add_clarity_document_link" => "AgentTools::AddClarityDocumentLink",
       "create_clarity_album" => "AgentTools::CreateClarityAlbum",
       "file_clarity_document" => "AgentTools::FileClarityDocument",
+      "archive_clarity_document" => "AgentTools::ArchiveClarityDocument",
       "create_draft_goal" => "AgentTools::CreateDraftGoal",
       "start_goal" => "AgentTools::StartGoal",
       "propose_goal_update" => "AgentTools::ProposeGoalUpdate",
@@ -49,6 +50,7 @@ module AgentTools
       add_clarity_document_link
       create_clarity_album
       file_clarity_document
+      archive_clarity_document
       create_draft_goal
       start_goal
       propose_goal_update
@@ -407,6 +409,19 @@ module AgentTools
         required: ["album_path"],
         additionalProperties: false
       },
+      "archive_clarity_document" => {
+        type: "object",
+        properties: {
+          path: { type: "string", description: "Clarity document path (required)" },
+          document_path: { type: "string", description: "Alias for path" },
+          archived: {
+            type: "boolean",
+            description: "true to soft-archive, false to unarchive. Required; no default."
+          }
+        },
+        required: ["archived"],
+        additionalProperties: false
+      },
       "search_organization" => {
         type: "object",
         properties: {
@@ -705,6 +720,7 @@ module AgentTools
       "add_clarity_document_link" => "Add a link between a Clarity document and an object you can both see. Never removes links.",
       "create_clarity_album" => "Create a Clarity album. Optional parent_album_path. Active album names are unique under the same parent, ignoring case. Duplicate names error; list albums first.",
       "file_clarity_document" => "File or unfile one Clarity document in one album. Requires the same publish permission as the app. filed=false unfiles.",
+      "archive_clarity_document" => "Soft-archive or unarchive one Clarity document. Requires the same archive/update permission as the app (owner editor or Clarity Library admin). archived=true archives; archived=false unarchives. Soft-archive only (not destroy). Archived docs disappear from list_clarity_documents / get_clarity_document until unarchived. Pass archived explicitly (no default).",
       "create_draft_goal" => "Create a draft goal (not started). Owner required via owner_path. Optional parent_goal_paths (0..n). For OG3 Progressive Outcome (goal_type progressive_outcome), put C/S/T in the title (e.g. from 50% to [60|70|80]%) and optionally progressive_create_mode=expand_now. Call start_goal to activate. Prefer paths over ids.",
       "start_goal" => "Start a draft goal (sets started_at). Optional confidence_percentage sets current-week check-in while starting.",
       "propose_goal_update" => "Preview a goal field and/or parent-link update. Does not persist. Apply with confirm_goal_change(change_token). Progressive Outcome structured fields (outcome_*, progressive_current_aim) and converting to progressive_outcome are draft-only; sets the manual outcome-field lock.",
@@ -743,6 +759,7 @@ module AgentTools
       "add_clarity_document_link" => "Add Clarity document link",
       "create_clarity_album" => "Create Clarity album",
       "file_clarity_document" => "File Clarity document",
+      "archive_clarity_document" => "Archive Clarity document",
       "create_draft_goal" => "Create draft goal",
       "start_goal" => "Start goal",
       "propose_goal_update" => "Propose goal update",

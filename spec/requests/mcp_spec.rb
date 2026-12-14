@@ -70,6 +70,7 @@ RSpec.describe "MCP HTTP endpoint", type: :request do
       "add_clarity_document_link",
       "create_clarity_album",
       "file_clarity_document",
+      "archive_clarity_document",
       "create_draft_goal",
       "start_goal",
       "propose_goal_update",

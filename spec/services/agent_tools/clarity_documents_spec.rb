@@ -312,6 +312,72 @@ RSpec.describe "AgentTools Clarity documents", type: :service do
     end
   end
 
+  describe AgentTools::ArchiveClarityDocument do
+    it "archives a document the caller can update and hides it from list/get" do
+      result = described_class.call(
+        context: context,
+        path: path_for(visible_document),
+        archived: true
+      )
+
+      expect(result.ok?).to be(true)
+      expect(result.data[:archived]).to be(true)
+      expect(visible_document.reload).to be_archived
+
+      listed = AgentTools::ListClarityDocuments.call(context: context)
+      expect(listed.data[:documents].map { |row| row[:title] }).not_to include("Visible MCP Clarity Doc")
+
+      got = AgentTools::GetClarityDocument.call(context: context, path: path_for(visible_document))
+      expect(got.ok?).to be(false)
+      expect(got.error_code).to eq("not_found")
+    end
+
+    it "unarchives an archived document" do
+      visible_document.archive!
+
+      result = described_class.call(
+        context: context,
+        path: path_for(visible_document),
+        archived: false
+      )
+
+      expect(result.ok?).to be(true)
+      expect(result.data[:archived]).to be(false)
+      expect(visible_document.reload).not_to be_archived
+    end
+
+    it "is idempotent when already archived or already live" do
+      archive_once = described_class.call(context: context, path: path_for(visible_document), archived: true)
+      archive_again = described_class.call(context: context, path: path_for(visible_document), archived: true)
+      expect(archive_once.ok?).to be(true)
+      expect(archive_again.ok?).to be(true)
+      expect(visible_document.reload).to be_archived
+
+      unarchive_once = described_class.call(context: context, path: path_for(visible_document), archived: false)
+      unarchive_again = described_class.call(context: context, path: path_for(visible_document), archived: false)
+      expect(unarchive_once.ok?).to be(true)
+      expect(unarchive_again.ok?).to be(true)
+      expect(visible_document.reload).not_to be_archived
+    end
+
+    it "rejects archive when the caller cannot update the document" do
+      result = described_class.call(
+        context: context,
+        path: path_for(restricted_document),
+        archived: true
+      )
+      expect(result.ok?).to be(false)
+      expect(result.error_code).to eq("not_authorized")
+      expect(restricted_document.reload).not_to be_archived
+    end
+
+    it "requires archived explicitly" do
+      result = described_class.call(context: context, path: path_for(visible_document))
+      expect(result.ok?).to be(false)
+      expect(result.error_code).to eq("validation_failed")
+    end
+  end
+
   describe AgentTools::SearchOrganization do
     it "returns viewable Clarity hits" do
       Document.rebuild_pg_search_documents
