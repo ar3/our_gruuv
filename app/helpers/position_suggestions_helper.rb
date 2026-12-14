@@ -58,24 +58,6 @@ module PositionSuggestionsHelper
       parts << tag.p("No description or outcomes documented yet.", class: "small text-muted mb-3")
     end
 
-    parts << tag.h6("Required activities", class: "fw-semibold mb-1")
-    if assignment.required_activities.present?
-      parts << tag.div(class: "markdown-content small mb-3") { render_markdown(assignment.required_activities) }
-    else
-      parts << tag.p("No required activities documented.", class: "small text-muted mb-3")
-    end
-
-    if assignment.handbook.present?
-      parts << tag.p(class: "small text-muted mb-0 border-top pt-2") do
-        safe_join(
-          [
-            tag.i(class: "bi bi-book me-1"),
-            "This assignment has handbook content. Visit the assignment page to read the handbook."
-          ]
-        )
-      end
-    end
-
     tag.div(class: "text-start") { safe_join(parts) }
   end
 

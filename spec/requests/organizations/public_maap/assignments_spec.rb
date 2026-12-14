@@ -138,10 +138,9 @@ RSpec.describe 'Organizations::PublicMaap::Assignments', type: :request do
         assignment_company.update(handbook: '# Handbook Content')
       end
 
-      it 'displays assignment handbook' do
+      it 'hides the handbook blob' do
         get organization_public_maap_assignment_path(company, assignment_company)
-        expect(response.body).to include('Handbook')
-        expect(response.body).to include('Handbook Content')
+        expect(response.body).not_to include('Handbook Content')
       end
 
       it 'lists org-wide Playbook/Handbook docs as title/link only and demotes the blob' do

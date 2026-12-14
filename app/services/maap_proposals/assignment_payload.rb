@@ -28,8 +28,9 @@ module MaapProposals
           "schema_version" => SCHEMA_VERSION,
           "title" => assignment.title.to_s,
           "tagline" => blank_to_nil(assignment.tagline),
-          "required_activities" => blank_to_nil(assignment.required_activities),
-          "handbook" => blank_to_nil(assignment.handbook),
+          # Phase 5: blobs stay on the Assignment row but are hidden from proposals / MCP / UI.
+          "required_activities" => nil,
+          "handbook" => nil,
           "department_id" => assignment.department_id,
           "outcomes" => assignment.assignment_outcomes.ordered.map { |outcome| outcome_hash(outcome) },
           "ability_milestones" => assignment.assignment_abilities.includes(:ability).by_milestone_level.map { |aa|
@@ -79,8 +80,9 @@ module MaapProposals
         "schema_version" => (hash["schema_version"].presence || SCHEMA_VERSION).to_i,
         "title" => hash["title"].to_s.strip,
         "tagline" => blank_to_nil(hash["tagline"]),
-        "required_activities" => blank_to_nil(hash["required_activities"]),
-        "handbook" => blank_to_nil(hash["handbook"]),
+        # Phase 5: ignore inbound blob fields so markdown/API cannot reintroduce them.
+        "required_activities" => nil,
+        "handbook" => nil,
         "department_id" => blank_to_nil_id(hash["department_id"]),
         "outcomes" => Array(hash["outcomes"]).map { |row| normalize_outcome(row) },
         "ability_milestones" => Array(hash["ability_milestones"]).map { |row| normalize_ability_milestone(row) },

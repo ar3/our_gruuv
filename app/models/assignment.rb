@@ -236,9 +236,7 @@ class Assignment < ApplicationRecord
   pg_search_scope :search_by_full_text,
     against: {
       title: 'A',
-      tagline: 'B',
-      required_activities: 'B',
-      handbook: 'B'
+      tagline: 'B'
     },
     associated_against: {
       assignment_outcomes: [:description]
@@ -246,8 +244,10 @@ class Assignment < ApplicationRecord
     using: {
       tsearch: { prefix: true, any_word: true }
     }
-  
-  multisearchable against: [:title, :tagline, :required_activities, :handbook]
+
+  # Multisearch content comes from {#searchable_text} (outcomes + linked handbook docs).
+  # Blob columns stay in DB but are no longer indexed (Phase 5 hide).
+  multisearchable against: [:title, :tagline]
 
   def self.rebuild_pg_search_documents
     find_each { |assignment| assignment.update_pg_search_document }
@@ -257,8 +257,6 @@ class Assignment < ApplicationRecord
     [
       title,
       tagline,
-      required_activities,
-      handbook,
       assignment_outcomes.map { |outcome| outcome.description.to_s }.join(" "),
       handbook_clarity_search_text
     ].compact.join(" ")

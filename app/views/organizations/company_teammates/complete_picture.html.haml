@@ -191,12 +191,6 @@
                         %strong Tagline:
                         = tenure.assignment.tagline
                     
-                    - if tenure.assignment.required_activities.present?
-                      %div
-                        %strong Required Activities:
-                        = render "shared/assignments/required_activities_transition_caption"
-                        = render "shared/assignments/required_activities", content: tenure.assignment.required_activities
-
                     - handbook_docs = assignment_viewable_handbook_clarity_documents(tenure.assignment)
                     - if handbook_docs.present? || assignment_show_handbook_blob?(tenure.assignment, viewable_handbook_documents: handbook_docs)
                       .mt-3

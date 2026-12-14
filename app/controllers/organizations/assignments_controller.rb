@@ -515,7 +515,7 @@ class Organizations::AssignmentsController < ApplicationController
   end
 
   def assignment_params
-    params.require(:assignment).permit(:title, :tagline, :required_activities, :handbook, :department_id, :version_type, :outcomes_textarea, :published_source_url, :draft_source_url)
+    params.require(:assignment).permit(:title, :tagline, :department_id, :version_type, :outcomes_textarea, :published_source_url, :draft_source_url)
   end
 
   def associable_for_goal_management

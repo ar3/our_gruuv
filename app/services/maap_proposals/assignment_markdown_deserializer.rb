@@ -7,8 +7,6 @@ module MaapProposals
     SECTION_HEADERS = {
       "title" => :title,
       "tagline" => :tagline,
-      "required activities" => :required_activities,
-      "handbook" => :handbook,
       "outcomes" => :outcomes,
       "ability milestones" => :ability_milestones,
       "consumer assignments" => :consumer_assignments,
@@ -43,8 +41,8 @@ module MaapProposals
           "schema_version" => meta["maap_proposal_schema_version"] || AssignmentPayload::SCHEMA_VERSION,
           "title" => sections[:title],
           "tagline" => sections[:tagline],
-          "required_activities" => sections[:required_activities],
-          "handbook" => sections[:handbook],
+          "required_activities" => nil,
+          "handbook" => nil,
           "department_id" => meta["department_id"],
           "outcomes" => outcomes_result.value,
           "ability_milestones" => abilities_result.value,
@@ -116,9 +114,12 @@ module MaapProposals
       end
 
       body.each_line do |line|
-        header = line.strip.sub(/\A\#{1,3}\s+/, "").downcase
-        if line.strip.match?(/\A\#{1,3}\s+/) && SECTION_HEADERS.key?(header)
+        # Only # / ## switch top-level sections. ### headings belong inside Outcomes /
+        # Ability milestones and must stay in the current buffer.
+        if line.strip.match?(/\A\#{1,2}\s+/)
+          header = line.strip.sub(/\A\#{1,2}\s+/, "").downcase
           flush.call
+          # Unknown ## headers (e.g. legacy Handbook / Required activities) are skipped.
           current = SECTION_HEADERS[header]
           next
         end

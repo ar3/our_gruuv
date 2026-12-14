@@ -84,9 +84,8 @@ module AgentTools
       texts = [
         assignment.title,
         assignment.tagline,
-        assignment.required_activities,
-        assignment.handbook,
-        *assignment.handbook_clarity_documents.map(&:title)
+        *assignment.handbook_clarity_documents.map(&:title),
+        *assignment.assignment_outcomes.map { |outcome| outcome.description.to_s }
       ]
       texts.compact.any? { |text| text.to_s.downcase.include?(needle) }
     end

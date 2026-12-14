@@ -92,19 +92,6 @@
       %small.form-text.text-muted How the world is different when this assignment is done well
     
 
-    .mb-3
-      = form.label :required_activities, "Required Activities", class: "form-label"
-      = form.text_area :required_activities, class: "form-control", rows: 4,
-        placeholder: "• Activity 1\n• Activity 2\n• Activity 3"
-      %small.form-text.text-muted Only put absolutely required activities here... the best Assignments are clear on outcomes and light on activities, so as to give autonomy and make sure the most important thing stays the most important thing; outcomes.
-      = render "shared/assignments/required_activities_transition_caption"
-    
-    .mb-3
-      = form.label :handbook, class: "form-label"
-      = form.text_area :handbook, class: "form-control", rows: 4,
-        placeholder: "Suggestions and guidance for those taking on this assignment..."
-      %small.form-text.text-muted Suggestions and guidance for those taking on this assignment
-
 .row
   .col-md-6
     .mb-3

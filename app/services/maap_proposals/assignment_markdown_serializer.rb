@@ -58,14 +58,6 @@ module MaapProposals
       parts << ""
       parts << (@payload.tagline.to_s)
       parts << ""
-      parts << "## Required activities"
-      parts << ""
-      parts << (@payload.required_activities.to_s)
-      parts << ""
-      parts << "## Handbook"
-      parts << ""
-      parts << (@payload.handbook.to_s)
-      parts << ""
       parts << "## Outcomes"
       parts << ""
 

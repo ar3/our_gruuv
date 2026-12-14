@@ -75,11 +75,6 @@
         - if @payload.department_id.present?
           %h6.text-muted Department
           %p= Department.find_by(id: @payload.department_id)&.name || @payload.department_id
-        %h6.text-muted Required activities
-        = render "shared/assignments/required_activities_transition_caption"
-        .markdown-content.mb-3= simple_format(@payload.required_activities.to_s)
-        %h6.text-muted Handbook
-        .markdown-content.mb-3= render_markdown(@payload.handbook.to_s)
         %h6.text-muted Outcomes
         - if @payload.outcomes.any?
           - grouped_assignment_outcomes(@payload.outcomes).each do |group|

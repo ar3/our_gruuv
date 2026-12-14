@@ -159,9 +159,22 @@ RSpec.describe 'Organizations::People Show', type: :request do
 
           expect(response).to have_http_status(:success)
           expect(response.body).to include('Navigation Settings')
+          expect(response.body).to include('Navigation layout')
+          expect(response.body).to include('Default vertical layout')
+          expect(response.body).to include('Content-first layout')
+          expect(response.body).to include('Icon-only layout')
           expect(response.body).to include('Vertical nav behavior')
           expect(response.body).to include('Lock the vertical nav bar open')
           expect(response.body).to include('Keep the vertical nav bar closed unless I open it')
+        end
+
+        it 'updates nav layout from profile navigation settings' do
+          patch nav_layout_user_preferences_path,
+                params: { nav_layout: 'content_first' },
+                headers: { "HTTP_REFERER" => organization_company_teammate_path(organization, person_teammate) }
+
+          expect(response).to redirect_to(organization_company_teammate_path(organization, person_teammate))
+          expect(UserPreference.for_person(person).reload.nav_layout).to eq('content_first')
         end
       end
     end

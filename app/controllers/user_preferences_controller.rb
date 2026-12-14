@@ -2,6 +2,7 @@ class UserPreferencesController < ApplicationController
   before_action :authenticate_user!
 
   VERTICAL_NAV_MODES = %w[locked_open closed_unless_opened].freeze
+  NAV_LAYOUTS = UserPreference::NAV_LAYOUTS
 
   def update_vertical_nav
     authorize current_user_preferences, :update_vertical_nav?
@@ -71,6 +72,23 @@ class UserPreferencesController < ApplicationController
           mode: current_user_preferences.vertical_nav_mode
         }
       }
+    end
+  end
+
+  def update_nav_layout
+    authorize current_user_preferences, :update_vertical_nav?
+
+    layout = params.require(:nav_layout).to_s
+    unless NAV_LAYOUTS.include?(layout)
+      redirect_back(fallback_location: root_path, alert: 'Invalid navigation layout')
+      return
+    end
+
+    current_user_preferences.update_preference(:nav_layout, layout)
+
+    respond_to do |format|
+      format.html { redirect_back(fallback_location: root_path, notice: 'Navigation layout updated') }
+      format.json { render json: { nav_layout: current_user_preferences.nav_layout } }
     end
   end
   

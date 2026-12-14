@@ -53,12 +53,6 @@
                 .markdown-content
                   = render_assignment_outcome_markdown(outcome.description)
     
-    - if @assignment.required_activities.present?
-      .mb-4
-        %h3.mb-3 Required Activities
-        = render "shared/assignments/required_activities_transition_caption"
-        = render "shared/assignments/required_activities", content: @assignment.required_activities, bordered: true
-    
     - public_handbook_docs = assignment_public_handbook_clarity_documents(@assignment)
     = render "shared/assignments/handbook_section",
              assignment: @assignment,

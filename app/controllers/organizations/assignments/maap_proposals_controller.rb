@@ -206,8 +206,6 @@ class Organizations::Assignments::MaapProposalsController < Organizations::Organ
     params.require(:maap_proposal).permit(
       :title,
       :tagline,
-      :required_activities,
-      :handbook,
       :department_id
     ).to_h
   end

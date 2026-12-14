@@ -1,0 +1,19 @@
+- everyday = content_first_everyday_menu_items
+- also = content_first_also_menu_items
+- icon_only = content_first_icon_only?
+
+.content-first-backdrop{data: { content_first_nav_target: "backdrop", action: "click->content-first-nav#close" }}
+
+%aside.content-first-drawer{class: ("icon-only" if icon_only), "aria-label": "Menu", data: { content_first_nav_target: "drawer" }}
+  .drawer-label Everyday
+  - everyday.each do |item|
+    = link_to item[:path], class: "content-first-menu-link #{'active' if content_first_menu_item_active?(item)}", title: item[:label] do
+      %i.bi{class: item[:icon], "aria-hidden": "true"}
+      %span.menu-label= item[:label]
+  .drawer-label Also
+  - also.each do |item|
+    = link_to item[:path], class: "content-first-menu-link #{'active' if content_first_menu_item_active?(item)}", title: item[:label] do
+      %i.bi{class: item[:icon], "aria-hidden": "true"}
+      %span.menu-label= item[:label]
+  .content-first-drawer-footer
+    %button.btn.btn-sm.btn-outline-secondary{type: "button", data: { action: "content-first-nav#close" }} Close menu

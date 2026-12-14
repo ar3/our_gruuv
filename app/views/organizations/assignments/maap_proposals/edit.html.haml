@@ -18,14 +18,6 @@
       .mb-3
         = f.label :tagline, class: "form-label"
         = f.text_area :tagline, value: @payload.tagline, class: "form-control", rows: 2, required: true
-      .mb-3
-        = f.label :required_activities, class: "form-label"
-        = f.text_area :required_activities, value: @payload.required_activities, class: "form-control", rows: 6
-        = render "shared/assignments/required_activities_transition_caption"
-      .mb-3
-        = f.label :handbook, class: "form-label"
-        = f.text_area :handbook, value: @payload.handbook, class: "form-control", rows: 8
-
       %div{"data-controller" => "maap-proposal-rows", "data-maap-proposal-rows-append-value" => "true"}
         .d-flex.justify-content-between.align-items-center.mt-4.mb-3
           %h5.mb-0 Outcomes

@@ -249,8 +249,8 @@ module AssignmentsHelper
     document.viewer_type == "Organization" && document.viewer_id == assignment.company_id
   end
 
-  # Prefer linked Playbook/Handbook docs; keep the blob until the viewer can see one.
-  def assignment_show_handbook_blob?(assignment, viewable_handbook_documents:)
-    assignment.handbook.present? && Array(viewable_handbook_documents).empty?
+  # Phase 5: handbook blob is hidden everywhere; Clarity playbooks are the home.
+  def assignment_show_handbook_blob?(_assignment, viewable_handbook_documents: nil)
+    false
   end
 end

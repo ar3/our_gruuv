@@ -92,13 +92,6 @@
                         .form-control-plaintext.text-muted No outcomes defined
 
                   .col-md-6
-                    - if @assignment.required_activities.present?
-                      .mb-3
-                        %label.form-label.fw-bold Required Activities
-                        = render "shared/assignments/required_activities_transition_caption"
-                        .form-control-plaintext
-                          = render "shared/assignments/required_activities", content: @assignment.required_activities
-
                     - if @assignment_abilities.any?
                       .mb-3
                         %label.form-label.fw-bold Required Abilities

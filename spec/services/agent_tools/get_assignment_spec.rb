@@ -51,7 +51,8 @@ RSpec.describe AgentTools::GetAssignment, type: :service do
     expect(row).to include(
       title: "Engineering Flow Architect",
       tagline: "Own the flow",
-      handbook: "Docs",
+      handbook: nil,
+      required_activities: nil,
       handbook_documents: [],
       outcomes: ["Smooth delivery"]
     )

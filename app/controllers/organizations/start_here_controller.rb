@@ -2,6 +2,7 @@
 
 class Organizations::StartHereController < Organizations::OrganizationNamespaceBaseController
   VERTICAL_NAV_MODES = %w[locked_open closed_unless_opened].freeze
+  NAV_LAYOUTS = UserPreference::NAV_LAYOUTS
 
   def show
     authorize current_organization, :show?
@@ -101,6 +102,19 @@ class Organizations::StartHereController < Organizations::OrganizationNamespaceB
     end
 
     redirect_to organization_start_here_path(current_organization), notice: "Navigation preference updated."
+  end
+
+  def update_nav_layout
+    authorize current_organization, :show?
+    layout = params.require(:nav_layout).to_s
+    unless NAV_LAYOUTS.include?(layout)
+      redirect_to organization_start_here_path(current_organization), alert: "Invalid navigation layout."
+      return
+    end
+
+    prefs = UserPreference.for_person(current_person)
+    prefs.update_preference(:nav_layout, layout)
+    redirect_to organization_start_here_path(current_organization), notice: "Navigation layout updated."
   end
 
   private

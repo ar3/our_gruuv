@@ -42,8 +42,8 @@ RSpec.describe AgentTools::ListAssignments, type: :service do
     row = result.data[:assignments].find { |a| a[:title] == "Ops Lead" }
     expect(row).to include(
       tagline: "Keep the ops humming",
-      required_activities: "Standups daily",
-      handbook: "Be kind",
+      required_activities: nil,
+      handbook: nil,
       handbook_documents: [],
       outcomes: ["Ship on time"]
     )

@@ -45,7 +45,8 @@ module AgentTools
           "Ability rows are milestone_level + path/name only. Milestone prose: use get_ability. " \
           "positions is a compact reverse lookup — for a paginated browse use " \
           "list_positions(assignment_path=..., assignment_link=required|suggested|all). " \
-          "handbook_documents are linked Playbook/Handbook Clarity docs (preferred over handbook blob when present)."
+          "handbook_documents are linked Playbook/Handbook Clarity docs. " \
+          "handbook and required_activities blobs are hidden; use outcomes and handbook_documents."
       )
     rescue AgentTools::NotAuthorized => e
       err(e.message, code: "not_authorized")

@@ -112,7 +112,7 @@ RSpec.describe "Organizations::Assignments::MaapProposals", type: :request do
   end
 
   describe "proposal lifecycle via requests" do
-    it "shows Required Activity/Output on the proposal edit form" do
+    it "shows Required Activity/Output on the proposal edit form and hides blob fields" do
       sign_in_as_teammate_for_request(person, organization)
       get new_organization_assignment_maap_proposal_path(organization, assignment)
       proposal = MaapProposal.last
@@ -120,7 +120,8 @@ RSpec.describe "Organizations::Assignments::MaapProposals", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Required Activity/Output")
-      expect(response.body).to include("We will be transitioning these to activity-based outcomes.")
+      expect(response.body).not_to include('name="maap_proposal[handbook]"')
+      expect(response.body).not_to include('name="maap_proposal[required_activities]"')
       expect(edit_organization_assignment_maap_proposal_path(organization, assignment, proposal)).to be_present
     end
 

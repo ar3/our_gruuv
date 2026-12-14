@@ -22,7 +22,6 @@ RSpec.describe 'Assignments Core Flow', type: :system do
       fill_in 'assignment_title', with: 'Product Manager'
       fill_in 'assignment_tagline', with: 'Driving product strategy'
       fill_in 'assignment_outcomes_textarea', with: 'Deliver great products'
-      fill_in 'assignment_required_activities', with: 'Define roadmap'
       
       click_button 'Create Assignment'
       
@@ -74,7 +73,6 @@ RSpec.describe 'Assignments Core Flow', type: :system do
       
       fill_in 'assignment_title', with: 'Department Assignment'
       fill_in 'assignment_tagline', with: 'Department-specific work'
-      fill_in 'assignment_required_activities', with: 'Department activities'
       
       click_button 'Create Assignment'
       

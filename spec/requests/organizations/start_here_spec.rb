@@ -267,6 +267,32 @@ RSpec.describe 'Organizations::StartHere', type: :request do
     end
   end
 
+  describe 'POST /organizations/:organization_id/start_here/update_nav_layout' do
+    it 'updates nav layout to content_first' do
+      post organization_start_here_update_nav_layout_path(company), params: { nav_layout: 'content_first' }
+
+      expect(response).to redirect_to(organization_start_here_path(company))
+      expect(UserPreference.for_person(person).reload.nav_layout).to eq('content_first')
+    end
+
+    it 'rejects invalid nav layout' do
+      post organization_start_here_update_nav_layout_path(company), params: { nav_layout: 'spaceship' }
+      expect(response).to redirect_to(organization_start_here_path(company))
+      expect(flash[:alert]).to match(/Invalid navigation layout/)
+    end
+  end
+
+  describe 'Start Here customize radios' do
+    it 'shows navigation layout options' do
+      get organization_start_here_path(company)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Navigation layout')
+      expect(response.body).to include('Content-first layout')
+      expect(response.body).to include('Icon-only layout')
+      expect(response.body).to include('Default vertical layout')
+    end
+  end
+
   describe 'POST /organizations/:organization_id/start_here/remove_widget' do
     it 'removes a widget and redirects' do
       post organization_start_here_remove_widget_path(company), params: { widget_id: 'get_shit_done' }

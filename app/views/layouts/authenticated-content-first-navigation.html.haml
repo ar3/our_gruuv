@@ -1,0 +1,87 @@
+!!!
+%html
+  %head
+    = render partial: 'layouts/head_common', locals: { title_default: "OurGruuv" }
+
+  - icon_only = content_first_icon_only?
+  %body{class: [content_for?(:body_class) ? yield(:body_class) : nil, "content-first-nav", ("content-first-icon-only" if icon_only)].compact.join(" "), data: { controller: "content-first-nav" }}
+    = render partial: 'layouts/toast_container'
+
+    .vertical-nav-top-bar.content-first-top-bar
+      .container-fluid.d-flex.justify-content-between.align-items-center
+        .d-flex.align-items-center.header-brand-region.gap-2
+          %button.btn.btn-outline-secondary.btn-sm.content-first-menu-btn{type: "button", "aria-label": "Open menu", "aria-expanded": "false", data: { content_first_nav_target: "menuButton", action: "content-first-nav#toggle" }}
+            %i.bi.bi-list{"aria-hidden": "true"}
+            - unless icon_only
+              %span Menu
+          - if current_person && current_organization
+            - header_brand_path = current_company_teammate ? organization_header_brand_path(current_organization, current_company_teammate) : dashboard_organization_path(current_organization)
+            = render 'layouts/header_organization_brand', brand_path: header_brand_path, link_classes: 'navbar-brand fw-bold text-decoration-none', on_dark_nav: false
+          - else
+            = link_to "OurGruuv", root_path, class: "navbar-brand fw-bold text-decoration-none"
+
+        .header-actions.d-flex.align-items-center.gap-3
+          - if current_person
+            - if current_organization
+              = render "layouts/header_search"
+              - can_create_goal = policy(Goal).create?
+              - can_create_observation = policy(Observation).create?
+              - if can_create_goal || can_create_observation
+                .dropdown.header-create
+                  %a.nav-link.text-dark{href: "#", role: "button", title: "Create", "aria-label": "Create", "data-bs-toggle": "dropdown", "aria-expanded": "false"}
+                    %i.bi.bi-plus
+                  %ul.dropdown-menu.dropdown-menu-end
+                    - if can_create_goal
+                      %li
+                        = link_to organization_goals_bulk_edit_path(current_organization), class: "dropdown-item" do
+                          %i.bi.bi-bullseye.me-2
+                          Goal (confidence check)
+                    - if can_create_observation
+                      %li
+                        = link_to new_kudos_organization_observations_path(current_organization), class: "dropdown-item" do
+                          %i.bi.bi-trophy.me-2
+                          New Kudos
+                      %li
+                        = link_to new_feedback_organization_observations_path(current_organization), class: "dropdown-item" do
+                          %i.bi.bi-chat-left-text.me-2
+                          New Constructive Feedback
+            - if current_organization && current_company_teammate
+              = render 'layouts/header_gsd_pill'
+            = render 'layouts/header_user_menu', as_nav_item: false, toggle_link_class: 'nav-link text-dark dropdown-toggle d-flex align-items-center gap-2 text-decoration-none', menu_class: 'dropdown-menu dropdown-menu-end', person_label: current_person.preferred_first_then_last_display_name, show_gsd_in_toggle: false
+
+    - if current_organization
+      = render 'shared/content_first_menu'
+
+    .main-content-container.content-first-main
+      .container.mt-4
+        = render 'shared/content_first_place_row'
+
+        - if content_for?(:header)
+          .row.mb-1
+            .col-9
+              .d-flex.justify-content-between.align-items-center
+                .flex-grow-1
+                  = yield :header
+            .col-3.text-end
+              - if content_for?(:header_action)
+                .ms-3
+                  = yield :header_action
+
+        - if impersonating? && current_person
+          .row.mb-3
+            .col-12
+              .alert.alert-warning.alert-dismissible.fade.show{role: "alert"}
+                .d-flex.align-items-center
+                  %i.bi.bi-exclamation-triangle.me-2
+                  %strong.me-2 Impersonation Active
+                  %span You are currently impersonating #{current_person.display_name}.
+                  %small.text-muted.ms-2 All actions will be performed as this user.
+                %button.btn-close{type: "button", "data-bs-dismiss": "alert", "aria-label": "Close"}
+                .mt-2
+                  = button_to impersonation_path(1), method: :delete, class: "btn btn-sm btn-outline-danger", form: { style: "display: inline;" } do
+                    %i.bi.bi-person-x.me-1
+                    Stop Impersonation
+
+        = yield
+      = render 'layouts/app_footer'
+      = yield :javascript

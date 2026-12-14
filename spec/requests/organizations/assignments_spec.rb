@@ -273,7 +273,7 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).not_to include('UniqueBlobPhrase')
       end
 
-      it 'keeps the handbook blob when only a restricted Playbook/Handbook doc is linked' do
+      it 'hides the handbook blob even when only a restricted Playbook/Handbook doc is linked' do
         assignment.update!(handbook: 'VisibleLegacyHandbookBlob')
         create(:document, :with_text_block, :linked_to_assignment, :owner_only,
                organization: organization,
@@ -286,7 +286,7 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         get organization_assignment_path(organization, assignment)
 
         expect(response).to have_http_status(:success)
-        expect(response.body).to include('VisibleLegacyHandbookBlob')
+        expect(response.body).not_to include('VisibleLegacyHandbookBlob')
         expect(response.body).not_to include('Secret Playbook')
         expect(response.body).to include('restricted Clarity document')
       end
@@ -644,9 +644,9 @@ RSpec.describe 'Organizations::Assignments', type: :request do
           expect(response.body).to include('<strong>Bold outcome</strong>')
         end
 
-        it 'shows Required Activities/Outputs grouping and the activities transition caption' do
+        it 'shows Required Activities/Outputs grouping and hides the required_activities blob' do
           create(:assignment_outcome, :activity_or_output, assignment: assignment)
-          assignment.update!(required_activities: "Publish the weekly brief")
+          assignment.update!(required_activities: "LegacyRequiredActivitiesBlobPhrase")
 
           get organization_assignment_path(organization, assignment)
 
@@ -655,7 +655,8 @@ RSpec.describe 'Organizations::Assignments', type: :request do
           expect(response.body).to include('assignment-outcome--activity_or_output')
           expect(response.body).not_to match(/badge[^>]*>\s*Required Activity\/Output/)
           expect(response.body).to include('Publish the weekly customer brief')
-          expect(response.body).to include('We will be transitioning these to activity-based outcomes.')
+          expect(response.body).not_to include('LegacyRequiredActivitiesBlobPhrase')
+          expect(response.body).not_to include('We will be transitioning these to activity-based outcomes.')
         end
       end
 
@@ -1173,8 +1174,9 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include('Edit Assignment')
         expect(response.body).to include(assignment.title)
         expect(response.body).to include('Required Activity/Output')
-        expect(response.body).to include('We will be transitioning these to activity-based outcomes.')
         expect(response.body).to include('Type is defaulted automatically')
+        expect(response.body).not_to include('name="assignment[handbook]"')
+        expect(response.body).not_to include('name="assignment[required_activities]"')
         # This test will catch HAML syntax errors like indentation issues
       end
     end

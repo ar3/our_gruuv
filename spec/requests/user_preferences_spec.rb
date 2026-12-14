@@ -178,6 +178,45 @@ RSpec.describe 'User Preferences', type: :request do
       expect(response.body).to include('vertical-nav-top-bar')
       expect(response.body).to include('vertical-nav')
     end
+
+    it 'uses content-first chrome when nav_layout is content_first' do
+      user_preference.update_preference(:nav_layout, 'content_first')
+
+      get organization_assignments_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('content-first-nav')
+      expect(response.body).to include('content-first-drawer')
+      expect(response.body).to include('Everyday')
+      expect(response.body).to include('Also')
+      expect(response.body).to include('Observations (OGO)')
+      expect(response.body).to include('content-first-place')
+      expect(response.body).to include('>Menu</span>')
+      expect(response.body).not_to include('class="vertical-nav ')
+    end
+
+    it 'uses icon-only chrome when nav_layout is icon_only' do
+      user_preference.update_preference(:nav_layout, 'icon_only')
+
+      get organization_assignments_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('content-first-icon-only')
+      expect(response.body).to include('content-first-drawer')
+    end
+  end
+
+  describe 'PATCH /user_preferences/nav_layout' do
+    it 'updates nav layout' do
+      patch nav_layout_user_preferences_path, params: { nav_layout: 'content_first' }, headers: { 'Accept' => 'application/json' }
+
+      expect(response).to have_http_status(:success)
+      expect(user_preference.reload.nav_layout).to eq('content_first')
+    end
+
+    it 'rejects invalid nav layout' do
+      patch nav_layout_user_preferences_path, params: { nav_layout: 'nope' }
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to match(/Invalid navigation layout/)
+    end
   end
 
   describe 'vertical nav state on redirects' do

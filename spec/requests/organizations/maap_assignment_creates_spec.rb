@@ -42,14 +42,13 @@ RSpec.describe "Organizations::MaapAssignmentCreates", type: :request do
       get edit_organization_maap_assignment_create_path(organization, proposal)
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Required Activity/Output")
-      expect(response.body).to include("We will be transitioning these to activity-based outcomes.")
+      expect(response.body).not_to include('name="maap_proposal[handbook]"')
+      expect(response.body).not_to include('name="maap_proposal[required_activities]"')
 
       patch organization_maap_assignment_create_path(organization, proposal), params: {
         maap_proposal: {
           title: "Ops Lead",
           tagline: "Run ops",
-          required_activities: "Daily standup",
-          handbook: "Keep calm",
           department_id: ""
         }
       }

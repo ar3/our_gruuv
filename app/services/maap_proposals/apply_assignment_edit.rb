@@ -38,8 +38,6 @@ module MaapProposals
       form_attrs = {
         title: payload.title,
         tagline: payload.tagline,
-        required_activities: payload.required_activities,
-        handbook: payload.handbook,
         department_id: payload.department_id,
         version_type: @version_type
       }

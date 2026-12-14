@@ -1,0 +1,302 @@
+# frozen_string_literal: true
+
+# Content-first / icon-only alternative chrome: Everyday + Also Menu, place-row Next.
+# See Phase 2 nav brief — alternatives get updates before default vertical changes.
+module ContentFirstNavHelper
+  def content_first_nav_layout?
+    current_user_preferences&.alternative_nav_layout?
+  end
+
+  def content_first_icon_only?
+    current_user_preferences&.icon_only_nav?
+  end
+
+  def content_first_org_library_label
+    org = current_organization&.name.presence || "Organization"
+    "#{org} Library"
+  end
+
+  def content_first_everyday_menu_items
+    return [] unless current_organization && current_person
+
+    gsd_label = company_label_for("get_shit_done", "Get Shit Done")
+    items = []
+
+    push_menu_item!(items,
+      key: :og_academy,
+      label: "OG Academy",
+      icon: "bi-mortarboard",
+      path: organization_og_academy_path(current_organization),
+      allowed: policy(current_organization).show?)
+
+    if current_company_teammate
+      push_menu_item!(items,
+        key: :one_thing,
+        label: one_thing_label_for(current_company_teammate),
+        icon: "bi-link-45deg",
+        path: organization_company_teammate_one_on_one_link_path(current_organization, current_company_teammate),
+        allowed: policy(OneOnOneLink.new(teammate: current_company_teammate)).show?)
+    end
+
+    push_menu_item!(items,
+      key: :gsd,
+      label: gsd_label,
+      icon: "bi-lightning-charge",
+      path: organization_get_shit_done_path(current_organization),
+      allowed: current_company_teammate.present? && policy(current_company_teammate).view_check_ins?)
+
+    push_menu_item!(items,
+      key: :goals,
+      label: "Goals",
+      icon: "bi-bullseye",
+      path: object_lens_path(current_organization, :goals, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :goals, :list))
+
+    push_menu_item!(items,
+      key: :observations,
+      label: "Observations (OGO)",
+      icon: "bi-eye",
+      path: object_lens_path(current_organization, :observations, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :observations, :list))
+
+    push_menu_item!(items,
+      key: :assignments,
+      label: "Assignments",
+      icon: "bi-list-check",
+      path: object_lens_path(current_organization, :assignments, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :assignments, :list))
+
+    push_menu_item!(items,
+      key: :teammates,
+      label: "Teammates",
+      icon: "bi-people",
+      path: organization_employees_path(current_organization),
+      allowed: policy(current_organization).show?)
+
+    push_menu_item!(items,
+      key: :library,
+      label: content_first_org_library_label,
+      icon: "bi-journal-richtext",
+      path: object_lens_path(current_organization, :clarity_library, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :clarity_library, :list))
+
+    items
+  end
+
+  def content_first_also_menu_items
+    return [] unless current_organization && current_person
+
+    items = []
+
+    if current_company_teammate
+      push_menu_item!(items,
+        key: :about_me,
+        label: "About Me",
+        icon: "bi-person",
+        path: about_me_organization_company_teammate_path(current_organization, current_company_teammate),
+        allowed: policy(current_company_teammate).view_check_ins?)
+    end
+
+    push_menu_item!(items,
+      key: :og_health,
+      label: "OG Health",
+      icon: "bi-shield-check",
+      path: object_lens_path(current_organization, :overall, :health),
+      allowed: object_lens_lens_allowed?(current_organization, :overall, :health))
+
+    push_menu_item!(items,
+      key: :insights,
+      label: "Insights",
+      icon: "bi-graph-up",
+      path: object_lens_path(current_organization, :overall, :insights),
+      allowed: object_lens_lens_allowed?(current_organization, :overall, :insights))
+
+    push_menu_item!(items,
+      key: :explore_maap,
+      label: "Explore MAAP",
+      icon: "bi-diagram-3",
+      path: object_lens_path(current_organization, :abilities, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :abilities, :list))
+
+    push_menu_item!(items,
+      key: :huddles,
+      label: "Huddles",
+      icon: "bi-chat-dots",
+      path: my_huddles_path,
+      allowed: policy(Huddle).show?)
+
+    push_menu_item!(items,
+      key: :celebrate,
+      label: "Celebrate Milestones",
+      icon: "bi-trophy",
+      path: object_lens_path(current_organization, :milestones, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :milestones, :list))
+
+    push_menu_item!(items,
+      key: :admin,
+      label: "Admin",
+      icon: "bi-gear",
+      path: edit_organization_company_preference_path(current_organization),
+      allowed: policy(current_company).view_company_preferences?)
+
+    push_menu_item!(items,
+      key: :sitemap,
+      label: "Sitemap",
+      icon: "bi-map",
+      path: organization_sitemap_path(current_organization),
+      allowed: policy(current_organization).show?)
+
+    items
+  end
+
+  # Object/lens-aware Next chips for the place row (Phase 2 B lean-in).
+  def content_first_next_links(limit: 3)
+    return [] unless current_organization
+
+    links = []
+    object_key, lens_key = content_first_current_object_lens
+    if object_key && lens_key
+      object_lens_available_lenses(current_organization, object_key).each do |lens|
+        next if lens == lens_key
+
+        path = object_lens_path(current_organization, object_key, lens)
+        next if path.blank?
+
+        links << {
+          label: "#{object_lens_object_label(object_key)} · #{object_lens_lens_label(lens)}",
+          path: path
+        }
+      end
+
+      object_lens_available_objects(current_organization).each do |object|
+        key = object[:key]
+        next if key == object_key
+
+        path = object_lens_path_for_object_change(
+          current_organization,
+          current_object: object_key,
+          current_lens: lens_key,
+          new_object: key
+        )
+        next if path.blank?
+
+        resolved = object_lens_resolve_lens(current_organization, key, lens_key)
+        links << {
+          label: "#{object[:label]} · #{object_lens_lens_label(resolved)}",
+          path: path
+        }
+        break if links.size >= limit
+      end
+    else
+      content_first_everyday_menu_items.first(limit).each do |item|
+        links << { label: item[:label], path: item[:path] }
+      end
+    end
+
+    links.first(limit)
+  end
+
+  def content_first_recent_links(limit: 3)
+    return [] unless current_person
+
+    sidebar_recent_page_visits.first(limit).map do |visit|
+      { label: visit.page_title.presence || "Recent", path: visit.url }
+    end
+  end
+
+  def content_first_menu_item_active?(item)
+    return false if item.blank? || item[:path].blank?
+
+    nav_item_active?(item[:path])
+  end
+
+  private
+
+  def push_menu_item!(items, key:, label:, icon:, path:, allowed:)
+    return unless allowed
+    return if path.blank?
+
+    items << { key: key, label: label, icon: icon, path: path }
+  end
+
+  # Best-effort map from current request → Object × Lens coordinates.
+  def content_first_current_object_lens
+    path = controller_path.to_s
+    action = action_name.to_s
+
+    case path
+    when "organizations/goals"
+      [:goals, :list]
+    when "organizations/goals_health"
+      [:goals, :health]
+    when "organizations/insights"
+      case action
+      when "goals" then [:goals, :insights]
+      when "observations" then [:observations, :insights]
+      when "abilities" then [:abilities, :insights]
+      when "assignments" then [:assignments, :insights]
+      when "milestones" then [:milestones, :insights]
+      when "clarity_library" then [:clarity_library, :insights]
+      when "values" then [:values, :insights]
+      when "og_scorecard" then [:overall, :insights]
+      when "seats" then [:seats, :insights]
+      when "seats_titles_positions" then [:position, :insights]
+      when "teams" then [:teams, :insights]
+      when "departments" then [:departments, :insights]
+      when "check_ins_progress" then [:check_ins, :insights]
+      else
+        [nil, nil]
+      end
+    when "organizations/observations"
+      [:observations, :list]
+    when "organizations/observations_health"
+      [:observations, :health]
+    when "organizations/assignments"
+      [:assignments, :list]
+    when "organizations/assignments_health"
+      [:assignments, :health]
+    when "organizations/abilities"
+      [:abilities, :list]
+    when "organizations/abilities_health"
+      [:abilities, :health]
+    when "organizations/clarity_documents", "organizations/clarity_albums"
+      [:clarity_library, :list]
+    when "organizations/clarity_library_health"
+      [:clarity_library, :health]
+    when "organizations/protect_flow"
+      [:overall, :health]
+    when "organizations/sitemap"
+      [:overall, :directory]
+    when "organizations/celebrate_milestones"
+      [:milestones, :list]
+    when "organizations/milestones_health"
+      [:milestones, :health]
+    when "organizations/check_ins_health"
+      [:check_ins, :health]
+    when "organizations/company_teammates/check_ins"
+      [:check_ins, :list]
+    when "organizations/positions"
+      [:position, :list]
+    when "organizations/positions_health"
+      [:position, :health]
+    when "organizations/seats"
+      [:seats, :list]
+    when "organizations/seats_health"
+      [:seats, :health]
+    when "organizations/teams"
+      [:teams, :list]
+    when "organizations/teams_health"
+      [:teams, :health]
+    when "organizations/departments"
+      [:departments, :list]
+    when "organizations/departments_health"
+      [:departments, :health]
+    when "organizations/aspirations"
+      [:values, :list]
+    when "organizations/values_health"
+      [:values, :health]
+    else
+      [nil, nil]
+    end
+  end
+end

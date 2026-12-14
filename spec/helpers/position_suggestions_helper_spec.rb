@@ -28,25 +28,17 @@ RSpec.describe PositionSuggestionsHelper, type: :helper do
   end
 
   describe "#position_suggestion_assignment_popover_html" do
-    it "includes tagline, outcomes, required activities, and a handbook visit note" do
+    it "includes tagline and outcomes and hides handbook/required_activities blobs" do
       html = helper.position_suggestion_assignment_popover_html(assignment)
 
       expect(html).to include("Description")
       expect(html).to include("<strong>client</strong>")
       expect(html).to include("Outcomes")
       expect(html).to include("Capture top priorities")
-      expect(html).to include("Required activities")
-      expect(html).to include("Interview stakeholders")
-      expect(html).to include("handbook content")
-      expect(html).to include("Visit the assignment page")
-      expect(html).not_to include("## How we do discovery")
-    end
-
-    it "omits the handbook note when handbook is blank" do
-      assignment.update!(handbook: nil)
-      html = helper.position_suggestion_assignment_popover_html(assignment)
-
+      expect(html).not_to include("Required activities")
+      expect(html).not_to include("Interview stakeholders")
       expect(html).not_to include("handbook content")
+      expect(html).not_to include("## How we do discovery")
     end
   end
 

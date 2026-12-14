@@ -13,10 +13,13 @@ class UserPreference < ApplicationRecord
     one_on_one_digest_enabled
   ].freeze
 
+  NAV_LAYOUTS = %w[default_vertical content_first icon_only].freeze
+
   DEFAULT_PREFERENCES = {
     vertical_nav_open: false,
     vertical_nav_locked: false,
     vertical_nav_mode: 'closed_unless_opened',
+    nav_layout: 'default_vertical',
     digest_slack: 'off',
     digest_email: 'off',
     digest_sms: 'off',
@@ -98,6 +101,23 @@ class UserPreference < ApplicationRecord
 
   def vertical_nav_mode
     preference(:vertical_nav_mode).to_s
+  end
+
+  def nav_layout
+    value = preference(:nav_layout).to_s
+    NAV_LAYOUTS.include?(value) ? value : 'default_vertical'
+  end
+
+  def content_first_nav?
+    nav_layout == 'content_first'
+  end
+
+  def icon_only_nav?
+    nav_layout == 'icon_only'
+  end
+
+  def alternative_nav_layout?
+    content_first_nav? || icon_only_nav?
   end
 
   # Digest preferences: stored value or 'off'. No automatic weekly default so scheduled digests

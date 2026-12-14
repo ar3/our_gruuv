@@ -17,12 +17,11 @@ module AgentTools
       return base unless Detail.expensive?(detail)
 
       handbook_docs = viewable_handbook_clarity_documents(context, assignment)
-      handbook_blob = handbook_docs.any? ? nil : assignment.handbook
 
       base.merge(
         tagline: assignment.tagline,
-        required_activities: assignment.required_activities,
-        handbook: handbook_blob,
+        required_activities: nil,
+        handbook: nil,
         handbook_documents: handbook_docs.map { |document|
           handbook_clarity_document_row(context, document, include_body: handbook_document_body)
         },

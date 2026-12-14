@@ -60,13 +60,6 @@
                         %li= outcome["description"]
                 - else
                   %p.text-muted.mb-0 No outcomes are documented.
-              .col-12.col-lg-6
-                %h4.h6 Required activities
-                - if response.snapshot_required_activities.present?
-                  = render "shared/assignments/required_activities_transition_caption"
-                  .markdown-content= render_markdown(response.snapshot_required_activities)
-                - else
-                  %p.text-muted.mb-0 No required activities are documented.
           - if hide_fresh_feedback
             %div{class: "collapse show fresh-feedback-toggle-#{response.assignment_id}"}
               .alert.alert-success.py-3.mb-0

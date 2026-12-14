@@ -6,8 +6,6 @@
 - can_suggest = local_assigns.fetch(:can_suggest, false)
 - title_value = draft&.title || assignment.title
 - tagline_value = draft ? draft.tagline.to_s : assignment.tagline.to_s
-- activities_value = draft ? draft.required_activities.to_s : assignment.required_activities.to_s
-- handbook_value = draft ? draft.handbook.to_s : assignment.handbook.to_s
 - outcomes_source = draft ? draft.outcomes.order(:position, :id) : assignment.assignment_outcomes.ordered
 - outcomes_text = outcomes_source.map(&:description).join("\n")
 - collapse_id = "assignment-#{assignment.id}-field-form"
@@ -37,13 +35,6 @@
           = label_tag "assignment_draft_tagline_#{assignment.id}", "Tagline", class: "form-label form-label-sm"
           = text_area_tag "assignment_draft[tagline]", tagline_value, class: "form-control form-control-sm", id: "assignment_draft_tagline_#{assignment.id}", rows: 2
         .mb-2
-          = label_tag "assignment_draft_activities_#{assignment.id}", "Required activities", class: "form-label form-label-sm"
-          = text_area_tag "assignment_draft[required_activities]", activities_value, class: "form-control form-control-sm", id: "assignment_draft_activities_#{assignment.id}", rows: 3
-          = render "shared/assignments/required_activities_transition_caption"
-        .mb-2
-          = label_tag "assignment_draft_handbook_#{assignment.id}", "Handbook", class: "form-label form-label-sm"
-          = text_area_tag "assignment_draft[handbook]", handbook_value, class: "form-control form-control-sm", id: "assignment_draft_handbook_#{assignment.id}", rows: 3
-        .mb-2
           = label_tag "assignment_draft_outcomes_#{assignment.id}", "Outcomes (one per line)", class: "form-label form-label-sm"
           = text_area_tag "assignment_draft[outcomes_text]", outcomes_text, class: "form-control form-control-sm", id: "assignment_draft_outcomes_#{assignment.id}", rows: 4
           %small.text-muted Clearing the box proposes removing all outcomes. Optional text fields may be cleared.
@@ -54,10 +45,6 @@
       %dd.col-sm-9= draft.title
       %dt.col-sm-3 Tagline
       %dd.col-sm-9= draft.tagline.presence || "(cleared)"
-      %dt.col-sm-3 Required activities
-      %dd.col-sm-9= draft.required_activities.presence || "(cleared)"
-      %dt.col-sm-3 Handbook
-      %dd.col-sm-9= draft.handbook.presence || "(cleared)"
       %dt.col-sm-3 Outcomes
       %dd.col-sm-9
         - if draft.outcomes.any?

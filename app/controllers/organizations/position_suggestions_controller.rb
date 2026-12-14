@@ -167,14 +167,14 @@ class Organizations::PositionSuggestionsController < Organizations::Organization
 
     assignment = find_source_assignment!
     attrs = params.require(:assignment_draft).permit(
-      :title, :tagline, :required_activities, :handbook, :outcomes_text
+      :title, :tagline, :outcomes_text
     )
     outcomes = outcomes_from_params(attrs[:outcomes_text], assignment)
 
     result = PositionSuggestions::UpsertAssignmentDraftService.call(
       suggestion: @suggestion,
       source_assignment: assignment,
-      attributes: attrs.slice(:title, :tagline, :required_activities, :handbook),
+      attributes: attrs.slice(:title, :tagline),
       outcomes: outcomes,
       modified_by: current_company_teammate
     )

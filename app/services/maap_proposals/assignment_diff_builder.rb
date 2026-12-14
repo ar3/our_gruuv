@@ -8,9 +8,7 @@ module MaapProposals
 
     SCALAR_FIELDS = [
       [:title, "Title"],
-      [:tagline, "Tagline"],
-      [:required_activities, "Required activities"],
-      [:handbook, "Handbook"]
+      [:tagline, "Tagline"]
     ].freeze
 
     def self.call(before: nil, after: nil, assignment: nil, payload: nil)

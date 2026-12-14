@@ -114,12 +114,6 @@
               %p.mb-2 Outcomes help clarify what success looks like for this assignment.
               = link_to "Add Outcomes", edit_organization_assignment_path(@organization, @assignment), class: "btn btn-warning btn-sm"
 
-        - if @assignment.required_activities.present?
-          .mb-3
-            %h6.text-muted Required Activities
-            = render "shared/assignments/required_activities_transition_caption"
-            = render "shared/assignments/required_activities", content: @assignment.required_activities, bordered: true
-
         - if @assignment.has_ability_requirements?
           .mb-3{ role: "region", "aria-labelledby": "abilities" }
             %h6.text-muted.d-flex.align-items-center.flex-wrap.gap-2.mb-2{ id: "abilities" }
@@ -145,13 +139,6 @@
                   %li
                     = link_to organization_ability_path(aa.ability.company, aa.ability), class: "text-decoration-none" do
                       = "#{milestone_level_display(aa.milestone_level).downcase} #{aa.ability.name} (M#{aa.milestone_level})"
-
-        - viewable_handbook_docs = Array(@clarity_documents).select { |document| Assignment::HANDBOOK_DOCUMENT_KINDS.include?(document.kind) }
-        - if assignment_show_handbook_blob?(@assignment, viewable_handbook_documents: viewable_handbook_docs)
-          .mb-3
-            %h6.text-muted Handbook
-            .markdown-content.markdown-content--bordered
-              = render_markdown(@assignment.handbook)
 
         .mb-3
           .d-flex.align-items-center.justify-content-between.gap-2.mb-2

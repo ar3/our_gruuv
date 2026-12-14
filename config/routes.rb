@@ -145,6 +145,7 @@ Rails.application.routes.draw do
     post 'start_here/apply_preset', to: 'organizations/start_here#apply_preset', as: :start_here_apply_preset
     post 'start_here/update_start_page', to: 'organizations/start_here#update_start_page', as: :start_here_update_start_page
     post 'start_here/update_vertical_nav_mode', to: 'organizations/start_here#update_vertical_nav_mode', as: :start_here_update_vertical_nav_mode
+    post 'start_here/update_nav_layout', to: 'organizations/start_here#update_nav_layout', as: :start_here_update_nav_layout
     post 'start_here/widget_dashboards', to: 'organizations/start_here#widget_dashboards', as: :start_here_widget_dashboards
 
     # OG Academy (orientation lander / practice milestones — Beta)
@@ -1396,6 +1397,7 @@ Rails.application.routes.draw do
   resource :user_preferences, only: [] do
     patch :vertical_nav, on: :collection, to: 'user_preferences#update_vertical_nav'
     patch :vertical_nav_mode, on: :collection, to: 'user_preferences#update_vertical_nav_mode'
+    patch :nav_layout, on: :collection, to: 'user_preferences#update_nav_layout'
   end
   
   # Test-only routes (only loaded in test environment)

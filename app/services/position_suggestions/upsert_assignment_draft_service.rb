@@ -43,8 +43,6 @@ class PositionSuggestions::UpsertAssignmentDraftService
       draft.assign_attributes(
         title: @attributes[:title].to_s.strip,
         tagline: blank_to_nil(@attributes[:tagline]),
-        required_activities: blank_to_nil(@attributes[:required_activities]),
-        handbook: blank_to_nil(@attributes[:handbook]),
         last_modified_by: @modified_by
       )
       draft.save!
@@ -99,8 +97,6 @@ class PositionSuggestions::UpsertAssignmentDraftService
     {
       "title" => @attributes[:title].to_s.strip,
       "tagline" => blank_to_nil(@attributes[:tagline]),
-      "required_activities" => blank_to_nil(@attributes[:required_activities]),
-      "handbook" => blank_to_nil(@attributes[:handbook]),
       "outcomes" => proposed_outcomes_fingerprint
     }
   end
@@ -126,8 +122,6 @@ class PositionSuggestions::UpsertAssignmentDraftService
     {
       "title" => live.title.to_s,
       "tagline" => blank_to_nil(live.tagline),
-      "required_activities" => blank_to_nil(live.required_activities),
-      "handbook" => blank_to_nil(live.handbook),
       "outcomes" => live.assignment_outcomes.ordered.map do |outcome|
         [
           outcome.description.to_s,

@@ -14,12 +14,35 @@ RSpec.describe UserPreference, type: :model do
       expect(preference.preference(:vertical_nav_open)).to eq(false)
       expect(preference.preference(:vertical_nav_locked)).to eq(false)
       expect(preference.preference(:vertical_nav_mode)).to eq('closed_unless_opened')
+      expect(preference.preference(:nav_layout)).to eq('default_vertical')
     end
     
     it 'provides convenience methods' do
       expect(preference.vertical_nav_open?).to eq(false)
       expect(preference.vertical_nav_locked?).to eq(false)
       expect(preference.vertical_nav_mode).to eq('closed_unless_opened')
+      expect(preference.nav_layout).to eq('default_vertical')
+      expect(preference.content_first_nav?).to eq(false)
+      expect(preference.icon_only_nav?).to eq(false)
+      expect(preference.alternative_nav_layout?).to eq(false)
+    end
+  end
+
+  describe '#nav_layout' do
+    let(:preference) { UserPreference.for_person(person) }
+
+    it 'accepts content_first and icon_only' do
+      preference.update_preference(:nav_layout, 'content_first')
+      expect(preference.reload.content_first_nav?).to eq(true)
+      expect(preference.alternative_nav_layout?).to eq(true)
+
+      preference.update_preference(:nav_layout, 'icon_only')
+      expect(preference.reload.icon_only_nav?).to eq(true)
+    end
+
+    it 'falls back to default_vertical for unknown values' do
+      preference.update_preference(:nav_layout, 'not_a_layout')
+      expect(preference.reload.nav_layout).to eq('default_vertical')
     end
   end
   

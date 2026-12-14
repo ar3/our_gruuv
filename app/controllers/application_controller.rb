@@ -267,7 +267,11 @@ class ApplicationController < ActionController::Base
     return "embed" if embed_mode?
     return "application" unless current_company_teammate
 
-    "authenticated-vertical-navigation"
+    if current_user_preferences&.alternative_nav_layout?
+      "authenticated-content-first-navigation"
+    else
+      "authenticated-vertical-navigation"
+    end
   end
 
   

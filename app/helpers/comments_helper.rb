@@ -19,7 +19,7 @@ module CommentsHelper
   def commentable_medium_summary(commentable)
     case commentable
     when Assignment
-      commentable_text_summary(commentable.tagline.presence || commentable.handbook.presence || commentable.required_activities)
+      commentable_text_summary(commentable.tagline)
     when Ability, Aspiration
       commentable_text_summary(commentable.description)
     when Position, Title

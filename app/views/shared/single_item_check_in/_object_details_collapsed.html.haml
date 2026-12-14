@@ -37,11 +37,6 @@
         - when :assignment
           - if object.tagline.present?
             %p.mb-2= object.tagline
-          - if object.required_activities.present?
-            .mb-2
-              %strong Required Activities
-              = render "shared/assignments/required_activities_transition_caption"
-              = render "shared/assignments/required_activities", content: object.required_activities
           - handbook_docs = assignment_viewable_handbook_clarity_documents(object)
           - if handbook_docs.present? || assignment_show_handbook_blob?(object, viewable_handbook_documents: handbook_docs)
             .mb-2

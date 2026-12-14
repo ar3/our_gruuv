@@ -24,8 +24,8 @@ RSpec.describe MaapProposals::AssignmentDiffBuilder do
 
     diffs = described_class.call(assignment: assignment, payload: payload)
 
-    expect(diffs.map(&:key)).to contain_exactly(:title, :handbook)
-    expect(diffs.map(&:label)).to contain_exactly("Title", "Handbook")
+    expect(diffs.map(&:key)).to contain_exactly(:title)
+    expect(diffs.map(&:label)).to contain_exactly("Title")
     title_diff = diffs.find { |d| d.key == :title }
     expect(title_diff.html).to include("diff")
     expect(title_diff.html).to include("Proposed")
