@@ -241,25 +241,32 @@
   display: none;
 }
 
-.clarity-quick-view-album__summary::before {
-  content: "";
-  display: inline-block;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  margin-right: 0.15rem;
+// Shared leading gutter: album chevron and document health icon share the same left edge.
+.clarity-quick-view-leading {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   color: #6c757d;
 }
 
-details[open] > .clarity-quick-view-album__summary::before {
-  transform: rotate(45deg);
-  margin-top: -0.15rem;
+.clarity-quick-view-album__chevron {
+  transition: transform 0.15s ease;
+  font-size: 0.85rem;
+}
+
+details[open] > .clarity-quick-view-album__summary .clarity-quick-view-album__chevron {
+  transform: rotate(90deg);
 }
 
 .clarity-quick-view-doc__link {
   color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .clarity-quick-view-empty {

@@ -78,6 +78,28 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body.index("card-footer")).to be < response.body.index("Shared Process")
     end
 
+    it "aligns sibling documents and child albums in Quick View" do
+      parent = create(:clarity_album, organization: organization, name: "Parent Album")
+      child = create(:clarity_album, organization: organization, name: "Child Album", parent_album: parent)
+      filed = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Sibling Doc")
+      parent.clarity_album_documents.create!(document: filed)
+
+      get organization_clarity_documents_path(organization, view: "quick_view")
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('data-depth="0"')
+      expect(response.body).to include('data-depth="1"')
+      expect(response.body).to include("clarity-quick-view-leading")
+      expect(response.body).to include("clarity-quick-view-album__chevron")
+      expect(response.body).to match(
+        /clarity-quick-view-doc[^>]*data-depth="1"[^>]*>[\s\S]*?Sibling Doc/
+      )
+      expect(response.body).to match(
+        /clarity-quick-view-album__summary[^>]*data-depth="1"[^>]*>[\s\S]*?Child Album/
+      )
+      expect(response.body.scan(/padding-left: 1\.25rem/).size).to be >= 2
+    end
+
     it "filters to documents relevant to the current teammate" do
       mine = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Owned By Me Doc")
       linked_assignment = create(:assignment, company: organization, title: "My Linked Assignment")
@@ -197,6 +219,24 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       get organization_clarity_documents_path(organization, view: "list", unfiled: "1")
       expect(response.body).to include("Unfiled List Doc")
       expect(response.body).not_to include("Filed List Doc")
+    end
+
+    it "aligns sibling documents and child albums in the albums view" do
+      parent = create(:clarity_album, organization: organization, name: "Albums Parent")
+      create(:clarity_album, organization: organization, name: "Albums Child", parent_album: parent)
+      filed = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Albums Sibling Doc")
+      parent.clarity_album_documents.create!(document: filed)
+
+      get organization_clarity_documents_path(organization, view: "albums")
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to match(
+        /clarity-album-tree-doc[^>]*data-depth="1"[^>]*>[\s\S]*?Albums Sibling Doc/
+      )
+      expect(response.body).to match(
+        /clarity-album-tree-node[\s\S]*?data-depth="1"[^>]*>[\s\S]*?Albums Child/
+      )
+      expect(response.body.scan(/padding-left: 1\.25rem/).size).to be >= 2
     end
 
     it "filters the list by selected kinds" do

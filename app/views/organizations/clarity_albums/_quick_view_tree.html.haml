@@ -4,18 +4,21 @@
 - documents_by_album = local_assigns.fetch(:documents_by_album, {})
 - selected_document = local_assigns[:selected_document]
 - quick_view_album = local_assigns[:quick_view_album]
+- child_indent = "#{(depth + 1) * 1.25}rem"
 
 - nodes.each do |node|
   - album = node[:album]
   - album_counts = counts[album.id] || {}
   - album_docs = Array(documents_by_album[album.id])
   - open = clarity_quick_view_album_open?(node, selected_document, documents_by_album)
-  .clarity-quick-view-album.mb-2{style: "margin-left: #{depth * 1.25}rem;"}
+  .clarity-quick-view-album.mb-2
     .d-flex.align-items-start.gap-2
       - details_attrs = { class: "flex-grow-1" }
       - details_attrs[:open] = true if open
       %details{details_attrs}
-        %summary.clarity-quick-view-album__summary
+        %summary.clarity-quick-view-album__summary{style: "padding-left: #{depth * 1.25}rem;", data: { depth: depth }}
+          %span.clarity-quick-view-leading
+            %i.bi.bi-chevron-right.clarity-quick-view-album__chevron{"aria-hidden" => "true"}
           %span.fw-semibold= album.name
           %span.small.text-muted= clarity_album_document_count_label(album_counts[:viewable_count])
           - if album_counts[:restricted_count].to_i.positive?
@@ -23,15 +26,16 @@
         - album_docs.each do |document|
           - selected = selected_document&.id == document.id
           - quick_view_data = { turbo_frame: "clarity_quick_view", action: "click->clarity-quick-view#select", clarity_quick_view_index_url_param: clarity_quick_view_index_path(@organization, document, album: quick_view_album) }
-          .clarity-quick-view-doc.ms-3.mt-1
+          .clarity-quick-view-doc.mt-1{style: "padding-left: #{child_indent};", data: { depth: depth + 1 }}
             = link_to quick_view_organization_clarity_document_path(@organization, document),
                       class: "clarity-quick-view-doc__link text-decoration-none#{' fw-semibold' if selected}",
                       data: quick_view_data do
-              %span.d-inline-flex.align-items-center.gap-2
+              %span.clarity-quick-view-leading
                 = clarity_document_health_icon(document)
-                %span= document.title
+              %span= document.title
+
         - if node[:children].any?
-          .mt-2
+          .mt-1
             = render "organizations/clarity_albums/quick_view_tree",
                      nodes: node[:children],
                      counts: counts,

@@ -3,19 +3,20 @@
 - depth = local_assigns.fetch(:depth, 0)
 - show_docs = local_assigns.fetch(:show_docs, false)
 - documents_by_album = local_assigns.fetch(:documents_by_album, {})
+- child_indent = "#{(depth + 1) * 1.25}rem"
 
 - nodes.each do |node|
   - album = node[:album]
   - album_counts = counts[album.id] || {}
-  .mb-2{style: "margin-left: #{depth * 1.25}rem;"}
-    .d-flex.flex-wrap.align-items-center.gap-2
+  .mb-2.clarity-album-tree-node
+    .d-flex.flex-wrap.align-items-center.gap-2{style: "padding-left: #{depth * 1.25}rem;", data: { depth: depth }}
       = link_to album.name, organization_clarity_album_path(@organization, album), class: "fw-semibold text-decoration-none"
       %span.small.text-muted= clarity_album_document_count_label(album_counts[:viewable_count])
       - if album_counts[:restricted_count].to_i.positive?
         %span.small.text-muted= pluralize(album_counts[:restricted_count], "restricted Clarity document")
     - if show_docs
       - Array(documents_by_album[album.id]).each do |document|
-        .small.ms-3
+        .small.clarity-album-tree-doc{style: "padding-left: #{child_indent};", data: { depth: depth + 1 }}
           = link_to document.title, organization_clarity_document_path(@organization, document), class: "text-decoration-none"
     - if node[:children].any?
       = render "organizations/clarity_albums/tree",
