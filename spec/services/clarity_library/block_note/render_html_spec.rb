@@ -47,5 +47,57 @@ RSpec.describe ClarityLibrary::BlockNote::RenderHtml do
     expect(html).to include("<iframe")
     expect(html).to include("embed=1")
   end
+
+  it "renders toggle headings as collapsed details/summary" do
+    html = described_class.from_blocks([
+      {
+        "id" => "cccccccc-cccc-cccc-cccc-cccccccccccc",
+        "type" => "heading",
+        "props" => { "level" => 1, "isToggleable" => true },
+        "content" => [{ "type" => "text", "text" => "Toggle me", "styles" => {} }],
+        "children" => [
+          {
+            "id" => "dddddddd-dddd-dddd-dddd-dddddddddddd",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Nested body", "styles" => {} }],
+            "children" => []
+          }
+        ]
+      }
+    ])
+
+    expect(html).to include('<details class="clarity-bn-toggle">')
+    expect(html).to include('<summary class="clarity-bn-toggle__summary">')
+    expect(html).to include("Toggle me")
+    expect(html).to include("Nested body")
+    expect(html).not_to match(/<details[^>]*\sopen[\s>]/i)
+  end
+
+  it "renders toggle list items as collapsed details/summary" do
+    html = described_class.from_blocks([
+      {
+        "id" => "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+        "type" => "toggleListItem",
+        "props" => {},
+        "content" => [{ "type" => "text", "text" => "Toggle item", "styles" => {} }],
+        "children" => [
+          {
+            "id" => "ffffffff-ffff-ffff-ffff-ffffffffffff",
+            "type" => "paragraph",
+            "props" => {},
+            "content" => [{ "type" => "text", "text" => "Item child", "styles" => {} }],
+            "children" => []
+          }
+        ]
+      }
+    ])
+
+    expect(html).to include('data-content-type="toggleListItem"')
+    expect(html).to include('<details class="clarity-bn-toggle">')
+    expect(html).to include("Toggle item")
+    expect(html).to include("Item child")
+    expect(html).not_to match(/<details[^>]*\sopen[\s>]/i)
+  end
 end
 

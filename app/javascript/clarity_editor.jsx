@@ -64,6 +64,39 @@ function IframePreview({ url, height }) {
 
 // BlockNote's blocksToFullHTML serializes the live React render (not toExternalHTML).
 // Mark editor-only chrome so we can strip it before saving rendered_html.
+// Toggle frames use dead <button>s after serialize; convert to <details>/<summary>
+// (BlockNote external-HTML practice) so the static reader can expand/collapse.
+function convertToggleWrappersToDetails(root) {
+  const wrappers = Array.from(root.querySelectorAll("div.bn-toggle-wrapper")).reverse()
+  wrappers.forEach((wrapper) => {
+    const slot = wrapper.querySelector(":scope > .bn-toggle-slot") || wrapper
+    const content = slot.querySelector(":scope > .bn-block-content")
+    if (!content) return
+
+    const children = slot.querySelector(":scope > .bn-block-group")
+    const details = document.createElement("details")
+    details.className = "clarity-bn-toggle"
+    const summary = document.createElement("summary")
+    summary.className = "clarity-bn-toggle__summary"
+    summary.appendChild(content)
+    details.appendChild(summary)
+    if (children) details.appendChild(children)
+    wrapper.replaceWith(details)
+  })
+
+  // Collapsed on each visit — do not persist open state in published HTML.
+  root.querySelectorAll("details").forEach((details) => {
+    details.removeAttribute("open")
+    if (!details.classList.contains("clarity-bn-toggle")) {
+      details.classList.add("clarity-bn-toggle")
+    }
+    const summary = details.querySelector(":scope > summary")
+    if (summary && !summary.classList.contains("clarity-bn-toggle__summary")) {
+      summary.classList.add("clarity-bn-toggle__summary")
+    }
+  })
+}
+
 function stripClarityEditorChrome(html) {
   if (!html || typeof DOMParser === "undefined") return html
   try {
@@ -71,6 +104,7 @@ function stripClarityEditorChrome(html) {
     doc.querySelectorAll("[data-clarity-editor-chrome]").forEach((el) => el.remove())
     doc.querySelectorAll("button").forEach((el) => el.remove())
     const root = doc.body.querySelector(":scope > .bn-block-group") || doc.body.firstElementChild
+    if (root) convertToggleWrappersToDetails(root)
     return root ? root.outerHTML : doc.body.innerHTML
   } catch (_error) {
     return html

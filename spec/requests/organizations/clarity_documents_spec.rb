@@ -325,6 +325,70 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Back to document")
     end
 
+    it "renders toggle headings as collapsed details with a summary chevron" do
+      document = create(:document,
+                        organization: organization,
+                        owner: person_teammate,
+                        title: "Toggle Guide",
+                        body: "temp")
+      ClarityLibrary::BlockNote::SyncBlocks.call(
+        document: document,
+        blocks_json: [
+          {
+            "id" => "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "type" => "heading",
+            "props" => { "level" => 1, "isToggleable" => true },
+            "content" => [{ "type" => "text", "text" => "Collapsed section", "styles" => {} }],
+            "children" => [
+              {
+                "id" => "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                "type" => "paragraph",
+                "props" => {},
+                "content" => [{ "type" => "text", "text" => "Secret steps", "styles" => {} }],
+                "children" => []
+              }
+            ]
+          }
+        ]
+      )
+      document.update!(
+        rendered_html: <<~HTML
+          <div class="bn-block-group" data-node-type="blockGroup">
+            <div class="bn-block-outer" data-node-type="blockOuter" data-id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa">
+              <div class="bn-block" data-node-type="blockContainer" data-id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa">
+                <div class="bn-toggle-wrapper bn-toggle-frame" data-show-children="true">
+                  <button type="button" class="bn-toggle-button" aria-expanded="true"></button>
+                  <div class="bn-toggle-slot">
+                    <div class="bn-block-content" data-content-type="heading" data-level="1">
+                      <h1 class="bn-inline-content">Collapsed section</h1>
+                    </div>
+                    <div class="bn-block-group" data-node-type="blockGroup">
+                      <div class="bn-block-outer" data-id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb">
+                        <div class="bn-block-content" data-content-type="paragraph">
+                          <p class="bn-inline-content">Secret steps</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        HTML
+      )
+
+      get organization_clarity_document_path(organization, document)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Toggle Guide")
+      expect(response.body).to include("Collapsed section")
+      expect(response.body).to include("Secret steps")
+      expect(response.body).to include('class="clarity-bn-toggle"')
+      expect(response.body).to include("clarity-bn-toggle__summary")
+      expect(response.body).not_to match(/<details[^>]*\sopen[\s>]/i)
+      expect(response.body).not_to include("bn-toggle-wrapper")
+    end
+
     it "lets the owner re-verify and records a viewer reaction" do
       document = create(:document, :with_text_block,
                         organization: organization,

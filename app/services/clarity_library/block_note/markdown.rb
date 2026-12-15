@@ -29,9 +29,15 @@ module ClarityLibrary
           when "checkListItem"
             marker = props["checked"] ? "x" : " "
             "- [#{marker}] #{inline}"
+          when "toggleListItem"
+            "> #{inline}"
           when "codeBlock"
             lang = props["language"].presence || ""
             "```#{lang}\n#{inline}\n```"
+          when "quote"
+            "> #{inline}"
+          when "divider"
+            "---"
           when "image"
             url = props["url"].presence || props["src"].presence
             url.present? ? "![#{inline.presence || "image"}](#{url})" : inline

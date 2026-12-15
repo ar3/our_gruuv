@@ -18,6 +18,7 @@ module ClarityDocumentsHelper
   CLARITY_BLOCK_NOTE_TAGS = %w[
     div span p h1 h2 h3 h4 h5 h6 a strong b em i u s del ins code pre br hr
     img ul ol li table thead tbody tr th td blockquote label input iframe
+    details summary
   ].freeze
 
   CLARITY_BLOCK_NOTE_ATTRIBUTES = %w[
@@ -72,6 +73,11 @@ module ClarityDocumentsHelper
     fragment.css("button").remove
     # Legacy exports left the button label as plain text after <button> was stripped.
     fragment.xpath('.//text()[normalize-space()="Edit embed"]').each(&:remove)
+    # BlockNote's internal HTML uses button toggles (dead after serialize). Best
+    # practice for static readers is semantic <details>/<summary>, collapsed.
+    convert_clarity_toggle_wrappers_to_details!(fragment)
+    collapse_clarity_toggle_details!(fragment)
+    remove_clarity_empty_paragraph_outers!(fragment)
 
     sanitize(
       fragment.to_html,
@@ -79,6 +85,79 @@ module ClarityDocumentsHelper
       attributes: CLARITY_BLOCK_NOTE_ATTRIBUTES
     )
   end
+
+  # Convert BlockNote editor toggle frames into native disclosure widgets.
+  def convert_clarity_toggle_wrappers_to_details!(fragment)
+    # Deepest wrappers first so nested toggles stay intact.
+    fragment.css("div.bn-toggle-wrapper").to_a.reverse_each do |wrapper|
+      slot = clarity_direct_child_with_class(wrapper, "bn-toggle-slot") || wrapper
+      content = clarity_direct_child_with_class(slot, "bn-block-content")
+      next unless content
+
+      children = clarity_direct_child_with_class(slot, "bn-block-group")
+      doc = fragment.document
+      details = Nokogiri::XML::Node.new("details", doc)
+      details["class"] = "clarity-bn-toggle"
+      summary = Nokogiri::XML::Node.new("summary", doc)
+      summary["class"] = "clarity-bn-toggle__summary"
+      summary.add_child(content)
+      details.add_child(summary)
+      details.add_child(children) if children
+      wrapper.replace(details)
+    end
+  end
+
+  # Always start collapsed on each visit (no open attr / no localStorage).
+  def collapse_clarity_toggle_details!(fragment)
+    fragment.css("details").each do |details|
+      details.remove_attribute("open")
+      classes = details["class"].to_s.split
+      classes << "clarity-bn-toggle" unless classes.include?("clarity-bn-toggle")
+      details["class"] = classes.join(" ")
+
+      summary = details.children.find { |node| node.element? && node.name == "summary" }
+      next unless summary
+
+      summary_classes = summary["class"].to_s.split
+      summary_classes << "clarity-bn-toggle__summary" unless summary_classes.include?("clarity-bn-toggle__summary")
+      summary["class"] = summary_classes.join(" ")
+    end
+  end
+
+  def clarity_direct_child_with_class(node, class_name)
+    node.children.find do |child|
+      child.element? && child["class"].to_s.split.include?(class_name)
+    end
+  end
+
+  # Editor caret leftovers create large gaps between sibling toggles on show.
+  def remove_clarity_empty_paragraph_outers!(fragment)
+    fragment.css('.bn-block-content[data-content-type="paragraph"]').to_a.each do |content|
+      inline = content.at_css(".bn-inline-content")
+      next unless inline
+      next unless clarity_inline_content_blank?(inline)
+
+      outer = content.ancestors.find { |node| node["class"].to_s.split.include?("bn-block-outer") }
+      next unless outer
+      # Keep outers that still hold nested children / media elsewhere.
+      next if outer.at_css("details, iframe, img, video, audio, table, hr, .bn-block-group .bn-inline-content")
+
+      outer.remove
+    end
+  end
+
+  def clarity_inline_content_blank?(inline)
+    text = inline.text.to_s.gsub(/\u00a0/, " ").strip
+    return true if text.blank? && inline.css("img, a[href], br").empty?
+
+    only_trailing = inline.element_children.all? do |child|
+      child["class"].to_s.split.include?("ProseMirror-trailingBreak")
+    end
+    only_trailing && text.blank?
+  end
+  private :convert_clarity_toggle_wrappers_to_details!, :collapse_clarity_toggle_details!,
+          :clarity_direct_child_with_class, :remove_clarity_empty_paragraph_outers!,
+          :clarity_inline_content_blank?
 
   def clarity_document_has_static_html?(document)
     document.rendered_html.to_s.strip.present?
@@ -97,6 +176,16 @@ module ClarityDocumentsHelper
     return clarity_block_note_has_reader_content?(bn) if bn.is_a?(Hash)
 
     block.content.to_s.strip.present? || block.to_markdown.to_s.strip.present?
+  end
+
+  # Hide empty caret leftovers so sibling toggles don't render a mile apart.
+  def clarity_reader_block_row_visible?(html:, commentable:)
+    return true if commentable
+    return false if html.blank?
+
+    return true if html.match?(/<(details|iframe|img|video|audio|hr|table|blockquote)\b/i)
+
+    ActionView::Base.full_sanitizer.sanitize(html.to_s).to_s.strip.present?
   end
 
   def clarity_block_note_has_reader_content?(bn_block)

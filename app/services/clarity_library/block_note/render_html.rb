@@ -33,6 +33,7 @@ module ClarityLibrary
         props = block["props"].is_a?(Hash) ? block["props"] : {}
         children = Array(block["children"])
         content = inline_html(block["content"])
+        level = nil
 
         content_node =
           case type
@@ -40,13 +41,17 @@ module ClarityLibrary
             level = props["level"].to_i
             level = 2 unless (1..6).cover?(level)
             %(<h#{level} class="bn-inline-content">#{content}</h#{level}>)
-          when "bulletListItem", "numberedListItem"
+          when "bulletListItem", "numberedListItem", "toggleListItem"
             %(<p class="bn-inline-content">#{content}</p>)
           when "checkListItem"
             checked = props["checked"] ? ' checked="checked"' : ""
             %(<label><input type="checkbox" disabled="disabled"#{checked} /><span class="bn-inline-content">#{content}</span></label>)
           when "codeBlock"
             %(<pre><code class="bn-inline-content">#{content}</code></pre>)
+          when "quote"
+            %(<blockquote class="bn-inline-content">#{content}</blockquote>)
+          when "divider"
+            "<hr />"
           when "image"
             url = ERB::Util.html_escape(props["url"].to_s)
             url.present? ? %(<img src="#{url}" alt="" />) : content
@@ -63,7 +68,6 @@ module ClarityLibrary
             %(<p class="bn-inline-content">#{content}</p>)
           end
 
-
         children_html =
           if children.any?
             %(<div class="bn-block-group" data-node-type="blockGroup">#{children.map { |c| block_html(c) }.join}</div>)
@@ -71,16 +75,35 @@ module ClarityLibrary
             ""
           end
 
+        content_attrs = [%(data-content-type="#{ERB::Util.html_escape(type)}")]
+        content_attrs << %(data-level="#{level}") if level
+        block_content = %(<div class="bn-block-content" #{content_attrs.join(" ")}>#{content_node}</div>)
+
+        # Match BlockNote external HTML: semantic details/summary, collapsed by default.
+        toggleable = type == "toggleListItem" || (type == "heading" && truthy_prop?(props["isToggleable"]))
+        body =
+          if toggleable
+            <<~HTML.gsub(/\n\s*/, "")
+              <details class="clarity-bn-toggle">
+                <summary class="clarity-bn-toggle__summary">#{block_content}</summary>
+                #{children_html}
+              </details>
+            HTML
+          else
+            "#{block_content}#{children_html}"
+          end
+
         <<~HTML.gsub(/\n\s*/, "")
           <div class="bn-block-outer" data-node-type="blockOuter" data-id="#{id}">
             <div class="bn-block" data-node-type="blockContainer" data-id="#{id}">
-              <div class="bn-block-content" data-content-type="#{ERB::Util.html_escape(type)}">
-                #{content_node}
-              </div>
-              #{children_html}
+              #{body}
             </div>
           </div>
         HTML
+      end
+
+      def self.truthy_prop?(value)
+        value == true || value.to_s == "true"
       end
 
       def self.inline_html(content)
@@ -122,7 +145,7 @@ module ClarityLibrary
 
         [{ "type" => "text", "text" => text.to_s, "styles" => {} }]
       end
-      private_class_method :block_html, :inline_html, :inline_node_html, :plain_to_inline
+      private_class_method :block_html, :inline_html, :inline_node_html, :plain_to_inline, :truthy_prop?
     end
   end
 end

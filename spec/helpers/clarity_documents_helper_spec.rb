@@ -102,6 +102,100 @@ RSpec.describe ClarityDocumentsHelper, type: :helper do
       expect(cleaned).not_to include("data-clarity-editor-chrome")
       expect(cleaned).not_to include("<button")
     end
+
+    it "converts BlockNote toggle wrappers into collapsed details/summary" do
+      html = <<~HTML
+        <div class="bn-block-group" data-node-type="blockGroup">
+          <div class="bn-block-outer" data-node-type="blockOuter" data-id="toggle-1">
+            <div class="bn-block" data-node-type="blockContainer" data-id="toggle-1">
+              <div class="bn-toggle-wrapper bn-toggle-frame" data-show-children="true">
+                <button type="button" class="bn-toggle-button" aria-expanded="true">chevron</button>
+                <div class="bn-toggle-slot">
+                  <div class="bn-block-content" data-content-type="heading" data-level="1">
+                    <h1 class="bn-inline-content">Toggle heading</h1>
+                  </div>
+                  <div class="bn-block-group" data-node-type="blockGroup">
+                    <div class="bn-block-outer" data-id="child-1">
+                      <div class="bn-block-content" data-content-type="paragraph">
+                        <p class="bn-inline-content">Hidden until opened</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      HTML
+
+      cleaned = helper.sanitize_clarity_block_note_html(html)
+
+      expect(cleaned).to include('<details class="clarity-bn-toggle">')
+      expect(cleaned).to include('<summary class="clarity-bn-toggle__summary">')
+      expect(cleaned).to include("Toggle heading")
+      expect(cleaned).to include("Hidden until opened")
+      expect(cleaned).not_to include("bn-toggle-wrapper")
+      expect(cleaned).not_to include("<button")
+      expect(cleaned).not_to match(/<details[^>]*\sopen[\s>]/i)
+    end
+
+    it "forces existing details toggles closed for each visit" do
+      html = <<~HTML
+        <details open>
+          <summary><h2>Already open</h2></summary>
+          <p>Body</p>
+        </details>
+      HTML
+
+      cleaned = helper.sanitize_clarity_block_note_html(html)
+
+      expect(cleaned).to include('class="clarity-bn-toggle"')
+      expect(cleaned).to include("clarity-bn-toggle__summary")
+      expect(cleaned).not_to match(/<details[^>]*\sopen[\s>]/i)
+    end
+
+    it "strips empty paragraph caret leftovers between toggles" do
+      html = <<~HTML
+        <div class="bn-block-group">
+          <div class="bn-block-outer" data-id="t1">
+            <div class="bn-block">
+              <details class="clarity-bn-toggle">
+                <summary class="clarity-bn-toggle__summary">
+                  <div class="bn-block-content" data-content-type="toggleListItem">
+                    <p class="bn-inline-content">First</p>
+                  </div>
+                </summary>
+              </details>
+            </div>
+          </div>
+          <div class="bn-block-outer" data-id="empty">
+            <div class="bn-block">
+              <div class="bn-block-content" data-content-type="paragraph">
+                <p class="bn-inline-content"><span class="ProseMirror-trailingBreak"></span></p>
+              </div>
+            </div>
+          </div>
+          <div class="bn-block-outer" data-id="t2">
+            <div class="bn-block">
+              <details class="clarity-bn-toggle">
+                <summary class="clarity-bn-toggle__summary">
+                  <div class="bn-block-content" data-content-type="toggleListItem">
+                    <p class="bn-inline-content">Second</p>
+                  </div>
+                </summary>
+              </details>
+            </div>
+          </div>
+        </div>
+      HTML
+
+      cleaned = helper.sanitize_clarity_block_note_html(html)
+
+      expect(cleaned).to include("First")
+      expect(cleaned).to include("Second")
+      expect(cleaned).not_to include('data-id="empty"')
+      expect(cleaned).not_to include("ProseMirror-trailingBreak")
+    end
   end
 
   describe "#clarity_document_compact_react_popover_html" do

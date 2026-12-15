@@ -11,6 +11,101 @@
     padding-inline: 0;
   }
 
+  // Toggle headings / toggle list items → native <details>, collapsed by default.
+  // Chevron column width — children nest line sits under this gutter.
+  --clarity-toggle-gutter: 1.15rem;
+
+  details.clarity-bn-toggle {
+    width: 100%;
+  }
+
+  details.clarity-bn-toggle > summary.clarity-bn-toggle__summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.2rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  details.clarity-bn-toggle > summary.clarity-bn-toggle__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.clarity-bn-toggle > summary.clarity-bn-toggle__summary::before {
+    content: "";
+    box-sizing: border-box;
+    flex: 0 0 var(--clarity-toggle-gutter);
+    width: var(--clarity-toggle-gutter);
+    height: 1.15em;
+    margin: 0.35em 0 0;
+    background-color: currentColor;
+    opacity: 0.55;
+    // Right-pointing chevron (rotates down when open)
+    clip-path: polygon(30% 15%, 80% 50%, 30% 85%);
+    transform-origin: 50% 50%;
+    transition: transform 0.15s ease;
+  }
+
+  details.clarity-bn-toggle[open] > summary.clarity-bn-toggle__summary::before {
+    transform: rotate(90deg);
+  }
+
+  details.clarity-bn-toggle > summary.clarity-bn-toggle__summary > .bn-block-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+  }
+
+  // Continuous nest guide under the parent chevron (not BlockNote's per-row ticks).
+  details.clarity-bn-toggle > .bn-block-group {
+    margin-left: calc(var(--clarity-toggle-gutter) / 2);
+    padding-left: calc(var(--clarity-toggle-gutter) / 2 + 0.55rem);
+    border-left: 1.5px solid rgba(33, 37, 41, 0.16);
+  }
+
+  // Kill BlockNote's fragmented absolute nest ticks inside the reader.
+  .bn-block-group .bn-block-group .bn-block-outer::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  // Toggle list siblings should sit tight — not “a mile apart”.
+  .bn-block-outer:has(> .bn-block > details.clarity-bn-toggle) {
+    margin: 0;
+  }
+
+  .bn-block-content[data-content-type="toggleListItem"] {
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+  }
+
+  .clarity-reader-block:has(details.clarity-bn-toggle) {
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+  }
+
+  details.clarity-bn-toggle:has(> summary .bn-block-content[data-content-type="heading"]) {
+    padding-top: 18px;
+  }
+
+  // Empty paragraph leftovers between toggles (caret / trailingBreak only).
+  .bn-block-outer:has(
+    > .bn-block > .bn-block-content[data-content-type="paragraph"] > .bn-inline-content:empty
+  ),
+  .bn-block-outer:has(
+    > .bn-block > .bn-block-content[data-content-type="paragraph"] > .bn-inline-content > .ProseMirror-trailingBreak:only-child
+  ),
+  .bn-block-outer:has(
+    > .bn-block > details.clarity-bn-toggle > summary .bn-block-content[data-content-type="paragraph"] > .bn-inline-content:empty
+  ) {
+    display: none;
+  }
+
+  .clarity-reader-block:not(:has(.bn-inline-content:not(:empty))):not(:has(iframe, img, video, audio, hr, table, details.clarity-bn-toggle, blockquote)) {
+    display: none;
+  }
+
   .clarity-reader-block {
     position: relative;
   }

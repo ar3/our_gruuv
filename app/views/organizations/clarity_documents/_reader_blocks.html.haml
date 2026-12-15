@@ -9,6 +9,7 @@
         - count = comment_counts[block.id].to_i
         - html = clarity_reader_block_html(document, block)
         - commentable = clarity_block_commentable?(block)
+        - next unless clarity_reader_block_row_visible?(html: html, commentable: commentable)
         - row_classes = ["clarity-reader-block", "d-flex", "align-items-start", "gap-2", "py-1"]
         - row_classes << "clarity-reader-block--has-comments" if count.positive?
         .clarity-reader-block-row{id: "block-#{block.uuid}", class: row_classes}

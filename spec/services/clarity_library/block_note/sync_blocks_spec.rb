@@ -68,6 +68,26 @@ RSpec.describe ClarityLibrary::BlockNote::SyncBlocks do
     expect(document.blocks.first.content).to include("Second")
   end
 
+  it "accepts toggleListItem blocks from the editor schema" do
+    described_class.call(
+      document: document,
+      blocks_json: [
+        {
+          "id" => "ffffffff-ffff-ffff-ffff-ffffffffffff",
+          "type" => "toggleListItem",
+          "props" => {},
+          "content" => [{ "type" => "text", "text" => "Toggle me", "styles" => {} }],
+          "children" => []
+        }
+      ].to_json
+    )
+
+    document.reload
+    expect(document.blocks.map(&:block_type)).to eq(%w[toggleListItem])
+    expect(document.blocks.first).to be_valid
+    expect(document.blocks.first.content).to include("Toggle me")
+  end
+
   it "soft-discards blocks removed from the payload" do
     described_class.call(
       document: document,

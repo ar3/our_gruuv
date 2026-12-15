@@ -2,18 +2,23 @@
 
 module Blocks
   module Registry
+    # Keep in sync with BlockNote defaultBlockSpecs (+ custom iframe).
+    # Missing types fail Block validation with "Block type is not included in the list".
     BLOCK_NOTE_TYPES = %w[
       paragraph
       heading
       bulletListItem
       numberedListItem
       checkListItem
+      toggleListItem
       codeBlock
       table
       image
       video
       audio
       file
+      quote
+      divider
       iframe
     ].freeze
 
