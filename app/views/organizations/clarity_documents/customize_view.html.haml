@@ -74,7 +74,7 @@
           .mb-3
             .form-check
               = radio_button_tag "view", "quick_view", @view_style == "quick_view", class: "form-check-input", id: "view_quick_view"
-              = label_tag "view_quick_view", "#{clarity_album_label} and Quick View", class: "form-check-label"
+              = label_tag "view_quick_view", "Quick View", class: "form-check-label"
             .form-check
               = radio_button_tag "view", "list", @view_style == "list", class: "form-check-input", id: "view_list"
               = label_tag "view_list", "List", class: "form-check-label"

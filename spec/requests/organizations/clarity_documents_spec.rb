@@ -25,7 +25,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
   describe "GET index" do
     before { sign_in_as_teammate_for_request(person, organization) }
 
-    it "renders the default Album and Quick View" do
+    it "renders the default Quick View" do
       album = create(:clarity_album, organization: organization, name: "Playbooks")
       document = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Shared Process", body: "How we do the work.")
       album.clarity_album_documents.create!(document: document)
@@ -34,7 +34,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Clarity Library")
-      expect(response.body).to include("Album and Quick View")
+      expect(response.body).to include("Quick View")
       expect(response.body).to include("Switch object")
       expect(response.body).to include("Switch page type")
       expect(response.body).to include("clarityLibraryIndexPageHelp")
@@ -60,7 +60,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("popovertarget=")
       expect(response.body).to include('popover="auto"')
       expect(response.body).to include("spotlight-footer-popover")
-      expect(response.body).to include("Album and Quick View")
+      expect(response.body).to include("Quick View")
       expect(response.body).to include("Albums")
       expect(response.body).to include("Sort:")
       expect(response.body).to include("Name")
@@ -69,7 +69,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include(organization_clarity_album_path(organization, album))
       expect(response.body).to include(quick_view_organization_clarity_document_path(organization, document))
       expect(response.body).to include("clarity_quick_view")
-      expect(response.body).to include("clarity-quick-view-rail-col")
+      expect(response.body).to include("quick-view-rail-col")
       expect(response.body).to include("<details")
       expect(response.body).to include("Healthy")
       expect(response.body).to include("bi-link-45deg")
@@ -82,7 +82,9 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       parent = create(:clarity_album, organization: organization, name: "Parent Album")
       child = create(:clarity_album, organization: organization, name: "Child Album", parent_album: parent)
       filed = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Sibling Doc")
+      nested = create(:document, :with_text_block, organization: organization, owner: person_teammate, title: "Nested Child Doc")
       parent.clarity_album_documents.create!(document: filed)
+      child.clarity_album_documents.create!(document: nested)
 
       get organization_clarity_documents_path(organization, view: "quick_view")
 
@@ -97,6 +99,8 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to match(
         /clarity-quick-view-album__summary[^>]*data-depth="1"[^>]*>[\s\S]*?Child Album/
       )
+      expect(response.body).to include("(1/2)")
+      expect(response.body).to include("(1)")
       expect(response.body.scan(/padding-left: 1\.25rem/).size).to be >= 2
     end
 
@@ -178,7 +182,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       expect(response.body).to include("Has drafts I can publish")
       expect(response.body).to include("Relevant to me")
       expect(response.body).to include("How-to / SOP")
-      expect(response.body).to include("Album and Quick View")
+      expect(response.body).to include("Quick View")
       expect(response.body).to include("Drafts")
       expect(response.body).to include("Unfiled")
       expect(response.body).to include("Albums")

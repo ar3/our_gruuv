@@ -3,7 +3,7 @@
 - quick_view_album = local_assigns[:quick_view_album]
 - depth = local_assigns.fetch(:depth, 0)
 - selected = selected_document&.id == document.id
-- quick_view_data = { turbo_frame: "clarity_quick_view", action: "click->clarity-quick-view#select", clarity_quick_view_index_url_param: clarity_quick_view_index_path(@organization, document, album: quick_view_album) }
+- quick_view_data = { turbo_frame: "clarity_quick_view", action: "click->quick-view#select", quick_view_index_url_param: clarity_quick_view_index_path(@organization, document, album: quick_view_album) }
 .clarity-quick-view-doc.mt-1{style: "padding-left: #{depth * 1.25}rem;", data: { depth: depth }}
   = link_to quick_view_organization_clarity_document_path(@organization, document),
             class: "clarity-quick-view-doc__link text-decoration-none#{' fw-semibold' if selected}",

@@ -20,12 +20,13 @@
           %span.clarity-quick-view-leading
             %i.bi.bi-chevron-right.clarity-quick-view-album__chevron{"aria-hidden" => "true"}
           %span.fw-semibold= album.name
-          %span.small.text-muted= clarity_album_document_count_label(album_counts[:viewable_count])
+          - folder_count = clarity_album_document_count_label(clarity_quick_view_album_direct_count(node, documents_by_album), clarity_quick_view_album_total_count(node, documents_by_album))
+          %span.small.text-muted= folder_count
           - if album_counts[:restricted_count].to_i.positive?
             %span.small.text-muted= pluralize(album_counts[:restricted_count], "restricted Clarity document")
         - album_docs.each do |document|
           - selected = selected_document&.id == document.id
-          - quick_view_data = { turbo_frame: "clarity_quick_view", action: "click->clarity-quick-view#select", clarity_quick_view_index_url_param: clarity_quick_view_index_path(@organization, document, album: quick_view_album) }
+          - quick_view_data = { turbo_frame: "clarity_quick_view", action: "click->quick-view#select", quick_view_index_url_param: clarity_quick_view_index_path(@organization, document, album: quick_view_album) }
           .clarity-quick-view-doc.mt-1{style: "padding-left: #{child_indent};", data: { depth: depth + 1 }}
             = link_to quick_view_organization_clarity_document_path(@organization, document),
                       class: "clarity-quick-view-doc__link text-decoration-none#{' fw-semibold' if selected}",

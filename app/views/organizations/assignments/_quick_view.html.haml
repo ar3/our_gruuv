@@ -1,0 +1,62 @@
+- assignment = local_assigns.fetch(:assignment)
+- required_positions = assignment.position_assignments.select { |pa| pa.assignment_type == "required" }
+- suggested_positions = assignment.position_assignments.select { |pa| pa.assignment_type == "suggested" }
+
+= turbo_frame_tag "assignments_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    %h2.h4.mb-0= assignment.title
+    = link_to "Open full page",
+              organization_assignment_path(@organization, assignment),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  - if assignment.department.present?
+    .mb-3
+      %h6.text-muted.mb-1 Department
+      %p.mb-0= assignment.department.display_name
+  - else
+    .mb-3
+      %h6.text-muted.mb-1 Department
+      %p.mb-0.text-muted No Department
+
+  - if assignment.tagline.present?
+    .mb-3
+      %h6.text-muted.mb-1 Tagline
+      %p.mb-0= assignment.tagline
+
+  .mb-3
+    %h6.text-muted.mb-2 Outcomes
+    - if assignment.assignment_outcomes.any?
+      - grouped_assignment_outcomes(assignment.assignment_outcomes).each do |group|
+        = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+        - group[:items].each do |outcome|
+          .markdown-content.markdown-content--bordered.mb-2{class: assignment_outcome_border_class(outcome)}
+            = render_assignment_outcome_markdown(outcome.description)
+    - else
+      %p.small.text-muted.mb-0 No outcomes defined.
+
+  .mb-3
+    %h6.text-muted.mb-2 Abilities
+    - if assignment.has_ability_requirements?
+      %ul.mb-0
+        - assignment.required_abilities.each do |aa|
+          %li
+            = "#{milestone_level_display(aa.milestone_level).downcase} #{aa.ability.name} (M#{aa.milestone_level})"
+    - else
+      %p.small.text-muted.mb-0 No required abilities.
+
+  .mb-0
+    %h6.text-muted.mb-2 Linked positions
+    - if required_positions.any? || suggested_positions.any?
+      - if required_positions.any?
+        %p.small.fw-semibold.mb-1 Required
+        %ul.mb-2
+          - required_positions.each do |position_assignment|
+            %li= position_assignment.position.display_name
+      - if suggested_positions.any?
+        %p.small.fw-semibold.mb-1 Suggested
+        %ul.mb-0
+          - suggested_positions.each do |position_assignment|
+            %li= position_assignment.position.display_name
+    - else
+      %p.small.text-muted.mb-0 No linked positions.

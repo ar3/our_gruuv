@@ -48,6 +48,74 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include('By Department')
         expect(response.body).to include('None')
         expect(response.body).to include('spotlight-footer-popover')
+        expect(response.body).to include('Quick View')
+        expect(response.body).to include('Table')
+      end
+
+      it 'renders Quick View with nested department folders, empty prompt, and selected preview' do
+        parent = create(:department, company: organization, name: 'Ops Parent')
+        child = create(:department, company: organization, name: 'Ops Child', parent_department: parent)
+        selected = create(:assignment, company: organization, department: child, title: 'Quick View Assignment', tagline: 'Keep ops humming.')
+        create(:assignment_outcome, assignment: selected, description: 'Answer tickets same day')
+        other = create(:assignment, company: organization, title: 'Other Quick View Assignment')
+
+        get organization_assignments_path(organization, view: 'quick_view')
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('assignments-quick-view-layout')
+        expect(response.body).to include('quick-view-rail-col')
+        expect(response.body).to include('quick-view-folder')
+        expect(response.body).to include('quick-view-folder__chevron')
+        expect(response.body).to include('<details')
+        expect(response.body).to include('Ops Parent')
+        expect(response.body).to include('Ops Child')
+        expect(response.body).to include('No Department')
+        expect(response.body).to include('Quick View Assignment')
+        expect(response.body).to include('Other Quick View Assignment')
+        expect(response.body).to include('Select an assignment to preview it here.')
+        expect(response.body).to include(quick_view_organization_assignment_path(organization, selected))
+        expect(response.body).to include(organization_department_path(organization, parent))
+        expect(response.body).to include(organization_department_path(organization, child))
+        expect(response.body).to include('bi-link-45deg')
+        expect(response.body).to match(/quick-view-folder__summary[^>]*data-depth="0"[^>]*>[\s\S]*?Ops Parent/)
+        expect(response.body).to match(/quick-view-folder__summary[^>]*data-depth="1"[^>]*>[\s\S]*?Ops Child/)
+        expect(response.body).to include('(0/1)')
+        expect(response.body).to include('(1)')
+        expect(response.body).not_to include('Keep ops humming.')
+        expect(response.body).not_to include('Ops Parent > Ops Child')
+
+        get organization_assignments_path(organization, view: 'quick_view', assignment: selected.id)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Keep ops humming.')
+        expect(response.body).to include('Answer tickets same day')
+        expect(response.body).to include('Open full page')
+        expect(response.body).to include(organization_assignment_path(organization, selected))
+        expect(response.body).to include('is-selected')
+        expect(response.body).to include('data-depth="2"')
+        doc = Nokogiri::HTML(response.body)
+        open_folders = doc.css('details[open]').map(&:text)
+        expect(open_folders.any? { |text| text.include?('Ops Parent') }).to eq(true)
+        expect(open_folders.any? { |text| text.include?('Ops Child') }).to eq(true)
+
+        get quick_view_organization_assignment_path(organization, selected),
+            headers: { 'Turbo-Frame' => 'assignments_quick_view' }
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('assignments_quick_view')
+        expect(response.body).to include('Quick View Assignment')
+        expect(response.body).to include('Open full page')
+
+        get quick_view_organization_assignment_path(organization, selected)
+        expect(response).to redirect_to(organization_assignments_path(organization, view: 'quick_view', assignment: selected.id))
+      end
+
+      it 'offers Quick View on customize view and applies it back to the index' do
+        get customize_view_organization_assignments_path(organization)
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('view_quick_view')
+        expect(response.body).to include('Quick View')
+
+        patch update_view_organization_assignments_path(organization),
+              params: { view: 'quick_view', spotlight: 'none' }
+        expect(response).to redirect_to(organization_assignments_path(organization, view: 'quick_view', spotlight: 'none'))
       end
 
       it 'filters the index to my current and possible assignments' do

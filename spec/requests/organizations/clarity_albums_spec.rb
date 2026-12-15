@@ -70,20 +70,20 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       expect(response.body).to include("Add child album")
       expect(response.body).to include("Archive album")
       expect(response.body).to include("View Mode")
-      expect(response.body).to include("Album and Quick View")
-      expect(response.body).to include("clarity-quick-view-rail-col")
+      expect(response.body).to include("Quick View")
+      expect(response.body).to include("quick-view-rail-col")
       expect(response.body).to include("Select a document to read it here.")
       expect(response.body).not_to include("Save documents")
-      expect(response.body.index("General")).to be < response.body.index("Album and Quick View")
-      expect(response.body.index("Actions")).to be < response.body.index("Album and Quick View")
+      expect(response.body.index("General")).to be < response.body.index("Quick View")
+      expect(response.body.index("Actions")).to be < response.body.index("Quick View")
       expect(response.body).to include("Created by")
       expect(response.body).to include("Last updated by")
       expect(response.body).to include("View full change history")
       expect(response.body.index("Actions")).to be < response.body.index("Created by")
-      expect(response.body.index("Created by")).to be < response.body.index("Album and Quick View")
+      expect(response.body.index("Created by")).to be < response.body.index("Quick View")
     end
 
-    it "scopes Album and Quick View to this album and its child albums" do
+    it "scopes Quick View to this album and its child albums" do
       album = create(:clarity_album, organization: organization, name: "Sales")
       child = create(:clarity_album, organization: organization, name: "East", parent_album: album)
       other = create(:clarity_album, organization: organization, name: "Unrelated Album")

@@ -307,7 +307,7 @@ class Organizations::GoalsController < Organizations::OrganizationNamespaceBaseC
   def quick_view
     authorize @goal, :show?
     unless turbo_frame_request?
-      redirect_to organization_goals_path(@organization, view: "paned_quick_view", goal: @goal.id)
+      redirect_to organization_goals_path(@organization, view: "quick_view", goal: @goal.id)
       return
     end
 

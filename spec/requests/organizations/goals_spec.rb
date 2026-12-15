@@ -2710,18 +2710,18 @@ RSpec.describe 'Organizations::Goals', type: :request do
   end
 
   describe 'customize view ordering' do
-    it 'lists confidence hierarchy, paned quick view, spreadsheet, and hidden-checks before the divider' do
+    it 'lists confidence hierarchy, quick view, spreadsheet, and hidden-checks before the divider' do
       get customize_view_organization_goals_path(organization)
       expect(response).to have_http_status(:success)
 
       confidence_idx = response.body.index('view_confidence_hierarchy')
-      paned_idx = response.body.index('view_paned_quick_view')
+      quick_view_idx = response.body.index('view_quick_view')
       spreadsheet_idx = response.body.index('view_spreadsheet')
       hidden_idx = response.body.index('view_hierarchical_collapsible_hidden_checks')
       table_idx = response.body.index('view_table')
 
-      expect(confidence_idx).to be < paned_idx
-      expect(paned_idx).to be < spreadsheet_idx
+      expect(confidence_idx).to be < quick_view_idx
+      expect(quick_view_idx).to be < spreadsheet_idx
       expect(spreadsheet_idx).to be < hidden_idx
       expect(hidden_idx).to be < table_idx
       expect(response.body).not_to include('view_confidence_hierarchy_scaled')
@@ -2729,7 +2729,7 @@ RSpec.describe 'Organizations::Goals', type: :request do
     end
   end
 
-  describe 'paned quick view' do
+  describe 'quick view' do
     let!(:root_goal) do
       create(:goal, creator: teammate, owner: teammate, title: 'Paned Root Intent',
                     started_at: 8.weeks.ago, privacy_level: 'everyone_in_company')
@@ -2745,10 +2745,11 @@ RSpec.describe 'Organizations::Goals', type: :request do
     it 'renders left tree and right preview for the first root by default' do
       get organization_goals_path(organization,
                                   owner_id: 'everyone_in_company',
-                                  view: 'paned_quick_view')
+                                  view: 'quick_view')
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('goals-paned-quick-view-layout')
+      expect(response.body).to include('quick-view-rail-col')
       expect(response.body).to include('goals_paned_quick_view')
       expect(response.body).to include('Paned Root Intent')
       expect(response.body).to include('Paned Child Goal')
@@ -2756,12 +2757,13 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include(quick_view_organization_goal_path(organization, root_goal))
       expect(response.body).to include('Owned by:')
       expect(response.body).to include('Open full page')
+      expect(response.body).to include('Quick View')
     end
 
     it 'selects the requested goal from the goal param' do
       get organization_goals_path(organization,
                                   owner_id: 'everyone_in_company',
-                                  view: 'paned_quick_view',
+                                  view: 'quick_view',
                                   goal: child_goal.id)
 
       expect(response).to have_http_status(:success)
@@ -2777,6 +2779,16 @@ RSpec.describe 'Organizations::Goals', type: :request do
       expect(response.body).to include('goals_paned_quick_view')
       expect(response.body).to include('Paned Child Goal')
       expect(response.body).to include('Open full page')
+    end
+
+    it 'falls back to the default view for legacy paned_quick_view links' do
+      get organization_goals_path(organization,
+                                  owner_id: 'everyone_in_company',
+                                  view: 'paned_quick_view')
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include('goals-paned-quick-view-layout')
+      expect(response.body).to include('confidence-hierarchy')
     end
   end
 

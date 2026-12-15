@@ -165,7 +165,7 @@ module Organizations
         "direction" => direction.presence || @goal_child_sort_direction
       }
       selected_goal_id = goal.present? ? goal.try(:id) || goal : @paned_quick_view_goal&.id
-      query["goal"] = selected_goal_id if selected_goal_id.present? && (view.presence || @view_style).to_s == "paned_quick_view"
+      query["goal"] = selected_goal_id if selected_goal_id.present? && (view.presence || @view_style).to_s == "quick_view"
       query["persist"] = persist if persist.present?
 
       uri = URI.parse(path.to_s)

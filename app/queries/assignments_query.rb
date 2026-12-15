@@ -4,7 +4,8 @@ class AssignmentsQuery
   SORT_FIELDS = %w[department_and_title title company outcomes abilities].freeze
   DEFAULT_SORT_FIELD = "department_and_title"
   MEMBERSHIP_FILTERS = %w[all current possible].freeze
-  VIEW_STYLES = %w[table].freeze
+  VIEW_STYLES = %w[table quick_view].freeze
+  DEFAULT_VIEW_STYLE = "table"
   SPOTLIGHTS = %w[by_department none].freeze
 
   LEGACY_SORT_MAP = {
@@ -77,7 +78,7 @@ class AssignmentsQuery
 
   def current_view
     value = params[:view].to_s
-    VIEW_STYLES.include?(value) ? value : "table"
+    VIEW_STYLES.include?(value) ? value : DEFAULT_VIEW_STYLE
   end
 
   def current_spotlight

@@ -7,7 +7,10 @@ module AssignmentsHelper
     ["Abilities", "abilities"]
   ].freeze
 
-  ASSIGNMENT_INDEX_VIEW_OPTIONS = [["Table", "table"]].freeze
+  ASSIGNMENT_INDEX_VIEW_OPTIONS = [
+    ["Table", "table"],
+    ["Quick View", "quick_view"]
+  ].freeze
 
   ASSIGNMENT_INDEX_SPOTLIGHT_OPTIONS = [
     ["By Department", "by_department"],
@@ -19,6 +22,33 @@ module AssignmentsHelper
     query = query.except("controller", "action", "id", "organization_id")
     query = query.compact_blank
     organization_assignments_path(organization, query)
+  end
+
+  def assignments_quick_view_index_path(organization, assignment, overrides = {})
+    assignments_index_path_with(
+      organization,
+      { view: "quick_view", assignment: assignment.id }.merge(overrides)
+    )
+  end
+
+  def assignment_index_quick_view?(view = @current_view)
+    view.to_s == "quick_view"
+  end
+
+  def assignments_quick_view_department_open?(node, selected_assignment)
+    return false if selected_assignment.blank?
+
+    Array(node.assignments).any? { |assignment| assignment.id == selected_assignment.id } ||
+      Array(node.children).any? { |child| assignments_quick_view_department_open?(child, selected_assignment) }
+  end
+
+  def assignments_quick_view_department_direct_count(node)
+    Array(node.assignments).size
+  end
+
+  def assignments_quick_view_department_total_count(node)
+    assignments_quick_view_department_direct_count(node) +
+      Array(node.children).sum { |child| assignments_quick_view_department_total_count(child) }
   end
 
   def assignment_index_sort_label(field = @current_sort)

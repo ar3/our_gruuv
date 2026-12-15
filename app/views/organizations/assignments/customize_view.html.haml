@@ -112,6 +112,22 @@
   .row
     .col-md-4
       .mb-4
+        %h2 Select How They Appear
+
+    .col-md-8
+      .card.mb-4
+        .card-body
+          %label.form-label.fw-bold Select How They Appear
+          .form-check
+            = radio_button_tag "view", "table", (@current_view.blank? || @current_view == "table"), class: "form-check-input", id: "view_table"
+            = label_tag "view_table", "Table", class: "form-check-label"
+          .form-check
+            = radio_button_tag "view", "quick_view", @current_view == "quick_view", class: "form-check-input", id: "view_quick_view"
+            = label_tag "view_quick_view", "Quick View", class: "form-check-label"
+
+  .row
+    .col-md-4
+      .mb-4
         %h2 Select the Spotlight for Them
     
     .col-md-8

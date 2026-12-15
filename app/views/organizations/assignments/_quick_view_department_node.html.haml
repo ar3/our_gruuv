@@ -1,0 +1,45 @@
+- node = local_assigns.fetch(:node)
+- depth = local_assigns.fetch(:depth, 0)
+- selected_assignment = local_assigns[:selected_assignment]
+- department = node.department
+- assignments = node.assignments
+- children = node.children
+- group_name = department ? department.short_display_name : "No Department"
+- open = assignments_quick_view_department_open?(node, selected_assignment)
+- child_indent = "#{(depth + 1) * 1.25}rem"
+
+.quick-view-folder.mb-2
+  .d-flex.align-items-start.gap-2
+    - details_attrs = { class: "flex-grow-1" }
+    - details_attrs[:open] = true if open
+    %details{details_attrs}
+      %summary.quick-view-folder__summary{style: "padding-left: #{depth * 1.25}rem;", data: { depth: depth }}
+        %span.quick-view-leading
+          %i.bi.bi-chevron-right.quick-view-folder__chevron{"aria-hidden" => "true"}
+        %span.fw-semibold= group_name
+        - folder_count = quick_view_folder_count_label(assignments_quick_view_department_direct_count(node), assignments_quick_view_department_total_count(node))
+        %span.small.text-muted= folder_count
+      - assignments.each do |assignment|
+        - selected = selected_assignment&.id == assignment.id
+        - index_url = assignments_quick_view_index_path(@organization, assignment)
+        - quick_view_data = { turbo_frame: "assignments_quick_view", action: "click->quick-view#select", quick_view_index_url_param: index_url }
+        .quick-view-row.mt-1{class: ("is-selected" if selected), style: "padding-left: #{child_indent};", data: { depth: depth + 1 }}
+          = link_to quick_view_organization_assignment_path(@organization, assignment),
+                    class: "quick-view-row__link text-decoration-none#{' is-selected' if selected}",
+                    data: quick_view_data do
+            %span.quick-view-leading
+            %span.quick-view-row__title{class: ("is-selected" if selected)}= assignment.title
+      - if children.any?
+        .mt-1
+          - children.each do |child|
+            = render "organizations/assignments/quick_view_department_node",
+                     node: child,
+                     depth: depth + 1,
+                     selected_assignment: selected_assignment
+    - if department
+      = link_to organization_department_path(@organization, department),
+                class: "btn btn-link btn-sm text-muted p-0 mt-1",
+                title: "Open department page",
+                "aria-label" => "Open #{group_name} department page",
+                data: { turbo_frame: "_top", bs_toggle: "tooltip" } do
+        %i.bi.bi-link-45deg

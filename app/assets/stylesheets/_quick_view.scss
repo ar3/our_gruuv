@@ -1,0 +1,109 @@
+// Shared Quick View shell (rail + preview pane). Domain rails add their own row styles.
+.quick-view-layout {
+  min-height: 28rem;
+}
+
+.quick-view-rail {
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.quick-view-rail-col {
+  border-right: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.quick-view-pane {
+  min-height: 16rem;
+}
+
+.quick-view-empty,
+.quick-view-loading {
+  min-height: 12rem;
+  display: flex;
+  align-items: center;
+}
+
+// Folder groups (albums, departments, and the same pattern on later catalogs)
+.quick-view-folder {
+  margin-bottom: 0.5rem;
+}
+
+.quick-view-folder__summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.quick-view-folder__summary::-webkit-details-marker {
+  display: none;
+}
+
+.quick-view-leading {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  color: #6c757d;
+}
+
+.quick-view-folder__chevron {
+  transition: transform 0.15s ease;
+  font-size: 0.85rem;
+}
+
+details[open] > .quick-view-folder__summary .quick-view-folder__chevron {
+  transform: rotate(90deg);
+}
+
+.quick-view-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.3rem 0.25rem;
+  border-radius: 0.25rem;
+}
+
+.quick-view-row.is-selected {
+  background: #f1f3f5;
+}
+
+.quick-view-row__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+}
+
+.quick-view-row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  color: inherit;
+}
+
+.quick-view-row__title.is-selected,
+.quick-view-row__link.is-selected .quick-view-row__title {
+  font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+  .quick-view-rail {
+    max-height: none;
+    margin-bottom: 1rem;
+  }
+
+  .quick-view-rail-col {
+    border-right: 0;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+  }
+}

@@ -4,16 +4,22 @@ require "rails_helper"
 
 RSpec.describe ClarityDocumentsHelper, type: :helper do
   describe "#clarity_library_view_style_label" do
-    it "labels the default Album and Quick View style" do
+    it "labels the default Quick View style" do
       allow(helper).to receive(:clarity_album_label).and_return("Album")
-      expect(helper.clarity_library_view_style_label("quick_view")).to eq("Album and Quick View")
+      expect(helper.clarity_library_view_style_label("quick_view")).to eq("Quick View")
       expect(helper.clarity_library_view_style_label("list")).to eq("List")
     end
   end
 
   describe "#clarity_album_document_count_label" do
-    it "shows the viewable document count in parentheses" do
+    it "shows direct only when total matches" do
       expect(helper.clarity_album_document_count_label(3)).to eq("(3)")
+      expect(helper.clarity_album_document_count_label(2, 2)).to eq("(2)")
+    end
+
+    it "shows direct/total when nested folders add objects" do
+      expect(helper.clarity_album_document_count_label(1, 4)).to eq("(1/4)")
+      expect(helper.clarity_album_document_count_label(0, 2)).to eq("(0/2)")
     end
   end
 

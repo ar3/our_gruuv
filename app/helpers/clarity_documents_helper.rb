@@ -186,7 +186,7 @@ module ClarityDocumentsHelper
 
   def clarity_library_view_style_label(style)
     case style.to_s
-    when "quick_view" then "#{clarity_album_label} and Quick View"
+    when "quick_view" then "Quick View"
     when "drafts" then "Drafts"
     when "albums" then clarity_album_label_plural
     else "List"
@@ -242,8 +242,17 @@ module ClarityDocumentsHelper
     end
   end
 
-  def clarity_album_document_count_label(count)
-    "(#{count.to_i})"
+  def clarity_album_document_count_label(direct_count, total_count = nil)
+    quick_view_folder_count_label(direct_count, total_count)
+  end
+
+  def clarity_quick_view_album_direct_count(node, documents_by_album)
+    Array(documents_by_album[node[:album].id]).size
+  end
+
+  def clarity_quick_view_album_total_count(node, documents_by_album)
+    clarity_quick_view_album_direct_count(node, documents_by_album) +
+      Array(node[:children]).sum { |child| clarity_quick_view_album_total_count(child, documents_by_album) }
   end
 
   def clarity_document_owner_caption(document)

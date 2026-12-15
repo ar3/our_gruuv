@@ -111,7 +111,7 @@
                      icon: "eye",
                      current_label: clarity_library_view_style_label(@view_style),
                      current_value: @view_style,
-                     options: [["#{clarity_album_label} and Quick View", "quick_view"], ["List", "list"], ["Drafts", "drafts"], [clarity_album_label_plural, "albums"]],
+                     options: [["Quick View", "quick_view"], ["List", "list"], ["Drafts", "drafts"], [clarity_album_label_plural, "albums"]],
                      path_for: ->(value) { clarity_library_index_path_with(@organization, view: value, doc: nil) }
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "Sort",

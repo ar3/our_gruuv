@@ -1,0 +1,34 @@
+- frame_id = local_assigns.fetch(:frame_id)
+- loading_template_id = local_assigns.fetch(:loading_template_id)
+- loading_label = local_assigns.fetch(:loading_label, "Loading…")
+- empty_message = local_assigns.fetch(:empty_message)
+- selected = local_assigns[:selected]
+- rail = local_assigns.fetch(:rail)
+- pane = local_assigns[:pane]
+- toolbar = local_assigns[:toolbar]
+- extra_controllers = Array(local_assigns[:extra_controllers]).flatten.compact_blank
+- layout_class = local_assigns[:layout_class]
+- controllers = (["quick-view"] + extra_controllers).join(" ")
+- data_attrs = { controller: controllers, quick_view_frame_id_value: frame_id, quick_view_loading_template_id_value: loading_template_id }.merge(local_assigns.fetch(:data, {}))
+
+.card.border-0.shadow-sm.quick-view-layout{class: layout_class, data: data_attrs}
+  .card-body
+    - if toolbar.present?
+      = toolbar
+    .row.g-0
+      .col-lg-4.quick-view-rail-col
+        .quick-view-rail.pe-lg-3
+          = rail
+      .col-lg-8.quick-view-pane-col
+        .quick-view-pane.ps-lg-3
+          %template{id: loading_template_id}
+            = turbo_frame_tag frame_id do
+              .quick-view-loading.text-muted{"aria-live" => "polite"}
+                .spinner-border.spinner-border-sm.me-2{role: "status", "aria-hidden" => "true"}
+                = loading_label
+          - if selected
+            = pane
+          - else
+            = turbo_frame_tag frame_id do
+              .quick-view-empty.text-muted
+                %p.mb-0= empty_message

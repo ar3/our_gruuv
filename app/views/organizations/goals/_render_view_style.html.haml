@@ -26,7 +26,7 @@
   = render partial: "organizations/goals/customize_view/styles/hierarchical_collapsible_hidden_checks"
 - when "confidence_hierarchy"
   = render partial: "organizations/goals/customize_view/styles/confidence_hierarchy"
-- when "paned_quick_view"
+- when "quick_view"
   = render partial: "organizations/goals/customize_view/styles/paned_quick_view",
     locals: { index_path_for: local_assigns[:index_path_for] }
 - when *Goals::HighchartsVizData::CHART_KINDS

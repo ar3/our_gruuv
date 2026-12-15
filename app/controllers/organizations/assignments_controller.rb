@@ -6,7 +6,7 @@ class Organizations::AssignmentsController < ApplicationController
 
   before_action :authenticate_person!
   before_action :set_organization
-  before_action :set_assignment, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :bulk_remove_from_positions, :bulk_close_assignment_tenures, :restore, :refresh_expectation_alignment_score, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents]
+  before_action :set_assignment, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :bulk_remove_from_positions, :bulk_close_assignment_tenures, :restore, :refresh_expectation_alignment_score, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents, :quick_view]
 
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
@@ -46,6 +46,10 @@ class Organizations::AssignmentsController < ApplicationController
     @current_membership = query.current_membership
     @current_view = query.current_view
     @current_spotlight = query.current_spotlight
+    if @current_view == "quick_view"
+      @quick_view_assignment = load_quick_view_assignment(assignments_array)
+      @assignments_department_tree = Assignments::DepartmentTree.build(assignments_array)
+    end
 
     # Calculate spotlight stats for by_department (after filters, before sorting)
     if @current_spotlight == "by_department"
@@ -54,6 +58,21 @@ class Organizations::AssignmentsController < ApplicationController
     end
 
     render layout: determine_layout
+  end
+
+  def quick_view
+    authorize @assignment, :show?
+    unless turbo_frame_request?
+      redirect_to organization_assignments_path(@organization, view: "quick_view", assignment: @assignment.id)
+      return
+    end
+
+    @assignment = Assignment.where(company: @organization).includes(
+      :department,
+      :assignment_outcomes,
+      assignment_abilities: :ability,
+      position_assignments: { position: [:title, :position_level] }
+    ).find(@assignment.id)
   end
 
   def show
@@ -483,6 +502,13 @@ class Organizations::AssignmentsController < ApplicationController
   def set_assignment
     # Include archived so we can show/archive/restore archived assignments
     @assignment = Assignment.where(company: @organization).find(params[:id])
+  end
+
+  def load_quick_view_assignment(assignments_array)
+    selected_id = params[:assignment].presence
+    return if selected_id.blank?
+
+    assignments_array.find { |assignment| assignment.id.to_s == selected_id.to_s }
   end
 
   def calculate_by_department_stats(assignments)

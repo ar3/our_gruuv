@@ -1456,12 +1456,12 @@ module GoalsHelper
 
   GOAL_INDEX_CONFIDENCE_HIERARCHY_VIEWS = %w[
     confidence_hierarchy
-    paned_quick_view
+    quick_view
   ].freeze
 
   GOAL_INDEX_VIEW_STYLES = (%w[
     confidence_hierarchy
-    paned_quick_view
+    quick_view
     spreadsheet
     hierarchical-collapsible-hidden-checks
     table cards list network tree nested timeline
@@ -1480,7 +1480,7 @@ module GoalsHelper
     "hierarchical-collapsible" => "Hierarchical collapsible (with checks)",
     "hierarchical-collapsible-hidden-checks" => "Hierarchical collapsible (hidden checks)",
     "confidence_hierarchy" => "Confidence hierarchy",
-    "paned_quick_view" => "Paned Quick View",
+    "quick_view" => "Quick View",
     "spreadsheet" => "Spreadsheet",
     "hc-networkgraph" => "HC Network graph",
     "hc-treegraph" => "HC Treegraph",
@@ -1496,16 +1496,24 @@ module GoalsHelper
   end
 
   def goal_index_paned_quick_view?(view = nil)
-    (view || @view_style).to_s == "paned_quick_view"
+    goal_index_quick_view?(view)
+  end
+
+  def goal_index_quick_view?(view = nil)
+    (view || @view_style).to_s == "quick_view"
   end
 
   def goals_paned_quick_view_index_path(organization, goal, filters: nil)
+    goals_quick_view_index_path(organization, goal, filters: filters)
+  end
+
+  def goals_quick_view_index_path(organization, goal, filters: nil)
     base = (filters || @current_filters || {}).to_h.deep_dup
     base = base.with_indifferent_access if base.respond_to?(:with_indifferent_access)
     goal_index_path_with_footer_params(
       organization,
       filters: base,
-      view: "paned_quick_view",
+      view: "quick_view",
       goal: goal.id
     )
   end
@@ -1521,7 +1529,7 @@ module GoalsHelper
   def goal_index_view_style_groups
     featured = %w[
       confidence_hierarchy
-      paned_quick_view
+      quick_view
       spreadsheet
       hierarchical-collapsible-hidden-checks
     ]

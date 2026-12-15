@@ -600,6 +600,7 @@ Rails.application.routes.draw do
         get :choose_clarity_document
         get :link_clarity_documents
         patch :link_clarity_documents
+        get :quick_view
       end
       resource :ability_milestones, only: [:show, :update], module: :assignments
       resources :assignment_outcomes, only: [:edit, :update], module: :assignments

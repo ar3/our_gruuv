@@ -32,7 +32,7 @@
       = link_to goal.title,
                 quick_view_organization_goal_path(@organization, goal),
                 class: "goals-paned-quick-view-row__title text-decoration-none#{' is-selected' if selected}",
-                data: { turbo_frame: "goals_paned_quick_view", action: "click->goals-paned-quick-view#select", goals_paned_quick_view_index_url_param: index_url }
+                data: { turbo_frame: "goals_paned_quick_view", action: "click->quick-view#select", quick_view_index_url_param: index_url }
     - if row.parent_count > 1
       %span.badge.text-bg-light.border.ms-1 shared ×#{row.parent_count}
     - if reference && shown_under
