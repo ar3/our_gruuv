@@ -67,7 +67,7 @@ module ObjectLensHeaderHelper
     when %i[overall directory]
       organization_sitemap_path(organization)
     when %i[overall health]
-      organization_protect_flow_path(organization)
+      organization_og_health_path(organization)
     when %i[overall insights]
       organization_insights_og_scorecard_path(organization)
     when %i[goals list]

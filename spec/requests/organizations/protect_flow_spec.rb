@@ -56,17 +56,25 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
   end
 
   describe "GET /organizations/:organization_id/protect_flow" do
+    it "redirects legacy Protect Flow URL to OG Health" do
+      get "/organizations/#{company.to_param}/protect_flow"
+
+      expect(response).to redirect_to(organization_og_health_path(company))
+    end
+  end
+
+  describe "GET /organizations/:organization_id/og_health" do
     it "renders the page for a manager with direct reports" do
-      get organization_protect_flow_path(company)
+      get organization_og_health_path(company)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Protect Flow")
-      expect(response.body).to include("Protect flow — stale clarity kills it")
+      expect(response.body).to include("OG Health")
+      expect(response.body).to include("OG Health — stale clarity kills flow")
       expect(response.body).to include("Alex")
       expect(response.body).to match(/of the 1 warning\/unhealthy signal, we(?:'|&#39;)ve improved 0 so far/)
       expect(response.body).to include("essential clarity signals steady")
       expect(response.body).to include("Who to show")
-      expect(response.body).to include("Protect Flow")
+      expect(response.body).to include("OG Health")
       expect(response.body).to include("Check-ins")
       expect(response.body).not_to include(">Everyone<")
       expect(response.body).not_to include("Mark done")
@@ -83,7 +91,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
     end
 
     it "shows an Overall Health nudge panel for a concrete manager filter" do
-      get organization_protect_flow_path(company, manager_id: "CompanyTeammate_#{manager.id}")
+      get organization_og_health_path(company, manager_id: "CompanyTeammate_#{manager.id}")
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Overall Health, nudge for")
@@ -116,7 +124,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
         }
       )
 
-      get organization_protect_flow_path(company, manager_id: "CompanyTeammate_#{manager.id}")
+      get organization_og_health_path(company, manager_id: "CompanyTeammate_#{manager.id}")
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Overall Health, nudge for")
@@ -129,7 +137,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
     end
 
     it "opens the nudge accordion when nudge=1 is present" do
-      get organization_protect_flow_path(company, manager_id: "CompanyTeammate_#{manager.id}", nudge: 1)
+      get organization_og_health_path(company, manager_id: "CompanyTeammate_#{manager.id}", nudge: 1)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to match(/class="collapse show" id="healthNudge-protect_flow"/)
@@ -150,7 +158,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
         started_at: Time.current
       )
 
-      get organization_protect_flow_path(company, manager_id: "CompanyTeammate_#{manager.id}", nudge: 1)
+      get organization_og_health_path(company, manager_id: "CompanyTeammate_#{manager.id}", nudge: 1)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Overall Health Consult OG is processing")
@@ -160,7 +168,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
     end
 
     it "rejects everyone scope and falls back to my direct employees" do
-      get organization_protect_flow_path(company, manager_id: "everyone")
+      get organization_og_health_path(company, manager_id: "everyone")
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Alex")
@@ -190,7 +198,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
       end
       sign_in_as_teammate_for_request(employee_person, company)
 
-      get organization_protect_flow_path(company)
+      get organization_og_health_path(company)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Sam")
@@ -209,7 +217,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
     it "shows progress after health improves without manual completion" do
       total_signals = EngagementHealth::CATEGORIES.size
       steady_at_start = total_signals - 1
-      get organization_protect_flow_path(company)
+      get organization_og_health_path(company)
       expect(response.body).to include("This week’s progress")
       expect(response.body).to include("0/1")
       expect(response.body).to include("Teammates steady")
@@ -228,7 +236,7 @@ RSpec.describe "Organizations::ProtectFlow", type: :request do
         level: "item"
       ).update!(status: EngagementHealth::HEALTHY)
 
-      get organization_protect_flow_path(company)
+      get organization_og_health_path(company)
       expect(response.body).to include("1/1")
       expect(response.body).to include("#{steady_at_start}/#{total_signals}")
       expect(response.body).to include("signal improved")

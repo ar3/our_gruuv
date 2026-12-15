@@ -39,7 +39,7 @@
 
 - unless public_clarity_view?
   - content_for :go_back_link do
-    = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: nil }])
+    = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: nil }])
 
 - if @document.owner_only_visibility? && !public_clarity_view?
   .alert.alert-warning.mb-3{role: "status"}
@@ -57,7 +57,7 @@
       This document is archived
       - if @document.deleted_at.present?
         as of #{l(@document.deleted_at, format: :long)}
-    %p.mb-0 It no longer appears in the active OG Clarity Library list, but remains viewable and its history is preserved.
+    %p.mb-0 It no longer appears in the active #{organization_library_label(@organization)} list, but remains viewable and its history is preserved.
 
 .mb-4
   - if clarity_document_show_block_comments?

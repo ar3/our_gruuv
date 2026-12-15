@@ -1,14 +1,14 @@
-- content_for :title, "Insights: Clarity Library"
+- content_for :title, "Insights: #{organization_library_label(@organization)}"
 - page_help_id = "clarityLibraryInsightsPageHelp"
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: "Insights: Clarity Library", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: "Insights: #{organization_library_label(@organization)}", url: nil }])
 
 - content_for :header do
   - object_lens_trailing = capture do
     = render "shared/page_help/header_info_button",
              collapse_id: page_help_id,
-             tooltip: "Trends for Clarity Library document health. Click for details."
+             tooltip: "Trends for #{organization_library_label(@organization)} document health. Click for details."
   = render "shared/object_lens_header/switchers",
            organization: @organization,
            current_object: :clarity_library,

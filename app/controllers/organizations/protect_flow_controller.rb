@@ -28,7 +28,7 @@ class Organizations::ProtectFlowController < Organizations::OrganizationNamespac
   def nudge
     authorize @organization, :protect_flow?
     if protect_flow_self_only?
-      redirect_to organization_protect_flow_path(@organization),
+      redirect_to organization_og_health_path(@organization),
                   alert: "Health nudges are for managers with direct reports."
       return
     end
@@ -41,7 +41,7 @@ class Organizations::ProtectFlowController < Organizations::OrganizationNamespac
       spotlight_stats: HealthNudges::Service.spotlight_stats_from_protect_flow_plan(@plan),
       employee_entries: HealthNudges::EmployeeEntries.from_protect_flow_people(@plan[:people]),
       people: @plan[:people],
-      redirect_path: organization_protect_flow_path(@organization, **redirect_params)
+      redirect_path: organization_og_health_path(@organization, **redirect_params)
     )
   end
 
@@ -73,7 +73,7 @@ class Organizations::ProtectFlowController < Organizations::OrganizationNamespac
   def require_authentication
     return if current_person
 
-    redirect_unauthenticated_to_login!(message: "Please log in to access Protect Flow.", flash_key: :alert)
+    redirect_unauthenticated_to_login!(message: "Please log in to access OG Health.", flash_key: :alert)
   end
 
   def set_manager_teammate

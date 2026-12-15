@@ -190,7 +190,7 @@ module Organizations
     def redirect_back_to_health(notice: nil, alert: nil)
       path_name =
         case @health_object
-        when "protect_flow" then :organization_protect_flow_path
+        when "protect_flow" then :organization_og_health_path
         when "goals_health" then :organization_goals_health_path
         when "check_ins_health" then :organization_check_ins_health_path
         when "milestones_health" then :organization_milestones_health_path

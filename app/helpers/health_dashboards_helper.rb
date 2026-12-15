@@ -6,7 +6,7 @@ module HealthDashboardsHelper
       key: :protect_flow,
       label: "Overview/All",
       icon: "bi-shield-check",
-      path_name: :organization_protect_flow_path,
+      path_name: :organization_og_health_path,
       policy_method: :protect_flow?
     },
     {

@@ -83,7 +83,7 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
       expect(body).to include(teams_label)
       expect(body).to include(scorecard_label)
       expect(body).to include(leaderboard_label)
-      expect(body).to include(organization_protect_flow_path(company))
+      expect(body).to include(organization_og_health_path(company))
       expect(body).to include(organization_clarity_documents_path(company))
       expect(body).to include(organization_teams_path(company))
       expect(body).to include(organization_insights_og_scorecard_path(company))

@@ -27,7 +27,7 @@ RSpec.describe HealthDashboardsHelper, type: :helper do
       check_ins = pages.find { |p| p[:key] == :check_ins_health }
       expect(check_ins[:path]).to eq(organization_check_ins_health_path(organization, manager_id: "just_me"))
       protect_flow = pages.find { |p| p[:key] == :protect_flow }
-      expect(protect_flow[:path]).to eq(organization_protect_flow_path(organization, manager_id: "just_me"))
+      expect(protect_flow[:path]).to eq(organization_og_health_path(organization, manager_id: "just_me"))
       milestones = pages.find { |p| p[:key] == :milestones_health }
       expect(milestones[:path]).to eq(organization_milestones_health_path(organization, manager_id: "just_me"))
     end

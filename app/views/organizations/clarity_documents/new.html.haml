@@ -1,10 +1,10 @@
-- content_for :title, "New Clarity Library Document"
+- content_for :title, "New #{organization_library_label(@organization)} document"
 
 - content_for :header do
-  %h1.mb-0 New Clarity Library Document
+  %h1.mb-0 New #{organization_library_label(@organization)} document
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: "New", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: "New", url: nil }])
 
 - if @document.owner_only_visibility?
   .alert.alert-warning.mb-3{role: "status"}

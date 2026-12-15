@@ -2,7 +2,7 @@
 - page_help_id = "clarityLibraryAlbumsIndexPageHelp"
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: nil }])
 
 - content_for :header do
   - object_lens_trailing = capture do

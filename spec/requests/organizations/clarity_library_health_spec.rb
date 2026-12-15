@@ -20,7 +20,7 @@ RSpec.describe "Organizations::ClarityLibraryHealth", type: :request do
     get organization_clarity_library_health_path(organization)
 
     expect(response).to have_http_status(:success)
-    expect(response.body).to include("Clarity Library")
+    expect(response.body).to include("#{organization.name} Library Health")
     expect(response.body).to include("Health")
     expect(response.body).to include("clarityLibraryHealthPageHelp")
     expect(response.body).to include("Fresh How-to")

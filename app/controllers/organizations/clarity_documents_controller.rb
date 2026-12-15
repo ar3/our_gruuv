@@ -66,7 +66,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     @albums_for_filter = policy_scope(ClarityAlbum).for_organization(@organization).ordered
     return_params = params.except(:controller, :action, :page).permit!.to_h
     @return_url = organization_clarity_documents_path(@organization, return_params)
-    @return_text = "Back to OG Clarity Library"
+    @return_text = "Back to #{helpers.organization_library_label(@organization)}"
     render layout: "overlay"
   end
 
@@ -304,7 +304,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
     authorize @document
     @document.unarchive!
     redirect_to organization_clarity_document_path(@organization, @document),
-                notice: "Document restored to the OG Clarity Library."
+                notice: "Document restored to the #{helpers.organization_library_label(@organization)}."
   end
 
   def reverify
@@ -845,7 +845,7 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
                   notice: "Document linked to #{department.display_name}."
     else
       redirect_to organization_clarity_document_path(@organization, document),
-                  notice: "Document created in the OG Clarity Library."
+                  notice: "Document created in the #{helpers.organization_library_label(@organization)}."
     end
   end
 

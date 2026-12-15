@@ -175,16 +175,25 @@ Rails.application.routes.draw do
       get :something_interesting
     end
 
-    # Protect Flow — manager weekly focus across direct reports
-    resource :protect_flow, only: [:show], controller: 'organizations/protect_flow' do
+    # OG Health (canonical; formerly Protect Flow) — weekly focus across health signals
+    resource :og_health, only: [:show], controller: 'organizations/protect_flow' do
       post :nudge, on: :member
     end
-    resource :protect_flow_nudge_consult, only: [:create], controller: 'organizations/protect_flow_nudge_consults' do
+    resource :og_health_nudge_consult, only: [:create], controller: 'organizations/protect_flow_nudge_consults' do
       get :status, on: :member
     end
     resource :health_nudge_consult, only: [:create], controller: 'organizations/health_nudge_consults' do
       get :status, on: :member
     end
+
+    # Legacy Protect Flow URLs → OG Health (bookmarks / old links)
+    get 'protect_flow', to: redirect { |path_params, req|
+      query = req.query_string.present? ? "?#{req.query_string}" : ""
+      "/organizations/#{path_params[:organization_id]}/og_health#{query}"
+    }
+    post 'protect_flow/nudge', to: 'organizations/protect_flow#nudge'
+    post 'protect_flow_nudge_consult', to: 'organizations/protect_flow_nudge_consults#create'
+    get 'protect_flow_nudge_consult/status', to: 'organizations/protect_flow_nudge_consults#status'
 
     # Org data integrity debug (employment managers)
     resource :debug, only: [:show], controller: 'organizations/debug' do

@@ -68,7 +68,7 @@ RSpec.describe HealthNudges::Message do
     )
     expect(message.body_mrkdwn).not_to include("Protect Flow")
     expect(message.body_mrkdwn).not_to include("—")
-    expect(message.dashboard_url).to include("/protect_flow")
+    expect(message.dashboard_url).to include("/og_health")
   end
 
   it "includes Clarity Check-ins why copy with TED link for check-ins health" do

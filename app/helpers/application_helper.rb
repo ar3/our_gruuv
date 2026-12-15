@@ -14,6 +14,11 @@ module ApplicationHelper
   include TeamsIndexHelper
   include OgCandidateIdentityHelper
 
+  # User-facing Clarity Library name in chrome / sitemap / titles (Object×Lens stays short "Library").
+  def organization_library_label(organization = current_organization)
+    "#{organization&.name.presence || 'Organization'} Library"
+  end
+
   # For +*_organization_company_teammate_path(organization, teammate)+ — pass this as the teammate
   # segment so links to your own hub use +/company_teammates/me/+ (portable when sharing with yourself).
   def teammate_route_param(teammate)
@@ -937,7 +942,7 @@ module ApplicationHelper
     'one_on_one_hub' => "One Thing",
     'clarity_check_in_hub' => 'Clarity Check-In Hub',
     'get_shit_done' => 'Get Shit Done',
-    'protect_flow' => 'Protect Flow',
+    'protect_flow' => 'OG Health',
     'goals' => 'Goals',
     'company_goals' => 'Organization Goals',
     'my_growth_experiences' => 'My Growth · Experiences',
@@ -981,7 +986,7 @@ module ApplicationHelper
     when 'get_shit_done'
       organization_get_shit_done_path(organization)
     when 'protect_flow'
-      organization_protect_flow_path(organization)
+      organization_og_health_path(organization)
     when 'goals'
       organization_goals_path(organization, owner_id: "CompanyTeammate_#{company_teammate.id}")
     when 'company_goals'
@@ -1023,7 +1028,7 @@ module ApplicationHelper
       ["#{casual}'s One Thing", 'one_on_one_hub'],
       ["#{casual}'s Clarity Check-In Hub", 'clarity_check_in_hub'],
       ["#{casual}'s #{gsd_label} list", 'get_shit_done'],
-      ['Protect Flow', 'protect_flow'],
+      ['OG Health', 'protect_flow'],
       ["#{casual}'s Goals", 'goals'],
       ["#{org_name} Goals", 'company_goals'],
       ['My Growth · Experiences', 'my_growth_experiences'],

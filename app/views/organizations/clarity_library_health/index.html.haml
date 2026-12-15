@@ -1,11 +1,11 @@
-- content_for :title, "Clarity Library Health"
+- content_for :title, "#{organization_library_label(@organization)} Health"
 - page_help_id = "clarityLibraryHealthPageHelp"
 
 - content_for :header do
   - object_lens_trailing = capture do
     = render "shared/page_help/header_info_button",
              collapse_id: page_help_id,
-             tooltip: "See which Clarity Library docs are Healthy, Warning, or Needs Attention. Click for details."
+             tooltip: "See which #{organization_library_label(@organization)} docs are Healthy, Warning, or Needs Attention. Click for details."
   = render "shared/object_lens_header/switchers",
            organization: @organization,
            current_object: :clarity_library,
@@ -19,7 +19,7 @@
   = render "organizations/clarity_library_health/page_help"
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Clarity Library Health", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "#{organization_library_label(@organization)} Health", url: nil }])
 
 .row.justify-content-center.mb-4
   .col-lg-12
@@ -63,7 +63,7 @@
 
 - if @groups.blank?
   .alert.alert-light.border
-    No active Clarity Library documents yet.
+    No active #{organization_library_label(@organization)} documents yet.
     = link_to "Browse the library", organization_clarity_documents_path(@organization), class: "alert-link"
 - else
   - @groups.each do |group|

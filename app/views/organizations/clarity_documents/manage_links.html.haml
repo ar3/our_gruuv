@@ -10,7 +10,7 @@
                tooltip: "Link this document to Assignments, Teams, Teammates, Abilities, Goals, Seats, Titles, Values, and Departments. Click for details."
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Manage links", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Manage links", url: nil }])
 
 .collapse.mb-4{id: page_help_id}
   .alert.alert-light.border

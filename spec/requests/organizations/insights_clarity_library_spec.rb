@@ -19,7 +19,7 @@ RSpec.describe "Organizations::Insights Clarity Library", type: :request do
     get organization_insights_clarity_library_path(organization)
 
     expect(response).to have_http_status(:success)
-    expect(response.body).to include("Insights: Clarity Library")
+    expect(response.body).to include("Insights: #{organization.name} Library")
     expect(response.body).to include("clarityLibraryInsightsPageHelp")
     expect(response.body).to include("Current distribution by kind category")
     expect(response.body).to include("Status mix over time")

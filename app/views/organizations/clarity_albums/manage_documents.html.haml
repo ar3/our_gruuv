@@ -10,7 +10,7 @@
                tooltip: "File documents in this #{clarity_album_label.downcase}. Click for details."
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: organization_clarity_albums_path(@organization) }, { label: @album.name, url: organization_clarity_album_path(@organization, @album) }, { label: "Manage Docs", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: clarity_album_label_plural, url: organization_clarity_albums_path(@organization) }, { label: @album.name, url: organization_clarity_album_path(@organization, @album) }, { label: "Manage Docs", url: nil }])
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/clarity_albums/page_help_manage_documents"

@@ -1,11 +1,11 @@
 - content_for :title, "Customize View"
 
 - content_for :header do
-  Customize OG Clarity Library View
+  Customize #{organization_library_label(@organization)} View
 - content_for :return_url do
   = @return_url || organization_clarity_documents_path(@organization)
 - content_for :return_text do
-  = @return_text || "Back to OG Clarity Library"
+  = @return_text || "Back to #{organization_library_label(@organization)}"
 
 = form_with url: update_view_organization_clarity_documents_path(@organization), method: :patch, local: true do |form|
   .row

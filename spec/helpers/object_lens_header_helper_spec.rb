@@ -44,7 +44,7 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
   describe "#object_lens_path" do
     it "maps Overall and Goals lenses" do
       expect(helper.object_lens_path(organization, :overall, :directory)).to eq(organization_sitemap_path(organization))
-      expect(helper.object_lens_path(organization, :overall, :health)).to eq(organization_protect_flow_path(organization))
+      expect(helper.object_lens_path(organization, :overall, :health)).to eq(organization_og_health_path(organization))
       expect(helper.object_lens_path(organization, :overall, :insights)).to eq(organization_insights_og_scorecard_path(organization))
       expect(helper.object_lens_path(organization, :goals, :list)).to eq(organization_goals_path(organization))
       expect(helper.object_lens_path(organization, :goals, :health)).to eq(organization_goals_health_path(organization))

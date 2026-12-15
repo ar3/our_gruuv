@@ -1,10 +1,10 @@
-- content_for :title, "OG Clarity Library"
+- content_for :title, organization_library_label(@organization)
 - page_help_id = "clarityLibraryIndexPageHelp"
 - filter_pills = ClarityLibrary::IndexFilterDisplay.pills(params: request.query_parameters)
 - customize_params = request.query_parameters.except("controller", "action", "page")
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: nil }])
 
 - content_for :header do
   - object_lens_trailing = capture do

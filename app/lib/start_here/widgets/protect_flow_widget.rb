@@ -7,12 +7,12 @@ class StartHere::Widgets::ProtectFlowWidget < StartHere::Widget::Base
     id: "protect_flow",
     group: "Directory",
     icon: "bi-shield-check",
-    selection_title: "Protect Flow",
+    selection_title: "OG Health",
     selection_description: "This week’s highest-leverage actions across your direct reports.",
-    label: "Protect Flow",
-    path: ->(c) { c.view.organization_protect_flow_path(c.organization) },
-    description: "Protect flow — stale clarity kills it. About 30 minutes per person this week.",
-    button_label: "Open Protect Flow"
+    label: "OG Health",
+    path: ->(c) { c.view.organization_og_health_path(c.organization) },
+    description: "OG Health — stale clarity kills flow. About 30 minutes per person this week.",
+    button_label: "Open OG Health"
   }.freeze
 
   def active?

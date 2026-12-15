@@ -12,8 +12,7 @@ module ContentFirstNavHelper
   end
 
   def content_first_org_library_label
-    org = current_organization&.name.presence || "Organization"
-    "#{org} Library"
+    organization_library_label(current_organization)
   end
 
   def content_first_everyday_menu_items

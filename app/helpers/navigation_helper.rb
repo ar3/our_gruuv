@@ -460,9 +460,9 @@ module NavigationHelper
             coming_soon: false
           },
           {
-            label: 'Protect Flow',
+            label: 'OG Health',
             icon: 'bi-shield-check',
-            path: organization_protect_flow_path(current_organization),
+            path: organization_og_health_path(current_organization),
             policy_check: -> { policy(current_organization).protect_flow? },
             active_check: -> { controller_path == 'organizations/protect_flow' },
             coming_soon: false

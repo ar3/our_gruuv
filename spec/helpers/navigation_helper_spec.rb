@@ -236,7 +236,7 @@ RSpec.describe NavigationHelper, type: :helper do
         # Handle Organization class or instance
         if record == Organization || record.is_a?(Organization) || (record.is_a?(Class) && record <= Organization)
           # For Organization class or instance, return a policy that allows show? for "My Employees" and "View Teammates"
-          double(show?: true, view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true, view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true, manage_employment?: true, view_feedback_requests?: true, check_ins_health?: true, goals_health?: true, milestones_health?: true, observations_health?: true, assignments_health?: true, values_health?: true, abilities_health?: true, positions_health?: true, view_slack_settings?: true, view_company_preferences?: true, protect_flow?: true, talent_density?: true, talent_density_explainer?: true, coach_inbox?: true, maap_cleanup_inbox?: true)
+          double(show?: true, view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true, view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true, manage_employment?: true, view_feedback_requests?: true, check_ins_health?: true, goals_health?: true, milestones_health?: true, observations_health?: true, assignments_health?: true, values_health?: true, abilities_health?: true, positions_health?: true, seats_health?: true, departments_health?: true, teams_health?: true, expectations_compliance?: true, view_billing?: true, view_slack_settings?: true, view_company_preferences?: true, protect_flow?: true, talent_density?: true, talent_density_explainer?: true, coach_inbox?: true, maap_cleanup_inbox?: true, seat_suggestion?: true)
         elsif record == Company || record.is_a?(Company) || (record.is_a?(Class) && record <= Company)
           double(view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true, view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true, view_company_preferences?: true)
         elsif record.is_a?(CompanyTeammate)
@@ -399,24 +399,24 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(my_employees_item[:path]).to include("spotlight=#{MyEmployeesLink::SPOTLIGHT}")
       end
 
-      it 'includes "Protect Flow" under Insights after Observations Health' do
+      it 'includes "OG Health" under Insights after Observations Health' do
         structure = helper.visible_navigation_structure
         insights_section = structure.find { |item| item[:label] == 'Insights' }
         expect(insights_section).to be_present
         item_labels = insights_section[:items].map { |item| item[:label] }
-        expect(item_labels).to include('Protect Flow')
+        expect(item_labels).to include('OG Health')
         observations_health_index = insights_section[:items].find_index { |item| item[:label] == 'Observations Health' }
-        protect_flow_index = insights_section[:items].find_index { |item| item[:label] == 'Protect Flow' }
+        protect_flow_index = insights_section[:items].find_index { |item| item[:label] == 'OG Health' }
         expect(protect_flow_index).to be > observations_health_index
-        protect_flow_item = insights_section[:items].find { |item| item[:label] == 'Protect Flow' }
-        expect(protect_flow_item[:path]).to include('protect_flow')
+        protect_flow_item = insights_section[:items].find { |item| item[:label] == 'OG Health' }
+        expect(protect_flow_item[:path]).to include('og_health')
       end
 
-      it 'does not include Protect Flow under Teammate Directory' do
+      it 'does not include OG Health under Teammate Directory' do
         structure = helper.visible_navigation_structure
         directory_section = structure.find { |item| item[:label] == 'Teammate Directory' }
         item_labels = directory_section[:items].map { |item| item[:label] }
-        expect(item_labels).not_to include('Protect Flow')
+        expect(item_labels).not_to include('OG Health')
       end
 
       it 'places "My Employees" after "View Teammates" under Teammate Directory' do
@@ -481,7 +481,7 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels.index('Values Health')).to eq(9)
         expect(labels.index('Abilities Health')).to eq(10)
         expect(labels.index('Position Health')).to eq(11)
-        expect(labels.index('Protect Flow')).to eq(12)
+        expect(labels.index('OG Health')).to eq(12)
         expect(labels.index('Observations')).to eq(13)
         expect(labels.index('Seats')).to be > labels.index('Observations')
         expect(labels.index('Titles & Positions')).to eq(labels.index('Seats') + 1)

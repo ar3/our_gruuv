@@ -6,7 +6,7 @@
     %span.text-muted.fs-5 · #{@document.title}
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "OG Clarity Library", url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Edit", url: edit_organization_clarity_document_path(@organization, @document) }, { label: "Review draft", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: organization_library_label(@organization), url: organization_clarity_documents_path(@organization) }, { label: @document.title, url: organization_clarity_document_path(@organization, @document) }, { label: "Edit", url: edit_organization_clarity_document_path(@organization, @document) }, { label: "Review draft", url: nil }])
 
 - if @draft_conflict || params[:force_available].present?
   .alert.alert-warning.mb-3{role: "status"}

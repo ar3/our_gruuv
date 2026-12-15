@@ -322,7 +322,7 @@
         .card-header
           %h5.mb-0
             %i.bi.bi-journal-richtext.me-2
-            Clarity Library (#{@results[:documents].count})
+            #{organization_library_label(@organization)} (#{@results[:documents].count})
         .card-body
           .table-responsive
             %table.table.table-hover

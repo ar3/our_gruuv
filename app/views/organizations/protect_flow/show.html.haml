@@ -1,4 +1,4 @@
-- content_for :title, "Protect Flow - #{@manager_teammate.person.casual_name}"
+- content_for :title, "OG Health - #{@manager_teammate.person.casual_name}"
 - page_help_id = "protectFlowPageHelp"
 - progress = @plan[:progress]
 - people = @plan[:people]
@@ -9,7 +9,7 @@
   - object_lens_trailing = capture do
     = render "shared/page_help/header_info_button",
              collapse_id: page_help_id,
-             tooltip: "Protect flow — stale clarity kills it. Click for details."
+             tooltip: "OG Health — stale clarity kills flow. Click for details."
     %span.badge.text-bg-warning
       %i.bi.bi-flask.me-1
       Beta
@@ -23,7 +23,7 @@
       - if self_only
         Your health signals — stay steady so flow stays protected.
       - else
-        Protect flow — stale clarity kills it. About 30 focused minutes per person this week.
+        OG Health — stale clarity kills flow. About 30 focused minutes per person this week.
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/protect_flow/page_help"
@@ -41,7 +41,7 @@
 - else
   .row.justify-content-center.mb-3
     .col-lg-12
-      = form_with url: organization_protect_flow_path(@organization), method: :get, local: true, id: "protect-flow-filter-form" do |f|
+      = form_with url: organization_og_health_path(@organization), method: :get, local: true, id: "protect-flow-filter-form" do |f|
         .row.align-items-end
           .col-md-10
             %label.form-label.fw-bold.fs-5.mb-2 Who to show
@@ -78,7 +78,7 @@
     .alert.alert-secondary.mb-4
       Viewing week of #{protect_flow_week_label(@plan[:week_start])} (closed). Progress is start-of-week vs end-of-week — read only.
       = link_to "Back to this week",
-                organization_protect_flow_path(@organization, manager_id: @current_manager_filter),
+                organization_og_health_path(@organization, manager_id: @current_manager_filter),
                 class: "alert-link ms-1"
 
   = render "organizations/protect_flow/progress_summary",

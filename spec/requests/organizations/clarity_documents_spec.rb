@@ -33,7 +33,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       get organization_clarity_documents_path(organization)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Clarity Library")
+      expect(response.body).to include("#{organization.name} Library")
       expect(response.body).to include("Quick View")
       expect(response.body).to include("Switch object")
       expect(response.body).to include("Switch page type")
@@ -178,7 +178,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
     it "renders customize view and applies params back to the index" do
       get customize_view_organization_clarity_documents_path(organization)
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Customize OG Clarity Library View")
+      expect(response.body).to include("Customize #{organization.name} Library View")
       expect(response.body).to include("Has drafts I can publish")
       expect(response.body).to include("Relevant to me")
       expect(response.body).to include("How-to / SOP")
@@ -727,7 +727,7 @@ RSpec.describe "Organizations::ClarityDocuments", type: :request do
       get new_organization_clarity_document_path(organization, assignment_id: assignment.id)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("New Clarity Library Document")
+      expect(response.body).to include("New #{organization.name} Library document")
       expect(response.body).to include("Will link to Assignment")
       expect(response.body).to include(assignment.title)
       expect(response.body).to include("manage additional links later")
