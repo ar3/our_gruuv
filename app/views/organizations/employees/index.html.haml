@@ -1,24 +1,30 @@
 - content_for :title, "Teammates"
 
-- content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2
-      %i.bi.bi-people.me-2
-      Teammates
-    .d-flex.align-items-center
-      - if policy(@organization).manage_employment?
-        = link_to new_employee_organization_employees_path(@organization), class: "btn btn-primary ml-2" do
-          %i.bi.bi-plus
-      - else
-        .btn.btn-primary.disabled{style: "opacity: 0.6; cursor: not-allowed;"}
-          %i.bi.bi-plus
-        %i.bi.bi-exclamation-triangle.text-warning.ms-2{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need employment management permission to add teammates"}
-
-.mb-4
-  = content_for :go_back_link  # Single back link to dashboard
-
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Teammates", url: nil }])
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    - if policy(@organization).manage_employment?
+      = link_to new_employee_organization_employees_path(@organization),
+                class: "btn btn-primary",
+                title: "Add new Teammate",
+                "aria-label" => "Add new Teammate",
+                data: { "bs-toggle" => "tooltip", "bs-placement" => "top" } do
+        %i.bi.bi-plus
+    - else
+      %span.d-inline-flex.align-items-center
+        .btn.btn-primary.disabled{style: "opacity: 0.6; cursor: not-allowed;", "aria-label" => "Add new Teammate"}
+          %i.bi.bi-plus
+        %i.bi.bi-exclamation-triangle.text-warning.ms-2{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need employment management permission to add teammates"}
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :teammates,
+           current_lens: :list,
+           trailing: object_lens_trailing
+
+.mb-4
+  = content_for :go_back_link
 
 - content_for :header_action do
   - customize_params = params.except(:controller, :action, :page).permit!.to_h

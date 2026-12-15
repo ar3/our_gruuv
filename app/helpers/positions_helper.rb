@@ -7,7 +7,8 @@ module PositionsHelper
   ].freeze
 
   POSITION_INDEX_VIEW_OPTIONS = [
-    ["List", "table"]
+    ["List", "table"],
+    ["Quick View", "quick_view"]
   ].freeze
 
   POSITION_INDEX_SPOTLIGHT_OPTIONS = [
@@ -41,6 +42,61 @@ module PositionsHelper
 
   def position_index_view_label(view = @current_view)
     POSITION_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "List"
+  end
+
+  def position_index_quick_view?(view = @current_view)
+    view.to_s == "quick_view"
+  end
+
+  def positions_quick_view_position_index_path(organization, position, overrides = {})
+    positions_index_path_with(
+      organization,
+      { view: "quick_view", position: position.id, qv_title: nil }.merge(overrides)
+    )
+  end
+
+  def positions_quick_view_title_index_path(organization, title, overrides = {})
+    positions_index_path_with(
+      organization,
+      { view: "quick_view", qv_title: title.id, position: nil }.merge(overrides)
+    )
+  end
+
+  def positions_quick_view_department_open?(node, selected_position:, selected_title:)
+    return true if selected_title.present? && positions_quick_view_department_contains_title?(node, selected_title)
+    return true if selected_position.present? && positions_quick_view_department_contains_position?(node, selected_position)
+
+    false
+  end
+
+  def positions_quick_view_title_open?(title_node, selected_position:, selected_title:)
+    return true if selected_title.present? && selected_title.id == title_node.title.id
+    return true if selected_position.present? && Array(title_node.positions).any? { |position| position.id == selected_position.id }
+
+    false
+  end
+
+  def positions_quick_view_department_direct_count(node)
+    Array(node.titles).sum { |title_node| Array(title_node.positions).size }
+  end
+
+  def positions_quick_view_department_total_count(node)
+    positions_quick_view_department_direct_count(node) +
+      Array(node.children).sum { |child| positions_quick_view_department_total_count(child) }
+  end
+
+  def positions_quick_view_title_direct_count(title_node)
+    Array(title_node.positions).size
+  end
+
+  def positions_quick_view_department_contains_title?(node, title)
+    Array(node.titles).any? { |title_node| title_node.title.id == title.id } ||
+      Array(node.children).any? { |child| positions_quick_view_department_contains_title?(child, title) }
+  end
+
+  def positions_quick_view_department_contains_position?(node, position)
+    Array(node.titles).any? { |title_node| Array(title_node.positions).any? { |pos| pos.id == position.id } } ||
+      Array(node.children).any? { |child| positions_quick_view_department_contains_position?(child, position) }
   end
 
   def position_index_spotlight_label(spotlight = @current_spotlight)

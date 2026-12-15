@@ -1,0 +1,58 @@
+- position = local_assigns.fetch(:position)
+- title = position.title
+- required = position.required_assignments
+- suggested = position.suggested_assignments
+
+= turbo_frame_tag "positions_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    %h2.h4.mb-0= position.display_name
+    = link_to "Open full page",
+              organization_position_path(@organization, position),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  .mb-3
+    %h6.text-muted.mb-1 Title
+    %p.mb-0= title&.external_title || "—"
+
+  .mb-3
+    %h6.text-muted.mb-1 Department
+    - if title&.department.present?
+      %p.mb-0= title.department.display_name
+    - else
+      %p.mb-0.text-muted No Department
+
+  .mb-3
+    %h6.text-muted.mb-1 Level
+    - if position.position_level.present?
+      %p.mb-0= position.position_level.level
+    - else
+      %p.mb-0.text-muted N/A
+
+  .mb-3
+    %h6.text-muted.mb-2 Required assignments (#{required.size})
+    - if required.any?
+      %ul.mb-0
+        - required.first(8).each do |pa|
+          %li
+            = pa.assignment.title
+            - if pa.energy_percentage_suffix.present?
+              = " #{pa.energy_percentage_suffix}"
+        - if required.size > 8
+          %li.small.text-muted +#{required.size - 8} more
+    - else
+      %p.small.text-muted.mb-0 No required assignments.
+
+  .mb-0
+    %h6.text-muted.mb-2 Suggested assignments (#{suggested.size})
+    - if suggested.any?
+      %ul.mb-0
+        - suggested.first(8).each do |pa|
+          %li
+            = pa.assignment.title
+            - if pa.energy_percentage_suffix.present?
+              = " #{pa.energy_percentage_suffix}"
+        - if suggested.size > 8
+          %li.small.text-muted +#{suggested.size - 8} more
+    - else
+      %p.small.text-muted.mb-0 No suggested assignments.

@@ -3,7 +3,8 @@
 class PositionsQuery
   SORT_FIELDS = %w[name level assignments created_at].freeze
   DEFAULT_SORT_FIELD = "name"
-  VIEW_STYLES = %w[table].freeze
+  VIEW_STYLES = %w[table quick_view].freeze
+  DEFAULT_VIEW_STYLE = "table"
   SPOTLIGHTS = %w[high_assignment_count recently_created none].freeze
   TITLES_POSITION_COUNTS = %w[exactly_3 less_than_3].freeze
   HAS_ASSIGNMENTS_VALUES = %w[with without].freeze
@@ -65,7 +66,7 @@ class PositionsQuery
     value = params[:view].to_s
     return value if VIEW_STYLES.include?(value)
 
-    "table"
+    DEFAULT_VIEW_STYLE
   end
 
   def current_spotlight

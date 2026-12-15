@@ -396,6 +396,7 @@ Rails.application.routes.draw do
     post :goals_health_refresh_all, to: 'organizations/goals_health#refresh_all', as: :goals_health_refresh_all
     post :goals_health_nudge, to: 'organizations/goals_health#nudge'
     get :teams_health, to: 'organizations/teams_health#index'
+    get :teammates_health, to: 'organizations/teammates_health#index'
     post :check_ins_health_nudge, to: 'organizations/check_ins_health#nudge'
     post :milestones_health_nudge, to: 'organizations/milestones_health#nudge'
     post :observations_health_nudge, to: 'organizations/observations_health#nudge'
@@ -887,6 +888,7 @@ Rails.application.routes.draw do
         patch :update_assignments
         get :manage_eligibility
         patch :update_eligibility
+        get :quick_view
       end
       resource :ability_milestones, only: [:show, :update], module: :positions
       resource :maintainers, only: [:show, :update], module: :positions
@@ -916,6 +918,7 @@ Rails.application.routes.draw do
         get :choose_clarity_document
         get :link_clarity_documents
         patch :link_clarity_documents
+        get :quick_view
       end
       resources :maap_proposals, module: :titles do
         member do

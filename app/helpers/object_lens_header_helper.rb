@@ -10,13 +10,15 @@ module ObjectLensHeaderHelper
     { key: :check_ins, label: "Check-ins" },
     # Person-scoped last before catalog divider.
     { key: :milestones, label: "Milestones" },
-    # Org/MAAP catalog — Abilities → Assignments → Positions → Seats, then Values → Library → Teams.
+    # Org/MAAP catalog — Abilities → Assignments → Positions → Seats, then Values → Library,
+    # then people neighborhood: Teammates → Teams → Departments.
     { key: :abilities, label: "Abilities", divider_before: true },
     { key: :assignments, label: "Assignments" },
     { key: :position, label: "Positions" },
     { key: :seats, label: "Seats" },
     { key: :values, label: "Values", divider_before: true },
     { key: :clarity_library, label: "Library" },
+    { key: :teammates, label: "Teammates", divider_before: true },
     { key: :teams, label: "Teams" },
     { key: :departments, label: "Departments" }
   ].freeze
@@ -34,6 +36,7 @@ module ObjectLensHeaderHelper
     values: :list,
     position: :list,
     seats: :list,
+    teammates: :list,
     teams: :list,
     departments: :list
   }.freeze
@@ -129,6 +132,12 @@ module ObjectLensHeaderHelper
       organization_seats_health_path(organization)
     when %i[seats insights]
       organization_insights_seats_path(organization)
+    when %i[teammates list]
+      organization_employees_path(organization)
+    when %i[teammates health]
+      organization_teammates_health_path(organization)
+    when %i[teammates insights]
+      organization_insights_who_is_doing_what_path(organization)
     when %i[teams list]
       organization_teams_path(organization)
     when %i[teams health]
@@ -191,6 +200,11 @@ module ObjectLensHeaderHelper
       policy(organization).view_titles?
     when %i[seats list], %i[seats insights], %i[seats health]
       policy(organization).view_seats?
+    when %i[teammates list], %i[teammates health]
+      policy(organization).show?
+    when %i[teammates insights]
+      # Who's doing what already gates on observations visibility.
+      policy(organization).view_observations?
     when %i[teams list]
       policy(organization).show?
     when %i[teams health]

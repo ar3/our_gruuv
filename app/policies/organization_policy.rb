@@ -163,6 +163,11 @@ class OrganizationPolicy < ApplicationPolicy
     goals_health?
   end
 
+  # Teammates Health — people Engagement Health signals by department; org-wide.
+  def teammates_health?
+    show?
+  end
+
   def milestones_health?
     return false unless viewing_teammate
     return false unless record == viewing_teammate.organization

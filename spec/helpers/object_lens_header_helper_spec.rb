@@ -93,6 +93,12 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
       expect(helper.object_lens_path(organization, :teams, :insights)).to eq(organization_insights_teams_path(organization))
     end
 
+    it "maps Teammates lenses" do
+      expect(helper.object_lens_path(organization, :teammates, :list)).to eq(organization_employees_path(organization))
+      expect(helper.object_lens_path(organization, :teammates, :health)).to eq(organization_teammates_health_path(organization))
+      expect(helper.object_lens_path(organization, :teammates, :insights)).to eq(organization_insights_who_is_doing_what_path(organization))
+    end
+
     it "maps Departments lenses" do
       expect(helper.object_lens_path(organization, :departments, :list)).to eq(organization_departments_path(organization))
       expect(helper.object_lens_path(organization, :departments, :health)).to eq(organization_departments_health_path(organization))
@@ -147,12 +153,14 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
       expect(goals[:path]).to eq(organization_goals_health_path(organization))
     end
 
-    it "orders catalog objects and dividers (person-scoped → MAAP → Values/Teams)" do
+    it "orders catalog objects and dividers (person-scoped → MAAP → Values → Library → Teammates)" do
       menu = helper.object_lens_menu_objects(organization, current_object: :goals, current_lens: :list)
       abilities = menu.find { |o| o[:key] == :abilities }
       values = menu.find { |o| o[:key] == :values }
+      teammates = menu.find { |o| o[:key] == :teammates }
       expect(abilities[:divider_before]).to eq(true)
       expect(values[:divider_before]).to eq(true)
+      expect(teammates[:divider_before]).to eq(true)
       expect(menu.find { |o| o[:key] == :milestones }[:divider_before]).to eq(false)
       expect(menu.find { |o| o[:key] == :assignments }[:divider_before]).to eq(false)
       expect(menu.find { |o| o[:key] == :position }[:divider_before]).to eq(false)
@@ -165,9 +173,11 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
       expect(keys.index(:position)).to be < keys.index(:seats)
       expect(keys.index(:seats)).to be < keys.index(:values)
       expect(keys.index(:values)).to be < keys.index(:clarity_library)
-      expect(keys.index(:clarity_library)).to be < keys.index(:teams)
+      expect(keys.index(:clarity_library)).to be < keys.index(:teammates)
+      expect(keys.index(:teammates)).to be < keys.index(:teams)
       expect(keys.index(:teams)).to be < keys.index(:departments)
       expect(menu.find { |o| o[:key] == :clarity_library }[:label]).to eq("Library")
+      expect(menu.find { |o| o[:key] == :teammates }[:label]).to eq("Teammates")
       expect(menu.find { |o| o[:key] == :position }[:label]).to eq("Positions")
       expect(menu.find { |o| o[:key] == :seats }[:label]).to eq("Seats")
     end

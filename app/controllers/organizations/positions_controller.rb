@@ -1,6 +1,6 @@
 class Organizations::PositionsController < ApplicationController
   before_action :set_organization
-  before_action :set_position, only: [:show, :job_description, :edit, :update, :destroy, :archive, :execute_archive, :restore, :manage_assignments, :update_assignments, :manage_eligibility, :update_eligibility, :refresh_expectation_alignment_score]
+  before_action :set_position, only: [:show, :job_description, :edit, :update, :destroy, :archive, :execute_archive, :restore, :manage_assignments, :update_assignments, :manage_eligibility, :update_eligibility, :refresh_expectation_alignment_score, :quick_view]
   before_action :load_positions_for_header_switcher, only: [:show]
   before_action :set_related_data, only: [:new, :edit, :create, :update]
 
@@ -51,7 +51,21 @@ class Organizations::PositionsController < ApplicationController
     @has_active_filters = query.has_active_filters?
     @spotlight_stats = query.spotlight_stats
 
+    if @current_view == "quick_view"
+      @positions_quick_view_tree = Positions::QuickViewTree.build(@titles)
+      @quick_view_position = load_quick_view_position
+      @quick_view_title = @quick_view_position.present? ? nil : load_quick_view_title
+    end
+
     render layout: determine_layout
+  end
+
+  def quick_view
+    authorize @position, :show?
+    unless turbo_frame_request?
+      redirect_to organization_positions_path(@organization, view: "quick_view", position: @position.id)
+      return
+    end
   end
 
   def show
@@ -434,6 +448,24 @@ class Organizations::PositionsController < ApplicationController
       position_abilities: :ability,
       position_assignments: { assignment: { assignment_abilities: :ability } }
     ).find(params[:id])
+  end
+
+  def load_quick_view_position
+    selected_id = params[:position].presence
+    return if selected_id.blank?
+
+    @organization.positions
+      .includes(:position_level, title: :department, position_assignments: :assignment)
+      .find_by(id: selected_id)
+  end
+
+  def load_quick_view_title
+    selected_id = params[:qv_title].presence
+    return if selected_id.blank?
+
+    @organization.titles
+      .includes(:department, :position_major_level, positions: :position_level)
+      .find_by(id: selected_id)
   end
 
   def set_related_data

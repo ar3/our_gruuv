@@ -140,6 +140,96 @@ RSpec.describe 'Organizations::Positions', type: :request do
       expect(response.body).to include('Most recently created')
     end
 
+    it 'defaults to List view and keeps Quick View available' do
+      get organization_positions_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(assigns(:current_view)).to eq('table')
+      expect(response.body).to include('Quick View')
+      expect(response.body).not_to include('positions-quick-view-layout')
+      expect(response.body).to include(title.external_title)
+    end
+
+    it 'renders nested department Quick View with title and position selection' do
+      parent = create(:department, company: organization, name: 'Position Parent')
+      child = create(:department, company: organization, name: 'Position Child', parent_department: parent)
+      nested_title = create(:title, company: organization, department: child,
+                                    position_major_level: title.position_major_level,
+                                    external_title: 'Nested Quick Title')
+      nested_level = create(:position_level, position_major_level: title.position_major_level, level: '9.1')
+      nested_position = create(:position, title: nested_title, position_level: nested_level,
+                                         position_summary: 'Nested position summary')
+      required_assignment = create(:assignment, company: organization, title: 'Required Quick Assignment')
+      create(:position_assignment, :required, position: nested_position, assignment: required_assignment)
+      create(:title, company: organization, position_major_level: title.position_major_level,
+                     external_title: 'Unfiled Quick Title').tap do |unfiled_title|
+        create(:position, title: unfiled_title, position_level: position_level_1)
+      end
+
+      get organization_positions_path(organization, view: 'quick_view')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('positions-quick-view-layout')
+      expect(response.body).to include('quick-view-folder')
+      expect(response.body).to include('Position Parent')
+      expect(response.body).to include('Position Child')
+      expect(response.body).to include('No Department')
+      expect(response.body).to include('Nested Quick Title')
+      expect(response.body).to include(quick_view_organization_title_path(organization, nested_title))
+      expect(response.body).to include(quick_view_organization_position_path(organization, nested_position))
+      expect(response.body).to include('Select a title or position to preview it here.')
+      expect(response.body).not_to include('Required Quick Assignment')
+
+      get organization_positions_path(organization, view: 'quick_view', qv_title: nested_title.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Nested Quick Title')
+      expect(response.body).to include('Major level')
+      expect(response.body).to include('Open full page')
+      expect(response.body).to include(organization_title_path(organization, nested_title))
+      expect(response.body).to include('is-selected')
+
+      get organization_positions_path(organization, view: 'quick_view', position: nested_position.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(nested_position.display_name)
+      expect(response.body).to include('Required Quick Assignment')
+      expect(response.body).to include('Open full page')
+      expect(response.body).to include(organization_position_path(organization, nested_position))
+      expect(response.body).to include('is-selected')
+
+      get quick_view_organization_position_path(organization, nested_position),
+          headers: { 'Turbo-Frame' => 'positions_quick_view' }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('positions_quick_view')
+      expect(response.body).to include(nested_position.display_name)
+      expect(response.body).to include('Required Quick Assignment')
+
+      get quick_view_organization_position_path(organization, nested_position)
+      expect(response).to redirect_to(organization_positions_path(organization, view: 'quick_view', position: nested_position.id))
+
+      get quick_view_organization_title_path(organization, nested_title),
+          headers: { 'Turbo-Frame' => 'positions_quick_view' }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Nested Quick Title')
+      expect(response.body).to include('Open full page')
+
+      get quick_view_organization_title_path(organization, nested_title)
+      expect(response).to redirect_to(organization_positions_path(organization, view: 'quick_view', qv_title: nested_title.id))
+    end
+
+    it 'keeps Quick View available from customize view' do
+      get customize_view_organization_positions_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('view_quick_view')
+      expect(response.body).to include('Quick View')
+
+      patch update_view_organization_positions_path(organization),
+            params: { view: 'quick_view', spotlight: 'none' }
+      expect(response).to have_http_status(:redirect)
+      expect(response.location).to include('view=quick_view')
+
+      get organization_positions_path(organization, view: 'quick_view')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('positions-quick-view-layout')
+    end
+
     it 'filters titles by position count via quick filter' do
       get organization_positions_path(organization, titles_position_count: 'less_than_3')
       expect(response).to have_http_status(:success)

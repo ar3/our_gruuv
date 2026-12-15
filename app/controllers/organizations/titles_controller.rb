@@ -1,7 +1,7 @@
 class Organizations::TitlesController < Organizations::OrganizationNamespaceBaseController
   include ClarityLibraryObjectLinking
 
-  before_action :set_title, only: [:show, :edit, :update, :destroy, :clone_positions, :archive, :execute_archive, :restore, :manage_paths, :update_paths, :refresh_expectation_alignment_score, :choose_clarity_document, :link_clarity_documents]
+  before_action :set_title, only: [:show, :edit, :update, :destroy, :clone_positions, :archive, :execute_archive, :restore, :manage_paths, :update_paths, :refresh_expectation_alignment_score, :choose_clarity_document, :link_clarity_documents, :quick_view]
   before_action :load_titles_for_header_switcher, only: [:show, :edit, :update]
   after_action :verify_authorized
 
@@ -10,6 +10,18 @@ class Organizations::TitlesController < Organizations::OrganizationNamespaceBase
     respond_to do |format|
       format.html { redirect_to organization_positions_path(@organization) }
       format.json { render json: @organization.titles.unarchived.ordered }
+    end
+  end
+
+  def quick_view
+    # Same audience as Positions index browse (titles already appear in that list).
+    authorize @organization, :view_titles?
+    @title = @organization.titles
+      .includes(:department, :position_major_level, positions: :position_level)
+      .find(params[:id])
+    unless turbo_frame_request?
+      redirect_to organization_positions_path(@organization, view: "quick_view", qv_title: @title.id)
+      return
     end
   end
 

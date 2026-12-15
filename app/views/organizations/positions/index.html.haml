@@ -95,7 +95,12 @@
 
 .row.justify-content-center
   .col-lg-12
-    - if @titles_by_department.any?
+    - if position_index_quick_view?
+      = render "organizations/positions/quick_view_layout",
+               tree: @positions_quick_view_tree,
+               selected_position: @quick_view_position,
+               selected_title: @quick_view_title
+    - elsif @titles_by_department.any?
       - @titles_by_department.each do |department, titles|
         - stats = @department_stats[department] || { titles_count: 0, positions_count: 0 }
         .card.mb-4

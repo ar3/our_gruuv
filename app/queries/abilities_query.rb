@@ -83,7 +83,7 @@ class AbilitiesQuery
 
   def current_spotlight
     value = params[:spotlight].to_s
-    SPOTLIGHTS.include?(value) ? value : "by_department"
+    SPOTLIGHTS.include?(value) ? value : "none"
   end
 
   private

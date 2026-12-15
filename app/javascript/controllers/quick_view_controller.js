@@ -20,6 +20,9 @@ export default class extends Controller {
   select(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
+    // Title rows live inside <summary>; stop the details toggle when selecting.
+    event.stopPropagation()
+
     const url = event.params.indexUrl
     if (url) history.pushState({}, "", url)
     this.renderLoading()

@@ -1,0 +1,77 @@
+- content_for :title, "Teammates Health"
+- page_help_id = "teammatesHealthPageHelp"
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "People Engagement Health by department (OGOs, clarity check-ins, goals, milestones). Click for details."
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :teammates,
+           current_lens: :health,
+           trailing: object_lens_trailing
+
+.mb-4
+  = content_for :go_back_link
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/teammates_health/page_help"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Teammates Health", url: nil }])
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-body
+        .row.align-items-center.text-center.g-3
+          .col-6.col-md-4
+            .h3.text-primary.mb-0= @overview.teammate_count
+            %small.text-muted Active teammates
+          .col-6.col-md-4
+            .h3.text-muted.mb-0= @overview.department_count
+            %small.text-muted Departments with people
+          .col-12.col-md-4
+            .h3.text-muted.mb-0= @overview.department_rows.size
+            %small.text-muted Rows (includes No department when needed)
+      .card-footer.bg-light
+        %small.text-muted
+          People signals by department — not object Expectation Alignment (that’s Departments Health).
+          Columns use Engagement Health:
+          OGOs Given, OGOs Received, Goal Confidence, Required Clarity Check-Ins, and Milestones.
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    - if @overview.department_rows.empty?
+      .alert.alert-info.mb-0
+        No active teammates to roll up yet.
+    - else
+      .table-responsive
+        %table.table.table-sm.align-middle.mb-0
+          %thead
+            %tr
+              %th Department
+              %th.text-end People
+              - EngagementHealth::CATEGORIES.each do |category|
+                %th.text-center= EngagementHealth::CATEGORY_LABELS.fetch(category)
+          %tbody
+            - @overview.department_rows.each do |row|
+              %tr
+                %td
+                  - if row.department.present?
+                    = link_to row.label, organization_department_path(@organization, row.department), class: "text-decoration-none"
+                  - else
+                    %span.text-muted= row.label
+                %td.text-end= row.teammate_count
+                - row.categories.each do |stats|
+                  %td.text-center
+                    - if stats.teammate_count.zero?
+                      %span.text-muted —
+                    - else
+                      %span.fw-semibold{class: (stats.healthy_pct >= 70 ? "text-success" : (stats.healthy_pct >= 40 ? "text-warning" : "text-danger"))}
+                        = "#{stats.healthy_pct}%"
+                      %small.text-muted.d-block
+                        = "#{stats.healthy_count}H / #{stats.warning_count}W / #{stats.needs_attention_count}N"
+                        - if stats.missing_count.positive?
+                          = " / #{stats.missing_count}—"

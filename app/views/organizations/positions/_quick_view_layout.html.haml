@@ -1,0 +1,40 @@
+- tree = local_assigns.fetch(:tree)
+- selected_position = local_assigns[:selected_position]
+- selected_title = local_assigns[:selected_title]
+- roots = Array(tree[:roots])
+- unfiled = Array(tree[:unfiled])
+- selected = selected_position || selected_title
+
+- rail = capture do
+  - if roots.blank? && unfiled.blank?
+    %p.small.text-muted.mb-0 No positions match the current filters.
+  - else
+    - roots.each do |node|
+      = render "organizations/positions/quick_view_department_node",
+               node: node,
+               depth: 0,
+               selected_position: selected_position,
+               selected_title: selected_title
+    - if unfiled.any?
+      - unfiled_node = Positions::QuickViewTree::DepartmentNode.new(department: nil, titles: unfiled, children: [])
+      = render "organizations/positions/quick_view_department_node",
+               node: unfiled_node,
+               depth: 0,
+               selected_position: selected_position,
+               selected_title: selected_title
+
+- pane = selected && capture do
+  - if selected_position
+    = render "organizations/positions/quick_view", position: selected_position
+  - else
+    = render "organizations/positions/quick_view_title", title: selected_title
+
+= render "shared/quick_view/shell",
+         frame_id: "positions_quick_view",
+         loading_template_id: "positions-quick-view-loading",
+         loading_label: "Loading…",
+         empty_message: "Select a title or position to preview it here.",
+         selected: selected,
+         rail: rail,
+         pane: pane,
+         layout_class: "positions-quick-view-layout"

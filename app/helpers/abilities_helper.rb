@@ -66,7 +66,7 @@ module AbilitiesHelper
   end
 
   def ability_index_spotlight_label(spotlight = @current_spotlight)
-    ABILITY_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "By Department"
+    ABILITY_INDEX_SPOTLIGHT_OPTIONS.find { |_label, value| value == spotlight.to_s }&.first || "None"
   end
 
   def ability_index_direction_outcome_label(field, direction)

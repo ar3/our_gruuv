@@ -1,0 +1,35 @@
+- title_node = local_assigns.fetch(:title_node)
+- depth = local_assigns.fetch(:depth, 0)
+- selected_position = local_assigns[:selected_position]
+- selected_title = local_assigns[:selected_title]
+- title = title_node.title
+- positions = Array(title_node.positions)
+- open = positions_quick_view_title_open?(title_node, selected_position: selected_position, selected_title: selected_title)
+- selected = selected_title&.id == title.id
+- child_indent = "#{(depth + 1) * 1.25}rem"
+- index_url = positions_quick_view_title_index_path(@organization, title)
+- quick_view_data = { turbo_frame: "positions_quick_view", action: "click->quick-view#select", quick_view_index_url_param: index_url }
+
+.quick-view-folder.mb-1
+  - details_attrs = { class: "flex-grow-1" }
+  - details_attrs[:open] = true if open
+  %details{details_attrs}
+    %summary.quick-view-folder__summary{style: "padding-left: #{depth * 1.25}rem;", data: { depth: depth }, class: ("is-selected" if selected)}
+      %span.quick-view-leading
+        %i.bi.bi-chevron-right.quick-view-folder__chevron{"aria-hidden" => "true"}
+      = link_to quick_view_organization_title_path(@organization, title),
+                class: "quick-view-row__link text-decoration-none#{' is-selected' if selected}",
+                data: quick_view_data do
+        %span.quick-view-row__title{class: ("is-selected" if selected)}= title.external_title
+      - folder_count = quick_view_folder_count_label(positions_quick_view_title_direct_count(title_node), positions_quick_view_title_direct_count(title_node))
+      %span.small.text-muted= folder_count
+    - positions.each do |position|
+      - position_selected = selected_position&.id == position.id
+      - position_index_url = positions_quick_view_position_index_path(@organization, position)
+      - position_quick_view_data = { turbo_frame: "positions_quick_view", action: "click->quick-view#select", quick_view_index_url_param: position_index_url }
+      .quick-view-row.mt-1{class: ("is-selected" if position_selected), style: "padding-left: #{child_indent};", data: { depth: depth + 1 }}
+        = link_to quick_view_organization_position_path(@organization, position),
+                  class: "quick-view-row__link text-decoration-none#{' is-selected' if position_selected}",
+                  data: position_quick_view_data do
+          %span.quick-view-leading
+          %span.quick-view-row__title{class: ("is-selected" if position_selected)}= position.display_name

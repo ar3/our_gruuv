@@ -100,10 +100,15 @@
         .card-body
           %label.form-label.fw-bold Select How They Appear
           .form-check
-            = radio_button_tag 'view', 'table', true, class: 'form-check-input', id: 'view_table'
+            = radio_button_tag 'view', 'table', @current_view != 'quick_view', class: 'form-check-input', id: 'view_table'
             = label_tag 'view_table', class: 'form-check-label' do
               %i.bi.bi-list.me-2
               List
+          .form-check
+            = radio_button_tag 'view', 'quick_view', @current_view == 'quick_view', class: 'form-check-input', id: 'view_quick_view'
+            = label_tag 'view_quick_view', class: 'form-check-label' do
+              %i.bi.bi-layout-sidebar.me-2
+              Quick View
 
   .row
     .col-md-4

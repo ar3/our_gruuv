@@ -128,7 +128,10 @@
         .card-body
           %label.form-label.fw-bold Select the Spotlight for Them
           .form-check
-            = radio_button_tag 'spotlight', 'by_department', (@current_spotlight.blank? || @current_spotlight == 'by_department'), class: 'form-check-input', id: 'spotlight_by_department'
+            = radio_button_tag 'spotlight', 'none', (@current_spotlight.blank? || @current_spotlight == 'none'), class: 'form-check-input', id: 'spotlight_none'
+            = label_tag 'spotlight_none', 'No Spotlight', class: 'form-check-label'
+          .form-check
+            = radio_button_tag 'spotlight', 'by_department', @current_spotlight == 'by_department', class: 'form-check-input', id: 'spotlight_by_department'
             = label_tag 'spotlight_by_department', 'By Department', class: 'form-check-label'
           .form-check
             = radio_button_tag 'spotlight', 'ability_overview', @current_spotlight == 'ability_overview', class: 'form-check-input', id: 'spotlight_ability_overview'
@@ -142,9 +145,6 @@
           .form-check
             = radio_button_tag 'spotlight', 'high_activity', @current_spotlight == 'high_activity', class: 'form-check-input', id: 'spotlight_high_activity'
             = label_tag 'spotlight_high_activity', 'High Activity', class: 'form-check-label'
-          .form-check
-            = radio_button_tag 'spotlight', 'none', @current_spotlight == 'none', class: 'form-check-input', id: 'spotlight_none'
-            = label_tag 'spotlight_none', 'No Spotlight', class: 'form-check-label'
 
   .row
     .col-12

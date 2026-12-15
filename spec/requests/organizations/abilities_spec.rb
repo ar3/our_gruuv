@@ -379,6 +379,7 @@ RSpec.describe 'Organizations::Abilities', type: :request do
     it 'shows the standard spotlight footer with attainment and required-for chips' do
       get organization_abilities_path(organization)
       expect(response).to have_http_status(:success)
+      expect(assigns(:current_spotlight)).to eq('none')
       expect(response.body).to include('Modify Filters')
       expect(response.body).to include('btn-group-xs')
       expect(response.body).to include('spotlight-footer-quick-filter')
@@ -508,7 +509,7 @@ RSpec.describe 'Organizations::Abilities', type: :request do
     end
 
     it 'links each department name in the by-department spotlight to the department show page in a new tab' do
-      get organization_abilities_path(organization)
+      get organization_abilities_path(organization, spotlight: 'by_department')
       expect(response).to have_http_status(:success)
 
       doc = Nokogiri::HTML(response.body)

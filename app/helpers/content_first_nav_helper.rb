@@ -284,6 +284,7 @@ module ContentFirstNavHelper
       when "teams" then [:teams, :insights]
       when "departments" then [:departments, :insights]
       when "check_ins_progress" then [:check_ins, :insights]
+      when "who_is_doing_what" then [:teammates, :insights]
       else
         [nil, nil]
       end
@@ -311,6 +312,10 @@ module ContentFirstNavHelper
       [:milestones, :list]
     when "organizations/milestones_health"
       [:milestones, :health]
+    when "organizations/employees"
+      [:teammates, :list]
+    when "organizations/teammates_health"
+      [:teammates, :health]
     when "organizations/check_ins_health"
       [:check_ins, :health]
     when "organizations/company_teammates/check_ins"
