@@ -5,7 +5,8 @@ class AbilitiesQuery
   DEFAULT_SORT_FIELD = "department_and_name"
   ATTAINED_FILTERS = %w[all me].freeze
   REQUIRED_FOR_FILTERS = %w[all current current_and_future].freeze
-  VIEW_STYLES = %w[table cards list].freeze
+  VIEW_STYLES = %w[quick_view table cards list].freeze
+  DEFAULT_VIEW_STYLE = "quick_view"
   SPOTLIGHTS = %w[by_department ability_overview most_popular recently_created high_activity none].freeze
 
   LEGACY_SORT_MAP = {
@@ -77,7 +78,7 @@ class AbilitiesQuery
 
   def current_view
     value = params[:view].to_s
-    VIEW_STYLES.include?(value) ? value : "table"
+    VIEW_STYLES.include?(value) ? value : DEFAULT_VIEW_STYLE
   end
 
   def current_spotlight

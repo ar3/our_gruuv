@@ -1,0 +1,33 @@
+- department_tree = local_assigns.fetch(:department_tree)
+- selected_ability = local_assigns[:selected_ability]
+- roots = Array(department_tree[:roots])
+- unfiled = Array(department_tree[:unfiled])
+
+- rail = capture do
+  - if roots.blank? && unfiled.blank?
+    %p.small.text-muted.mb-0 No abilities match the current filters.
+  - else
+    - roots.each do |node|
+      = render "organizations/abilities/quick_view_department_node",
+               node: node,
+               depth: 0,
+               selected_ability: selected_ability
+    - if unfiled.any?
+      - unfiled_node = Organizations::DepartmentGroupedTree::Node.new(department: nil, items: unfiled, children: [])
+      = render "organizations/abilities/quick_view_department_node",
+               node: unfiled_node,
+               depth: 0,
+               selected_ability: selected_ability
+
+- pane = selected_ability && capture do
+  = render "organizations/abilities/quick_view", ability: selected_ability
+
+= render "shared/quick_view/shell",
+         frame_id: "abilities_quick_view",
+         loading_template_id: "abilities-quick-view-loading",
+         loading_label: "Loading ability…",
+         empty_message: "Select an ability to preview it here.",
+         selected: selected_ability,
+         rail: rail,
+         pane: pane,
+         layout_class: "abilities-quick-view-layout"

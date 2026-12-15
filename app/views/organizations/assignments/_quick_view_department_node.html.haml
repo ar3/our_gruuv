@@ -2,7 +2,7 @@
 - depth = local_assigns.fetch(:depth, 0)
 - selected_assignment = local_assigns[:selected_assignment]
 - department = node.department
-- assignments = node.assignments
+- assignments = node.items
 - children = node.children
 - group_name = department ? department.short_display_name : "No Department"
 - open = assignments_quick_view_department_open?(node, selected_assignment)

@@ -99,7 +99,7 @@ class AssignmentOutcome < ApplicationRecord
 
   def type_badge_class
     case outcome_type
-    when "sentiment" then "bg-warning"
+    when "sentiment" then "bg-spice-1"
     when "activity_or_output" then "bg-secondary"
     else "bg-info"
     end

@@ -97,6 +97,11 @@
         .card-body
           %label.form-label.fw-bold Select How They Appear
           .form-check
+            = radio_button_tag 'view', 'quick_view', (@current_view.blank? || @current_view == 'quick_view'), class: 'form-check-input', id: 'view_quick_view'
+            = label_tag 'view_quick_view', class: 'form-check-label' do
+              %i.bi.bi-layout-sidebar.me-2
+              Quick View
+          .form-check
             = radio_button_tag 'view', 'table', @current_view == 'table', class: 'form-check-input', id: 'view_table'
             = label_tag 'view_table', class: 'form-check-label' do
               %i.bi.bi-table.me-2

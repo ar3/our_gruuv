@@ -8,6 +8,7 @@ module AbilitiesHelper
   ].freeze
 
   ABILITY_INDEX_VIEW_OPTIONS = [
+    ["Quick View", "quick_view"],
     ["Table", "table"],
     ["Cards", "cards"],
     ["List", "list"]
@@ -34,7 +35,34 @@ module AbilitiesHelper
   end
 
   def ability_index_view_label(view = @current_view)
-    ABILITY_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "Table"
+    ABILITY_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "Quick View"
+  end
+
+  def abilities_quick_view_index_path(organization, ability, overrides = {})
+    abilities_index_path_with(
+      organization,
+      { view: "quick_view", ability: ability.id }.merge(overrides)
+    )
+  end
+
+  def ability_index_quick_view?(view = @current_view)
+    view.to_s == "quick_view"
+  end
+
+  def abilities_quick_view_department_open?(node, selected_ability)
+    return false if selected_ability.blank?
+
+    Array(node.items).any? { |ability| ability.id == selected_ability.id } ||
+      Array(node.children).any? { |child| abilities_quick_view_department_open?(child, selected_ability) }
+  end
+
+  def abilities_quick_view_department_direct_count(node)
+    Array(node.items).size
+  end
+
+  def abilities_quick_view_department_total_count(node)
+    abilities_quick_view_department_direct_count(node) +
+      Array(node.children).sum { |child| abilities_quick_view_department_total_count(child) }
   end
 
   def ability_index_spotlight_label(spotlight = @current_spotlight)

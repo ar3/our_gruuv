@@ -38,12 +38,12 @@ module AssignmentsHelper
   def assignments_quick_view_department_open?(node, selected_assignment)
     return false if selected_assignment.blank?
 
-    Array(node.assignments).any? { |assignment| assignment.id == selected_assignment.id } ||
+    Array(node.items).any? { |assignment| assignment.id == selected_assignment.id } ||
       Array(node.children).any? { |child| assignments_quick_view_department_open?(child, selected_assignment) }
   end
 
   def assignments_quick_view_department_direct_count(node)
-    Array(node.assignments).size
+    Array(node.items).size
   end
 
   def assignments_quick_view_department_total_count(node)

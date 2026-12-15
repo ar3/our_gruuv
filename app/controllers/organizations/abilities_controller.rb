@@ -4,7 +4,7 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
   include ClarityLibraryObjectLinking
 
   before_action :authenticate_person!
-  before_action :set_ability, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :restore, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents]
+  before_action :set_ability, only: [:show, :edit, :update, :destroy, :archive, :execute_archive, :restore, :choose_manage_goals, :manage_goals, :associate_existing_goals, :choose_clarity_document, :link_clarity_documents, :quick_view]
 
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
@@ -17,7 +17,7 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
       current_teammate: current_company_teammate,
       policy_scope: policy_scope(Ability)
     )
-    @abilities = query.call
+    @abilities = query.call.includes(:department)
 
     # Group abilities by department (nil = "No Department"), sorted like assignments index
     abilities_array = @abilities.to_a
@@ -43,8 +43,21 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
     )
     @current_show_archived = query.show_archived?
 
+    if @current_view == "quick_view"
+      @quick_view_ability = load_quick_view_ability(abilities_array)
+      @abilities_department_tree = Organizations::DepartmentGroupedTree.build(abilities_array)
+    end
+
     if @current_spotlight == "by_department"
       @spotlight_stats = calculate_abilities_by_department_stats(abilities_array)
+    end
+  end
+
+  def quick_view
+    authorize @ability, :show?
+    unless turbo_frame_request?
+      redirect_to organization_abilities_path(@organization, view: "quick_view", ability: @ability.id)
+      return
     end
   end
 
@@ -224,6 +237,13 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
 
   def set_ability
     @ability = Ability.where(company: @organization).includes(:department).find(params[:id])
+  end
+
+  def load_quick_view_ability(abilities_array)
+    selected_id = params[:ability].presence
+    return if selected_id.blank?
+
+    abilities_array.find { |ability| ability.id.to_s == selected_id.to_s }
   end
 
   def set_clarity_link_object!

@@ -1,0 +1,51 @@
+- abilities_by_department = local_assigns.fetch(:abilities_by_department)
+- department_stats = local_assigns.fetch(:department_stats, {})
+
+- abilities_by_department.each do |department, abilities|
+  - stats = department_stats[department] || { abilities_count: 0 }
+  .card.mb-4
+    .card-header.bg-primary.text-white
+      %h5.mb-0.d-flex.align-items-center.justify-content-between
+        .d-flex.align-items-center
+          - if department
+            %i.bi.bi-building.me-2
+            = department.display_name
+            = link_to organization_department_path(@organization, department), class: "text-white ms-2", title: "View department" do
+              %i.bi.bi-link-45deg
+          - else
+            %i.bi.bi-question-circle.me-2
+            No Department
+        .d-flex.align-items-center.gap-2
+          %span.badge.bg-light.text-dark
+            = stats[:abilities_count]
+            = stats[:abilities_count] == 1 ? "ability" : "abilities"
+    .card-body.p-0
+      .table-responsive
+        %table.table.table-hover.mb-0
+          %thead.table-light
+            %tr
+              %th Name
+              %th Description
+              %th Version
+              %th Milestones
+              %th Actions
+          %tbody
+            - abilities.each do |ability|
+              %tr
+                %td
+                  %strong
+                    = link_to ability.name, organization_ability_path(@organization, ability), class: "text-decoration-none"
+                  %small.text-muted.ms-2
+                    v#{ability.semantic_version}
+                %td= truncate(ability.description, length: 100)
+                %td= ability.semantic_version
+                %td
+                  %span.badge.bg-primary= ability.teammate_milestones.count
+                %td
+                  .btn-group.btn-group-sm
+                    = link_to organization_ability_path(@organization, ability), class: "btn btn-outline-primary", title: "View" do
+                      %i.bi.bi-eye
+                    = link_to edit_organization_ability_path(@organization, ability), class: "btn btn-outline-secondary", title: "Edit" do
+                      %i.bi.bi-pencil
+                    = link_to organization_ability_path(@organization, ability), method: :delete, class: "btn btn-outline-danger", title: "Delete", data: { confirm: "Are you sure?" } do
+                      %i.bi.bi-trash

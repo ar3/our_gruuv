@@ -389,6 +389,65 @@ RSpec.describe 'Organizations::Abilities', type: :request do
       expect(response.body).to include('ability-sort-direction')
       expect(response.body).to include('Sort:')
       expect(response.body).to include('spotlight-footer-popover')
+      expect(response.body).to include('Quick View')
+      expect(response.body).to include('abilities-quick-view-layout')
+      expect(response.body).to include('Select an ability to preview it here.')
+    end
+
+    it 'renders nested department Quick View as the default with selected preview' do
+      parent = create(:department, company: organization, name: 'Ability Parent')
+      child = create(:department, company: organization, name: 'Ability Child', parent_department: parent)
+      selected = create(:ability, company: organization, department: child, name: 'Quick View Ability',
+                                  description: 'Spot patterns quickly.',
+                                  milestone_1_description: 'Recognize the basics')
+      create(:ability, company: organization, name: 'Unfiled Quick Ability')
+
+      get organization_abilities_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('abilities-quick-view-layout')
+      expect(response.body).to include('quick-view-folder')
+      expect(response.body).to include('Ability Parent')
+      expect(response.body).to include('Ability Child')
+      expect(response.body).to include('No Department')
+      expect(response.body).to include('(0/1)')
+      expect(response.body).to include(quick_view_organization_ability_path(organization, selected))
+      expect(response.body).not_to include('Spot patterns quickly.')
+
+      get organization_abilities_path(organization, ability: selected.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Spot patterns quickly.')
+      expect(response.body).to include('Recognize the basics')
+      expect(response.body).to include('Open full page')
+      expect(response.body).to include(organization_ability_path(organization, selected))
+      expect(response.body).to include('is-selected')
+
+      get quick_view_organization_ability_path(organization, selected),
+          headers: { 'Turbo-Frame' => 'abilities_quick_view' }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('abilities_quick_view')
+      expect(response.body).to include('Quick View Ability')
+      expect(response.body).to include('Open full page')
+
+      get quick_view_organization_ability_path(organization, selected)
+      expect(response).to redirect_to(organization_abilities_path(organization, view: 'quick_view', ability: selected.id))
+    end
+
+    it 'keeps table view available from customize view' do
+      get customize_view_organization_abilities_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('view_quick_view')
+      expect(response.body).to include('Quick View')
+
+      patch update_view_organization_abilities_path(organization),
+            params: { view: 'table', spotlight: 'none' }
+      expect(response).to have_http_status(:redirect)
+      expect(response.location).to include('view=table')
+      expect(response.location).to include('spotlight=none')
+
+      get organization_abilities_path(organization, view: 'table')
+      expect(response).to have_http_status(:success)
+      expect(response.body).not_to include('abilities-quick-view-layout')
+      expect(response.body).to include('Ability v1')
     end
 
     it 'filters to abilities I have attained' do

@@ -1,0 +1,38 @@
+- ability = local_assigns.fetch(:ability)
+
+= turbo_frame_tag "abilities_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    %h2.h4.mb-0= ability.name
+    = link_to "Open full page",
+              organization_ability_path(@organization, ability),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  .mb-3
+    %h6.text-muted.mb-1 Department
+    - if ability.department.present?
+      %p.mb-0= ability.department.display_name
+    - else
+      %p.mb-0.text-muted No Department
+
+  .mb-3
+    %h6.text-muted.mb-1 Description
+    - if ability.description.present?
+      .markdown-content.markdown-content--bordered= render_markdown(ability.description)
+    - else
+      %p.mb-0.text-muted
+        %em No description provided
+
+  .mb-0
+    %h6.text-muted.mb-2 Milestone descriptions
+    - has_milestones = (1..5).any? { |level| ability.send("milestone_#{level}_description").present? }
+    - if has_milestones
+      - (1..5).each do |level|
+        - description = ability.send("milestone_#{level}_description")
+        - next if description.blank?
+        .mb-3
+          %h6.text-primary.mb-1 Milestone #{level} (#{milestone_level_display(level)})
+          .markdown-content.markdown-content--bordered= render_markdown(description)
+    - else
+      %p.mb-0.text-muted
+        %em No milestone descriptions provided

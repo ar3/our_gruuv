@@ -543,7 +543,7 @@ button[aria-expanded="false"] .collapsed, a[aria-expanded="false"] .collapsed {
   }
 
   &.assignment-outcome--sentiment {
-    border-left-color: var(--bs-warning);
+    border-left-color: #7C3AED; // spice-1 — not warning orange
   }
 
   &.assignment-outcome--activity_or_output {
@@ -1359,6 +1359,11 @@ body:has(.vertical-nav.open) .floating-toggle {
 }
 .text-spice-5 {
   color: #7C2D12;
+}
+
+.bg-spice-1 {
+  background-color: #7C3AED !important;
+  color: #fff !important;
 }
 
 // ===== INLINE SENTENCE HIGHLIGHT =====

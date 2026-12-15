@@ -13,7 +13,7 @@
                depth: 0,
                selected_assignment: selected_assignment
     - if unfiled.any?
-      - unfiled_node = Assignments::DepartmentTree::Node.new(department: nil, assignments: unfiled, children: [])
+      - unfiled_node = Organizations::DepartmentGroupedTree::Node.new(department: nil, items: unfiled, children: [])
       = render "organizations/assignments/quick_view_department_node",
                node: unfiled_node,
                depth: 0,
