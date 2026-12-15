@@ -284,7 +284,7 @@ module Organizations::CompanyTeammatesHelper
       hierarchy_check_ins: "You need employment management permissions or to be in the managerial hierarchy to access check-in features",
       hierarchy_seat: "You need employment management permissions or to be in the managerial hierarchy to access seat management",
       hierarchy_manage: "You need employment management permissions or to be in the managerial hierarchy to access management features",
-      one_on_one_tooltip: "You can open My One Thing for yourself, people in your managerial hierarchy, or if you have manage employment permission.",
+      one_on_one_tooltip: "You can open My One Clarity Action for yourself, people in your managerial hierarchy, or if you have manage employment permission.",
       internal_teammate_tooltip: "You must be an active employee in the same organization to view the teammate version"
     }
   end

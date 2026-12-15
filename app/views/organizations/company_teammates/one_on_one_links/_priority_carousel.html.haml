@@ -2,6 +2,7 @@
 - needs_attention_count = priority_carousel[:needs_attention_count]
 - total_count = priority_carousel[:total_count]
 - first_attention_index = priority_carousel[:first_attention_index]
+- subject_casual = @teammate.person.casual_name
 
 :css
   #oneThingPriorityCarousel .carousel-inner {
@@ -28,34 +29,57 @@
   #oneThingPriorityCarousel .priority-dot-na {
     background-color: #6c757d;
   }
+  #oneThingPriorityCarousel > .d-flex > .carousel-indicators {
+    width: auto;
+    margin: 0;
+    justify-content: flex-start;
+  }
   #oneThingPriorityCarousel .carousel-indicators .active.priority-dot {
     border-color: #212529;
     transform: scale(1.25);
   }
-
-.d-flex.align-items-center.justify-content-between.mb-2
-  %h6.mb-0 &nbsp;
-  %span.badge{class: needs_attention_count.positive? ? "bg-warning text-dark" : "bg-success"}
-    = "#{needs_attention_count} of #{total_count} need attention"
+  #oneThingPriorityCarousel .why-matters-toggle {
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+    font-size: 0.875rem;
+  }
+  #oneThingPriorityCarousel .why-matters-toggle:hover {
+    color: var(--bs-body-color);
+    text-decoration: underline;
+  }
+  #oneThingPriorityCarousel .why-matters-toggle .bi-chevron-down {
+    transition: transform 0.15s ease;
+  }
+  #oneThingPriorityCarousel .why-matters-toggle[aria-expanded="true"] .bi-chevron-down {
+    transform: rotate(180deg);
+  }
 
 #oneThingPriorityCarousel.carousel.slide.mb-3{"data-bs-ride" => "false", "data-bs-interval" => "false"}
-  .carousel-indicators.position-static.mb-3
-    - priorities.each_with_index do |priority, idx|
-      - dot_class = priority[:needs_attention] ? "priority-dot-needs" : (priority[:not_applicable] ? "priority-dot-na" : "priority-dot-healthy")
-      - dot_label = "Priority #{idx + 1}: #{priority[:title]}"
-      %button.priority-dot{type: "button", "data-bs-target" => "#oneThingPriorityCarousel", "data-bs-slide-to" => idx, class: "#{dot_class} #{idx == first_attention_index ? 'active' : nil}", "aria-current" => (idx == first_attention_index ? "true" : nil), "aria-label" => dot_label, title: dot_label, "data-bs-toggle" => "tooltip", "data-bs-placement" => "top", "data-bs-container" => "body"}
-
-  .d-flex.justify-content-end.mb-2
-    %span.small.text-muted#oneThingPriorityCurrentIndicator{"data-total-priorities" => total_count}= "Viewing priority #{first_attention_index + 1} of #{total_count}"
+  .d-flex.align-items-center.justify-content-between.flex-wrap.column-gap-3.row-gap-2.mb-3
+    .carousel-indicators.position-static.mb-0
+      - priorities.each_with_index do |priority, idx|
+        - dot_class = priority[:needs_attention] ? "priority-dot-needs" : (priority[:not_applicable] ? "priority-dot-na" : "priority-dot-healthy")
+        - short = priority[:short_label].presence || "Priority #{idx + 1}"
+        - dot_label = "Priority #{idx + 1}: #{short}"
+        %button.priority-dot{type: "button", "data-bs-target" => "#oneThingPriorityCarousel", "data-bs-slide-to" => idx, class: "#{dot_class} #{idx == first_attention_index ? 'active' : nil}", "aria-current" => (idx == first_attention_index ? "true" : nil), "aria-label" => dot_label, title: dot_label, "data-bs-toggle" => "tooltip", "data-bs-placement" => "top", "data-bs-container" => "body"}
+    %span.badge{class: needs_attention_count.positive? ? "bg-warning text-dark" : "bg-success"}
+      = "#{needs_attention_count} of #{total_count} need attention"
 
   .carousel-inner
     - priorities.each_with_index do |priority, idx|
       - renderer = OneOnOne::PriorityRenderer.new(priority: priority, organization: organization, teammate: @teammate, viewer: current_company_teammate, hub_return_url: request.fullpath, route_teammate_param: teammate_route_param(@teammate))
+      - primary_action = renderer.primary_action
+      - is_focus = priority[:needs_attention] && idx == first_attention_index
+      - short_label = priority[:short_label].presence
+      - has_item_list = renderer.items.any? || priority[:concrete_items].any?
       .carousel-item{class: (idx == first_attention_index ? "active" : nil)}
         .card{class: (priority[:needs_attention] ? "border-warning" : (priority[:not_applicable] ? "border-secondary" : "border-success"))}
           .card-body
-            .d-flex.align-items-center.justify-content-between.mb-2
-              %span.badge.bg-secondary= "Priority #{priority[:position]} of #{priority[:total]}"
+            .d-flex.align-items-center.justify-content-between.mb-2.gap-2.flex-wrap
+              %span.badge.bg-secondary
+                = "Priority #{priority[:position]} of #{priority[:total]}"
+                - if short_label.present?
+                  = " · #{short_label}"
               - if priority[:needs_attention]
                 %span.badge.bg-warning.text-dark Needs attention
               - elsif priority[:not_applicable]
@@ -63,61 +87,86 @@
               - else
                 %span.badge.bg-success All set
 
-            .mb-2.p-3.rounded.bg-light.border-start.border-5.border-secondary
-              %h6.mb-0.fw-semibold= priority[:title]
-            - explanation_markup = renderer.explanation_html
-            - if explanation_markup.present?
-              - reason_class = priority[:needs_attention] ? "text-dark" : "text-success"
-              - collapse_id = "oneThingPriorityExplanation-#{idx}"
-              %button.btn.btn-sm.btn-outline-secondary.mb-2{type: "button", "data-bs-toggle" => "collapse", "data-bs-target" => "##{collapse_id}", "aria-expanded" => "false", "aria-controls" => collapse_id}
-                Why is this important
-                %i.bi.bi-info-circle.ms-1{"aria-hidden" => "true"}
-              .collapse.mb-2{id: collapse_id}
-                %div{class: reason_class}
-                  != explanation_markup
+            - if priority[:needs_attention] && primary_action.present?
+              .mb-3
+                %p.small.text-muted.mb-1
+                  - if is_focus
+                    = "#{subject_casual}'s One Clarity Action — next move"
+                  - else
+                    Next move
+                - if primary_action[:disabled]
+                  %span.d-inline-flex.align-items-center.gap-2
+                    %button.btn.btn-primary{type: "button", disabled: true, "aria-disabled" => "true"}= primary_action[:label]
+                    %i.bi.bi-exclamation-triangle.text-warning{
+                      "data-bs-toggle" => "tooltip",
+                      "data-bs-placement" => "top",
+                      "data-bs-title" => primary_action[:disabled_reason],
+                      "aria-label" => primary_action[:disabled_reason],
+                      role: "img"
+                    }
+                - else
+                  = link_to primary_action[:label], primary_action[:path], class: "btn btn-primary"
+            - elsif !priority[:needs_attention]
+              %p.small.mb-3.text-muted
+                %i.bi.bi-stars.me-1
+                Nice work - this priority does not need action right now.
 
-            - if renderer.items.any?
-              %ul.mb-2.ps-3
-                - renderer.items.each do |item|
-                  - case renderer.items_render_mode
-                  - when :html
-                    %li!= renderer.item_html(item)
-                  - when :link
-                    - attrs = renderer.item_label_url(item)
+            - explanation_markup = renderer.explanation_html
+            - reason_class = priority[:needs_attention] ? "text-dark" : "text-success"
+            - collapse_id = "oneThingPriorityExplanation-#{idx}"
+            .mb-2.p-3.rounded.bg-light.border-start.border-5{class: (priority[:needs_attention] ? "border-warning" : "border-secondary")}
+              %h6.mb-0.fw-semibold= priority[:title]
+              - if explanation_markup.present?
+                %a.why-matters-toggle.d-inline-flex.align-items-center.gap-1.mt-2{href: "##{collapse_id}", "data-bs-toggle" => "collapse", role: "button", "aria-expanded" => "false", "aria-controls" => collapse_id}
+                  Why this matters
+                  %i.bi.bi-chevron-down{"aria-hidden" => "true"}
+                .collapse.mt-2{id: collapse_id}
+                  %div{class: reason_class}
+                    != explanation_markup
+
+            - if has_item_list
+              %p.small.text-muted.mb-1= more_specifics_of_next_clarity_action_label
+              - if renderer.items.any?
+                %ul.mb-2.ps-3
+                  - renderer.items.each do |item|
+                    - case renderer.items_render_mode
+                    - when :html
+                      %li!= renderer.item_html(item)
+                    - when :link
+                      - attrs = renderer.item_label_url(item)
+                      %li
+                        - if attrs.is_a?(Hash) && attrs[:url].present?
+                          - link_opts = {}
+                          - if attrs[:url].to_s.start_with?("http")
+                            - link_opts[:target] = "_blank"
+                            - link_opts[:rel] = "noopener noreferrer"
+                          .d-flex.flex-wrap.align-items-center.column-gap-2.row-gap-1
+                            = link_to attrs[:label], attrs[:url], **link_opts
+                            - if attrs[:add_goal_url].present? && attrs[:add_goal_label].present?
+                              = link_to attrs[:add_goal_label], attrs[:add_goal_url], class: "btn btn-sm btn-outline-secondary"
+                        - elsif attrs.is_a?(Hash)
+                          = attrs[:label]
+                        - else
+                          = attrs
+              - elsif priority[:concrete_items].any?
+                %ul.mb-2.ps-3
+                  - priority[:concrete_items].each do |item|
                     %li
-                      - if attrs.is_a?(Hash) && attrs[:url].present?
+                      - if item.is_a?(Hash) && item[:url].present?
                         - link_opts = {}
-                        - if attrs[:url].to_s.start_with?("http")
+                        - if item[:url].to_s.start_with?("http")
                           - link_opts[:target] = "_blank"
                           - link_opts[:rel] = "noopener noreferrer"
                         .d-flex.flex-wrap.align-items-center.column-gap-2.row-gap-1
-                          = link_to attrs[:label], attrs[:url], **link_opts
-                          - if attrs[:add_goal_url].present? && attrs[:add_goal_label].present?
-                            = link_to attrs[:add_goal_label], attrs[:add_goal_url], class: "btn btn-sm btn-outline-secondary"
-                      - elsif attrs.is_a?(Hash)
-                        = attrs[:label]
+                          = link_to item[:label], item[:url], **link_opts
+                          - if item[:add_goal_url].present? && item[:add_goal_label].present?
+                            = link_to item[:add_goal_label], item[:add_goal_url], class: "btn btn-sm btn-outline-secondary"
                       - else
-                        = attrs
-            - elsif priority[:concrete_items].any?
-              %ul.mb-2.ps-3
-                - priority[:concrete_items].each do |item|
-                  %li
-                    - if item.is_a?(Hash) && item[:url].present?
-                      - link_opts = {}
-                      - if item[:url].to_s.start_with?("http")
-                        - link_opts[:target] = "_blank"
-                        - link_opts[:rel] = "noopener noreferrer"
-                      .d-flex.flex-wrap.align-items-center.column-gap-2.row-gap-1
-                        = link_to item[:label], item[:url], **link_opts
-                        - if item[:add_goal_url].present? && item[:add_goal_label].present?
-                          = link_to item[:add_goal_label], item[:add_goal_url], class: "btn btn-sm btn-outline-secondary"
-                    - else
-                      = item
-            - if priority[:remaining_count].positive?
-              %p.small.text-muted.mb-2= "+#{priority[:remaining_count]} more"
+                        = item
+              - if priority[:remaining_count].positive?
+                %p.small.text-muted.mb-2= "+#{priority[:remaining_count]} more"
 
-            - primary_action = renderer.primary_action
-            - if primary_action.present?
+            - if primary_action.present? && !priority[:needs_attention]
               - if primary_action[:disabled]
                 %span.d-inline-flex.align-items-center.gap-2
                   %button.btn.btn-sm.btn-primary{type: "button", disabled: true, "aria-disabled" => "true"}= primary_action[:label]
@@ -130,10 +179,6 @@
                   }
               - else
                 = link_to primary_action[:label], primary_action[:path], class: "btn btn-sm btn-primary"
-            - elsif !priority[:needs_attention]
-              %p.small.mb-0.text-muted
-                %i.bi.bi-stars.me-1
-                Nice work - this priority does not need action right now.
 
   %button.carousel-control-prev{type: "button", "data-bs-target" => "#oneThingPriorityCarousel", "data-bs-slide" => "prev"}
     %span.carousel-control-prev-icon.bg-dark.rounded-circle{"aria-hidden" => "true"}

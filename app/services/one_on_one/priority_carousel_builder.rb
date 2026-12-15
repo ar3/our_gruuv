@@ -11,6 +11,29 @@ module OneOnOne
     REMAINING_ASANA_TASKS_TITLE = "Are there incomplete tasks remaining in the linked Asana project?".freeze
     OBSERVATION_FEEDBACK_OPPORTUNITY_LIMIT = 5
 
+    # ≤5 words each; preferred ≤3. Keep aligned with build_priorities order.
+    SHORT_LABELS = [
+      "Urgent Asana tasks",
+      "Check-ins to review",
+      "Stale clarity check-ins",
+      "WTM goals missing",
+      "Ability goals missing",
+      "Give an observation",
+      "Receive an observation",
+      "WTM observations",
+      "Goal confidence",
+      "Active goals missing",
+      "Target ability goals",
+      "Remaining Asana tasks",
+      "Target assignment goals"
+    ].freeze
+
+    OBSERVATION_HEALTH_SHORT_LABELS = [
+      "Give an observation",
+      "Receive an observation",
+      "WTM observations"
+    ].freeze
+
     def self.call(...) = new(...).call
 
     def self.observation_health(...) = new(...).call_observation_health
@@ -60,7 +83,11 @@ module OneOnOne
         priority_no_observation_received_30d,
         priority_no_wtm_observation_received_30d
       ].each_with_index.map do |row, idx|
-        row.merge(position: idx + 1, total: 3)
+        row.merge(
+          position: idx + 1,
+          total: 3,
+          short_label: OBSERVATION_HEALTH_SHORT_LABELS.fetch(idx)
+        )
       end
     end
 
@@ -80,7 +107,11 @@ module OneOnOne
         priority_remaining_asana_tasks,
         priority_target_unique_required_assignments_without_goals
       ].each_with_index.map do |row, idx|
-        row.merge(position: idx + 1, total: PRIORITY_TOTAL)
+        row.merge(
+          position: idx + 1,
+          total: PRIORITY_TOTAL,
+          short_label: SHORT_LABELS.fetch(idx)
+        )
       end
     end
 

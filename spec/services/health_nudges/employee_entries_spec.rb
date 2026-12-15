@@ -65,6 +65,6 @@ RSpec.describe HealthNudges::EmployeeEntries do
     expect(entries.first[:detail]).to include("Stale clarity")
     expect(entries.first[:detail]).to include("3→4 steady signals")
     expect(entries.first[:action_url]).to include("/one_on_one_link")
-    expect(entries.first[:action_button_label]).to include("One Thing Page")
+    expect(entries.first[:action_button_label]).to include("One Clarity Action Page")
   end
 end

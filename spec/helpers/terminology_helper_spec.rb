@@ -41,26 +41,27 @@ RSpec.describe TerminologyHelper, type: :helper do
   end
 
   describe '1:1 labels' do
-    it 'returns Weekly areas of focus without check-in' do
-      expect(helper.weekly_1_1_label).to eq('Weekly areas of focus')
+    it 'returns One Clarity Action for weekly_1_1 without check-in' do
+      expect(helper.weekly_1_1_label).to eq('One Clarity Action')
+      expect(helper.one_clarity_action_label).to eq('One Clarity Action')
       expect(helper.weekly_1_1_label).not_to include('check-in')
     end
 
-    it 'returns My One Thing for the hub label' do
-      expect(helper.one_on_one_hub_label).to eq('My One Thing')
-      expect(helper.open_one_on_one_hub_label).to eq('Open My One Thing')
-      expect(helper.back_to_one_on_one_hub_label).to eq('Back to My One Thing')
+    it 'returns My One Clarity Action for the hub label' do
+      expect(helper.one_on_one_hub_label).to eq('My One Clarity Action')
+      expect(helper.open_one_on_one_hub_label).to eq('Open My One Clarity Action')
+      expect(helper.back_to_one_on_one_hub_label).to eq('Back to My One Clarity Action')
     end
 
-    it "uses My One Thing for self and {casual}'s One Thing for others" do
+    it "uses My One Clarity Action for self and {casual}'s One Clarity Action for others" do
       org = create(:organization)
       self_person = create(:person, first_name: 'Self')
       other_person = create(:person, first_name: 'Alex')
       viewer = create(:company_teammate, person: self_person, organization: org)
       other = create(:company_teammate, person: other_person, organization: org)
-      other_label = "#{other_person.casual_name}'s One Thing"
+      other_label = "#{other_person.casual_name}'s One Clarity Action"
 
-      expect(helper.one_thing_label_for(viewer, viewer: viewer)).to eq('My One Thing')
+      expect(helper.one_thing_label_for(viewer, viewer: viewer)).to eq('My One Clarity Action')
       expect(helper.one_thing_label_for(other, viewer: viewer)).to eq(other_label)
       expect(helper.open_one_thing_label_for(other, viewer: viewer)).to eq("Open #{other_label}")
       expect(helper.back_to_one_thing_label_for(other, viewer: viewer)).to eq("Back to #{other_label}")

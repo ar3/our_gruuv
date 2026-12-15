@@ -59,7 +59,7 @@ module HealthNudges
     private
 
     def button_label
-      label = @entry[:action_button_label].presence || "Go to #{@entry[:name]}'s One Thing Page"
+      label = @entry[:action_button_label].presence || "Go to #{@entry[:name]}'s One Clarity Action Page"
       label.to_s.truncate(75, omission: "…")
     end
   end

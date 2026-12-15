@@ -20,6 +20,8 @@ RSpec.describe OneOnOne::PriorityCarouselBuilder, type: :service do
       expect(result[:priorities].first[:title]).to eq(described_class::ASANA_URGENT_TASKS_TITLE)
       expect(result[:priorities].first[:not_applicable]).to eq(true)
       expect(result[:priorities].first[:needs_attention]).to eq(false)
+      expect(result[:priorities].map { |row| row[:short_label] }).to eq(described_class::SHORT_LABELS)
+      expect(result[:priorities][1][:short_label]).to eq("Check-ins to review")
       expect(result[:first_attention_index]).to eq(1)
     end
 
@@ -311,7 +313,7 @@ RSpec.describe OneOnOne::PriorityCarouselBuilder, type: :service do
           organization,
           assignment,
           return_url: routes.organization_company_teammate_one_on_one_link_path(organization, wtm_teammate),
-          return_text: "Back to #{wtm_teammate.person.casual_name}'s One Thing",
+          return_text: "Back to #{wtm_teammate.person.casual_name}'s One Clarity Action",
           for_company_teammate_id: wtm_teammate.id
         )
       )
@@ -324,7 +326,7 @@ RSpec.describe OneOnOne::PriorityCarouselBuilder, type: :service do
           organization,
           aspiration,
           return_url: routes.organization_company_teammate_one_on_one_link_path(organization, wtm_teammate),
-          return_text: "Back to #{wtm_teammate.person.casual_name}'s One Thing",
+          return_text: "Back to #{wtm_teammate.person.casual_name}'s One Clarity Action",
           for_company_teammate_id: wtm_teammate.id
         )
       )

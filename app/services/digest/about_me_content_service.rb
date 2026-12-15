@@ -13,7 +13,7 @@ module Digest
       [:goals, 'Active Goals'],
       [:prompts, 'Prompts/Reflections'],
       [:stories, 'Stories'],
-      [:one_on_one, 'My One Thing'],
+      [:one_on_one, 'My One Clarity Action'],
       [:abilities, 'Abilities/Skills/Knowledge']
     ].freeze
 

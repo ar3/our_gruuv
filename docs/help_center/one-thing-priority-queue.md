@@ -1,6 +1,6 @@
-# One Thing Priority Queue (1:1 Hub)
+# One Clarity Action Priority Queue (1:1 Hub)
 
-The **One Thing Priority Queue** is the carousel on a teammate’s **1:1 Hub**. It walks managers and employees through thirteen checks in a fixed order. The first item that **needs attention** is the recommended focus for the 1:1.
+The **One Clarity Action Priority Queue** is the carousel on a teammate’s **One Clarity Action** hub. It walks managers and employees through thirteen checks in a fixed order. The first item that **needs attention** is the recommended One Clarity Action for the week.
 
 ## Needs-attention card structure
 
@@ -30,7 +30,7 @@ Every priority in **needs attention** mode should present three parts:
 | 12 | Are there incomplete tasks in the linked Asana project? | Any incomplete tasks remain (N/A if not Asana-linked) |
 | 13 | Are target-position-only required assignments missing active goals? | Target-only required assignment without goal |
 
-Lower numbers win: only the **first** needs-attention item is “the one thing” on the hub and in the digest header.
+Lower numbers win: only the **first** needs-attention item is the One Clarity Action on the hub and in the digest header.
 
 ## Implementation notes
 
@@ -44,8 +44,8 @@ When both are enabled, the employee and manager receive **two root messages** in
 
 ### 1:1 guide digest
 
-- **Main message:** Weekly 1:1 link, **Top 1:1 focus** (title + explanation + primary action), divider, action-item bullets for that top priority only, “time for your weekly 1:1” line.
-- **Thread reply:** Count of priorities needing attention (of 13), then the **2nd and 3rd** needs-attention priorities (title + explanation + primary action each). No per-entity bullets in the thread.
+- **Main message:** `{Name}: this week’s One Clarity Action` hub link, **Do — {casual}:** plain-text action label + primary button, divider, then the same UI label (“More specifics of what your next clarity action could be”) above action-item bullets. No supporting question / why essay in the parent.
+- **Thread reply:** Count needing attention (of 13), then the **2nd and 3rd** needs-attention priorities (title + Do each). No why essay in the thread.
 
 ### About Me reminder digest
 

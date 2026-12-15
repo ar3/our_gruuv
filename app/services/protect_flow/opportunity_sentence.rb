@@ -47,7 +47,7 @@ module ProtectFlow
       when "pending_health"
         sentence(
           before: "Engagement Health has not been calculated yet — ",
-          link_text: "open their One Thing",
+          link_text: "open their One Clarity Action",
           link_path: organization_company_teammate_one_on_one_link_path(@organization, @teammate),
           after: "."
         )

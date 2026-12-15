@@ -197,7 +197,7 @@ module HealthNudges
           ]
         else
           [
-            "One Thing",
+            "One Clarity Action",
             routes.organization_company_teammate_one_on_one_link_url(organization, teammate, **opts)
           ]
         end

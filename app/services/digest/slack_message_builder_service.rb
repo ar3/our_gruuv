@@ -120,29 +120,29 @@ module Digest
       utm_campaign: 'one_on_one'
     }.freeze
 
-    NEXT_ACTION_PREFIX = 'OG says the answer is yes, so what you should do next is:'.freeze
-
     def one_on_one_main_payload
       subject_name = slack_escape(@teammate.person.display_name)
+      casual_name = slack_escape(@teammate.person.casual_name.to_s.presence || @teammate.person.display_name)
+      clarity_action_label = I18n.t('terminology.one_clarity_action')
       one_on_one_hub_url = with_one_on_one_digest_utm(
         slack_app_url(:organization_company_teammate_one_on_one_link_url, @organization, @teammate),
         content: 'hub_header'
       )
-      weekly_linked = "<#{one_on_one_hub_url}|#{I18n.t('terminology.weekly_1_1')}>"
+      clarity_action = slack_escape(clarity_action_label)
+      weekly_linked = "<#{one_on_one_hub_url}|#{clarity_action}>"
 
-      header_lines = ["*#{weekly_linked} for #{subject_name}*", ""]
-      header_lines.concat(top_one_thing_slack_question_lines)
-
+      header_lines = ["*#{subject_name}: this week's #{weekly_linked}*"]
       action = top_one_thing_primary_action
-      if action
-        cta_line = if action[:slack_url].present?
-          tracked = with_one_on_one_digest_utm(slack_absolute_url(action[:slack_url]), content: 'primary_action_link')
-          "#{NEXT_ACTION_PREFIX} <#{tracked}|#{slack_escape(action[:label])}>"
-        else
-          "#{NEXT_ACTION_PREFIX} #{slack_escape(action[:label])}"
-        end
+      priority = top_one_thing_priority
+
+      if priority.blank?
         header_lines << ""
-        header_lines << cta_line
+        header_lines << "All clear — nothing in the 13-priority queue needs action right now."
+      elsif action
+        # Do label is plain text — the primary button is the only CTA for that destination
+        # (avoids competing/redundant links per Slack + notification one-CTA guidance).
+        header_lines << ""
+        header_lines << "*Do — #{casual_name}:* #{slack_escape(action[:label])}"
       end
 
       header_text = truncate_for_slack_section(header_lines.join("\n"))
@@ -182,12 +182,19 @@ module Digest
 
       bullets_text = top_one_thing_slack_action_items_text
       if bullets_text.present?
+        specifics_label = slack_escape(I18n.t('terminology.more_specifics_of_next_clarity_action'))
+        bullets_block = "*#{specifics_label}*\n#{bullets_text}"
         blocks << { type: 'divider' }
-        blocks << { type: 'section', text: { type: 'mrkdwn', text: truncate_for_slack_section(bullets_text) } }
+        blocks << { type: 'section', text: { type: 'mrkdwn', text: truncate_for_slack_section(bullets_block) } }
       end
 
-      main_text = "#{I18n.t('terminology.weekly_1_1')} for #{subject_name}"
-      main_text = "#{main_text}\n#{NEXT_ACTION_PREFIX} #{action[:label]}" if action
+      main_text = if action
+        "#{subject_name}'s #{clarity_action_label}: #{action[:label]}"
+      elsif priority.blank?
+        "#{subject_name}'s #{clarity_action_label}: all clear"
+      else
+        "#{subject_name}'s #{clarity_action_label}"
+      end
       { blocks: blocks, text: main_text }
     end
 
@@ -209,7 +216,7 @@ module Digest
       follow_on = priorities.drop(1).take(2)
 
       if follow_on.any?
-        intro = "*#{priorities.size} of #{total_count} priorities need attention*... and here are the next two most important priorities to consider"
+        intro = "*#{priorities.size} of #{total_count} need attention* — next two moves to consider:"
         blocks << { type: 'divider' }
         blocks << { type: 'section', text: { type: 'mrkdwn', text: intro } }
         fallback_parts << intro
@@ -427,14 +434,6 @@ module Digest
       one_thing_priorities_needing_attention.first
     end
 
-    def top_one_thing_slack_question_lines
-      priority = top_one_thing_priority
-      return ["*How we get more clear this week:* All clear — nothing in the 13-priority queue needs action right now."] if priority.blank?
-
-      one_on_one_link = @teammate.one_on_one_link || OneOnOneLink.new(teammate: @teammate)
-      ["*How we get more clear this week:* #{priority_title_display(priority, one_on_one_link)}"]
-    end
-
     def top_one_thing_primary_action
       priority = top_one_thing_priority
       return nil if priority.blank?
@@ -476,12 +475,12 @@ module Digest
 
       action = renderer.primary_action
       if action && action[:disabled]
-        lines << "*Primary action:* #{slack_escape(action[:label])} _(unavailable — #{slack_escape(action[:disabled_reason])})_"
+        lines << "*Do:* #{slack_escape(action[:label])} _(unavailable — #{slack_escape(action[:disabled_reason])})_"
       elsif action && action[:slack_url].present?
         tracked = with_one_on_one_digest_utm(slack_absolute_url(action[:slack_url]), content: 'follow_on_primary_action')
-        lines << "*Primary action:* <#{tracked}|#{slack_escape(action[:label])}>"
+        lines << "*Do:* <#{tracked}|#{slack_escape(action[:label])}>"
       elsif action
-        lines << "*Primary action:* #{slack_escape(action[:label])}"
+        lines << "*Do:* #{slack_escape(action[:label])}"
       end
       lines
     end
@@ -514,7 +513,7 @@ module Digest
       when :stories
         ['Observations (OGOs)', helpers.organization_observations_url(@organization, { involving_teammate_id: @teammate.id }.merge(opts))]
       when :one_on_one
-        ['My One Thing', helpers.organization_company_teammate_one_on_one_link_url(@organization, @teammate, opts)]
+        [I18n.t('terminology.one_on_one_hub'), helpers.organization_company_teammate_one_on_one_link_url(@organization, @teammate, opts)]
       when :abilities
         current_position = EmploymentTenure.where(company_teammate: @teammate, ended_at: nil).first&.position
         if current_position

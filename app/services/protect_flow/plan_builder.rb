@@ -461,7 +461,7 @@ module ProtectFlow
 
     def one_thing_label_for_teammate(teammate)
       casual = teammate.person&.casual_name.to_s.presence || "Their"
-      "#{casual}'s One Thing"
+      "#{casual}'s One Clarity Action"
     end
   end
 end

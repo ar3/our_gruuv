@@ -40,7 +40,10 @@
         - if draft
           = link_to "Open draft / Finish publishing",
                     organization_observation_path(organization, draft),
-                    class: "btn btn-sm btn-primary"
+                    target: "_blank",
+                    rel: "noopener",
+                    class: "btn btn-sm btn-primary",
+                    "aria-label" => "Open draft / Finish publishing (opens in a new tab)"
         - else
           = button_to "Promote to OGO",
                       promote_organization_company_teammate_slack_possible_observation_path(organization, teammate_route_param(teammate), moment, return_to: return_to),

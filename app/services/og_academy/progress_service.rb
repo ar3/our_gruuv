@@ -40,7 +40,7 @@ module OgAcademy
       notifications: "Digests keep clarity and growth in your weekly rhythm without hunting for them.",
       check_in_depth: "Repeating all three check-in types builds fluency as employee or manager.",
       visited_my_growth: "My Growth is where experiences, abilities, and goals come together for development.",
-      visited_my_one_thing: "My One Thing is the weekly focus for you and your manager — visiting it starts that rhythm.",
+      visited_my_one_thing: "My One Clarity Action is the weekly focus for you and your manager — visiting it starts that rhythm.",
       sent_feedback_request: "Asking for feedback is how you invite others into your continuous clarity loop.",
       visited_teammates_index: "The teammates directory is how you find people to support across the company.",
       visited_teammate_internals: "Spending time on other teammates’ internal pages builds context before you coach or observe.",
@@ -221,11 +221,11 @@ module OgAcademy
         ),
         criterion(
           :visited_my_one_thing,
-          "Visited My One Thing",
+          "Visited My One Clarity Action",
           visited_my_one_thing?,
-          "Open your One Thing (1:1) hub.",
-          "One Thing",
-          what: "Visited My One Thing.",
+          "Open your One Clarity Action hub.",
+          "One Clarity Action",
+          what: "Visited My One Clarity Action.",
           attained_at: first_my_one_thing_visit_at
         ),
         criterion(
@@ -244,7 +244,7 @@ module OgAcademy
         audience: :everyone,
         complete: criteria.all?(&:done),
         criteria: criteria,
-        marketing_why: why_for(criteria, "earning Milestone 1, owning growth signals, weekly confidence, digests, visiting My Growth and One Thing, and asking for feedback"),
+        marketing_why: why_for(criteria, "earning Milestone 1, owning growth signals, weekly confidence, digests, visiting My Growth and One Clarity Action, and asking for feedback"),
         placeholder: false
       )
     end

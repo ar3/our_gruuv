@@ -37,17 +37,18 @@ RSpec.describe "Organizations::OneOnOneLinks", type: :request do
       get organization_company_teammate_one_on_one_link_path(organization, employee_teammate)
       
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("My One Thing")
-      expect(response.body).to include("The One Thing")
+      expect(response.body).to include("My One Clarity Action")
+      expect(response.body).to include("One Clarity Action")
       expect(response.body).to include("Detailed")
       expect(response.body).to include("What ")
       expect(response.body).to include(" is for and how to use it")
       expect(response.body).to include("amazon.com/ONE-Thing")
+      expect(response.body).to include("Inspired by The One Thing")
       expect(response.body).to include("Clarity leads to flow")
       expect(response.body).to include("easier or unnecessary")
       expect(response.body).to include("Work to Meet")
-      expect(response.body).to include("How we choose the one thing")
-      expect(response.body).to include("One Thing (Active)")
+      expect(response.body).to include("How we choose the One Clarity Action")
+      expect(response.body).to include("One Clarity Action (Active)")
       expect(response.body).to include(detailed_organization_company_teammate_one_on_one_link_path(organization, employee_teammate))
       expect(response.body).not_to include("Current Sync Link")
       expect(response.body).to include("Something Interesting")
@@ -141,13 +142,13 @@ RSpec.describe "Organizations::OneOnOneLinks", type: :request do
 
       get organization_company_teammate_one_on_one_link_path(organization, "me")
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("My One Thing")
+      expect(response.body).to include("My One Clarity Action")
 
       get organization_company_teammate_one_on_one_link_path(organization, "my")
       expect(response).to have_http_status(:success)
     end
 
-    it "collapses carousel explanation copy behind Why is this important" do
+    it "leads with the next action and collapses why behind Why this matters" do
       aspiration = create(:aspiration, company: organization, name: "Team Value")
       create(:aspiration_check_in, :ready_for_finalization, teammate: employee_teammate, aspiration: aspiration)
       create(:one_on_one_link, teammate: employee_teammate, url: "https://example.com/1-1")
@@ -155,10 +156,17 @@ RSpec.describe "Organizations::OneOnOneLinks", type: :request do
       get organization_company_teammate_one_on_one_link_path(organization, employee_teammate)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Why is this important")
+      expect(response.body).to include("One Clarity Action — next move")
+      expect(response.body).not_to include("Supporting question")
+      expect(response.body).not_to include("Viewing priority")
+      expect(response.body).to include("Why this matters")
+      expect(response.body).to include("why-matters-toggle")
       expect(response.body).to include('id="oneThingPriorityExplanation-1"')
-      expect(response.body).to include('data-bs-target="#oneThingPriorityExplanation-1"')
+      expect(response.body).to include('href="#oneThingPriorityExplanation-1"')
       expect(response.body).to include("OG clarity check-ins are a three-step process")
+      expect(response.body).to include("Check-ins to review")
+      expect(response.body).to include("More specifics of what your next clarity action could be")
+      expect(response.body).not_to include("Why is this important")
     end
 
     it "renders the one thing section with the priority algorithm collapse" do
@@ -312,7 +320,7 @@ RSpec.describe "Organizations::OneOnOneLinks", type: :request do
       get detailed_organization_company_teammate_one_on_one_link_path(organization, employee_teammate)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("One Thing (Active)")
+      expect(response.body).to include("One Clarity Action (Active)")
       expect(response.body).to include("Sync")
       expect(response.body).to include("Execute")
       expect(response.body).to include("Evolve")

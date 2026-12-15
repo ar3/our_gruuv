@@ -16,7 +16,7 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
       allow(helper).to receive(:current_person).and_return(person)
       allow(helper).to receive(:current_company_teammate).and_return(teammate)
       allow(helper).to receive(:company_label_for).and_return("Get Shit Done")
-      allow(helper).to receive(:one_thing_label_for).with(teammate).and_return("My One Thing")
+      allow(helper).to receive(:one_thing_label_for).with(teammate).and_return("My One Clarity Action")
       allow(helper).to receive(:policy).with(organization).and_return(
         double(
           show?: true,
@@ -53,7 +53,7 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
     it "includes locked Everyday destinations and not About Me or TODOs" do
       labels = helper.content_first_everyday_menu_items.map { |i| i[:label] }
 
-      expect(labels).to include("OG Academy", "My One Thing", "Get Shit Done", "Goals", "Observations (OGO)", "Assignments", "Teammates")
+      expect(labels).to include("OG Academy", "My One Clarity Action", "Get Shit Done", "Goals", "Observations (OGO)", "Assignments", "Teammates")
       expect(labels).to include("#{organization.name} Library")
       expect(labels).not_to include("About Me", "TODOs")
     end

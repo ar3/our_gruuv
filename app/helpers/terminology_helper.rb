@@ -489,6 +489,14 @@ module TerminologyHelper
 
   # --- 1:1 (avoid "1:1 check-in") ---
 
+  def one_clarity_action_label
+    terminology(:one_clarity_action)
+  end
+
+  def more_specifics_of_next_clarity_action_label
+    terminology(:more_specifics_of_next_clarity_action)
+  end
+
   def weekly_1_1_label
     terminology(:weekly_1_1)
   end
@@ -509,7 +517,8 @@ module TerminologyHelper
     terminology(:one_on_one_hub)
   end
 
-  # Link/nav label for the hub: "My One Thing" when viewing yourself, otherwise "{casual}'s One Thing".
+  # Link/nav label for the hub: "My One Clarity Action" when viewing yourself,
+  # otherwise "{casual}'s One Clarity Action".
   def one_thing_label_for(teammate, viewer: nil)
     return one_on_one_hub_label if teammate.blank?
 
@@ -518,7 +527,7 @@ module TerminologyHelper
     if viewer.present? && viewer.id == teammate.id
       one_on_one_hub_label
     else
-      "#{casual}'s One Thing"
+      "#{casual}'s #{one_clarity_action_label}"
     end
   end
 

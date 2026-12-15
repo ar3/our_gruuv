@@ -265,7 +265,7 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
     end
 
 
-    it 'replaces My One Thing with an expandable teammate views list' do
+    it 'replaces My One Clarity Action with an expandable teammate views list' do
       get organization_og_academy_quick_start_path(company), headers: { 'Turbo-Frame' => 'og_academy_quick_start' }
       expect(response).to have_http_status(:success)
       expect(response.body).to include('show all of my links...')

@@ -292,6 +292,8 @@ RSpec.describe "Teammate OGOs page", type: :request do
       expect(response.body).to include("Promote me please")
       expect(response.body).to include("Draft OGO — needs publishing")
       expect(response.body).to include("Open draft / Finish publishing")
+      expect(response.body).to include('aria-label="Open draft / Finish publishing (opens in a new tab)"')
+      expect(response.body).to include('target="_blank"')
       expect(response.body).not_to include(">Promote to OGO<")
     end
   end

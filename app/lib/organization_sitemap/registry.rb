@@ -101,7 +101,7 @@ module OrganizationSitemap
           ),
           page(
             key: :one_on_one_hub,
-            label: "My One Thing",
+            label: "My One Clarity Action",
             icon: "bi-link-45deg",
             path: ->(ctx) { ctx.organization_company_teammate_one_on_one_link_path(ctx.organization, ctx.teammate) },
             policy: ->(ctx) {
@@ -109,7 +109,7 @@ module OrganizationSitemap
                 ctx.policy(OneOnOneLink.new(teammate: ctx.teammate)).show?
             },
             goal: "See the one clarity action that makes everything else easier or unnecessary.",
-            synonyms: %w[1:1 one on one one-on-one weekly 1:1 1:1 hub one on ones my one thing one thing]
+            synonyms: %w[1:1 one on one one-on-one weekly 1:1 1:1 hub one on ones my one thing one thing one clarity action clarity action my one clarity action]
           ),
           page(
             key: :my_check_in,

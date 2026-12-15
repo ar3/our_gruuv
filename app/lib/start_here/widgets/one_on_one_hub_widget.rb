@@ -7,12 +7,12 @@ class StartHere::Widgets::OneOnOneHubWidget < StartHere::Widget::Base
     id: "one_on_one_hub",
     group: "About Me",
     icon: "bi-link-45deg",
-    selection_title: "My One Thing",
-    selection_description: "Top priority from My One Thing and how many items are healthy vs need attention.",
-    label: "My One Thing",
+    selection_title: "My One Clarity Action",
+    selection_description: "Top priority from My One Clarity Action and how many items are healthy vs need attention.",
+    label: "My One Clarity Action",
     path: ->(c) { c.view.organization_company_teammate_one_on_one_link_path(c.organization, c.company_teammate) },
     description: nil,
-    button_label: "Open My One Thing"
+    button_label: "Open My One Clarity Action"
   }.freeze
 
   def active?

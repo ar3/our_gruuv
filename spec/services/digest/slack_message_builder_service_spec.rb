@@ -215,13 +215,14 @@ RSpec.describe Digest::SlackMessageBuilderService do
       )
       expect(header_text).not_to include('How we get more clear this week:')
       expect(header_text).not_to include('Weekly areas of focus')
+      expect(header_text).not_to match(/\|Weekly areas of focus>/)
       expect(result[:text]).to include('healthy')
       expect(result[:text]).not_to include('It is time for your weekly 1:1.')
     end
   end
 
   describe '#one_on_one_main_payload' do
-    it 'keeps the question, next-action CTA + button, and omits why/intro from the parent' do
+    it 'leads with Do/CTA + button, omits supporting question, and labels specifics list like the UI' do
       allow(OneOnOne::PriorityCarouselBuilder).to receive(:call).and_return(
         {
           priorities: [
@@ -230,7 +231,9 @@ RSpec.describe Digest::SlackMessageBuilderService do
               title: 'Example priority?',
               reason: 'Example reason that explains why.',
               cta_kind: :my_growth_goals,
-              cta_label: 'Create goals'
+              cta_label: 'Create goals',
+              concrete_items: [{ label: 'Goal Alpha', url: 'https://example.com/goals/1' }],
+              remaining_count: 0
             }
           ],
           needs_attention_count: 1,
@@ -243,18 +246,17 @@ RSpec.describe Digest::SlackMessageBuilderService do
       result = builder.one_on_one_main_payload
 
       header_text = result[:blocks].first.dig(:text, :text)
-      expect(header_text).to match(/\|Weekly areas of focus> for /)
+      expect(header_text).to match(/: this week's <[^|]+\|One Clarity Action>/)
       expect(header_text).to include('utm_campaign=one_on_one')
       expect(header_text).to include('utm_content=hub_header')
-      expect(header_text).to include('How we get more clear this week:')
-      expect(header_text).to include('Example priority?')
-      expect(header_text).to include('OG says the answer is yes')
-      expect(header_text).to include('what you should do next is:')
+      expect(header_text).to include("Do — #{person.casual_name}:")
       expect(header_text).to include('Create goals')
-      expect(header_text).to include('utm_content=primary_action_link')
+      expect(header_text).not_to include('Example priority?')
+      expect(header_text).not_to include('utm_content=primary_action_link')
+      expect(header_text).not_to include('|Create goals>')
+      expect(header_text).not_to include('How we get more clear this week:')
+      expect(header_text).not_to include('OG says the answer is yes')
       expect(header_text).not_to include('Example reason that explains why')
-      expect(header_text).not_to include('Primary action')
-      expect(header_text).not_to include('Top 1:1 focus')
 
       button_block = result[:blocks].find { |b| b[:type] == 'actions' }
       expect(button_block).to be_present
@@ -264,8 +266,11 @@ RSpec.describe Digest::SlackMessageBuilderService do
       expect(button.dig(:text, :text)).to eq('Create goals')
       expect(button[:url]).to include('utm_content=primary_action_button')
 
-      all_text = result[:blocks].map { |b| b.dig(:text, :text) }.compact.join("\n")
-      expect(all_text).not_to include('It is time for your weekly 1:1.')
+      bullets_block = result[:blocks].find { |b| b.dig(:text, :text).to_s.include?('More specifics of what your next clarity action could be') }
+      expect(bullets_block).to be_present
+      expect(bullets_block.dig(:text, :text)).to include('Goal Alpha')
+
+      expect(result[:text]).to eq("#{person.display_name}'s One Clarity Action: Create goals")
       expect(result[:text]).not_to include('It is time for your weekly 1:1.')
       expect(result[:text]).not_to include('sections are healthy')
     end
@@ -322,11 +327,13 @@ RSpec.describe Digest::SlackMessageBuilderService do
       expect(result[:text]).not_to include('Third explanation.')
 
       expect(result[:text]).to include('utm_content=configure_day')
-      expect(result[:text]).to include('3 of 13 priorities need attention')
-      expect(result[:text]).to include('and here are the next two most important priorities to consider')
+      expect(result[:text]).to include('3 of 13 need attention')
+      expect(result[:text]).to include('next two moves to consider')
       expect(result[:text]).to include('Second priority')
       expect(result[:text]).to include('Third priority')
+      expect(result[:text]).to include('*Do:*')
       expect(result[:text]).not_to include('First priority?')
+      expect(result[:text]).not_to include('Primary action')
     end
   end
 

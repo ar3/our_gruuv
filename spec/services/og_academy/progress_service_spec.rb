@@ -114,7 +114,7 @@ RSpec.describe OgAcademy::ProgressService do
         :page_visit,
         person: person,
         url: "/organizations/#{company.to_param}/company_teammates/me/one_on_one_link",
-        page_title: 'One Thing',
+        page_title: 'One Clarity Action',
         visited_at: Time.current
       )
 
@@ -138,7 +138,7 @@ RSpec.describe OgAcademy::ProgressService do
         :page_visit,
         person: person,
         url: "/organizations/#{company.to_param}/company_teammates/-1/one_on_one_link",
-        page_title: 'One Thing',
+        page_title: 'One Clarity Action',
         visited_at: Time.current
       )
 

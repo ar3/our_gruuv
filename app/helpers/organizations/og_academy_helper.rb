@@ -24,7 +24,7 @@ module Organizations::OgAcademyHelper
     options = [
       ["og_academy", "OG Academy", "bi-mortarboard", "Stay oriented here while you build habits."],
       ["start_here", "Start Here dashboard", "bi-house-door", "Fully configurable widgets for power users."],
-      ["one_on_one_hub", "#{casual}'s One Thing", "bi-link-45deg", "Focused on you and your weekly rhythm."],
+      ["one_on_one_hub", "#{casual}'s One Clarity Action", "bi-link-45deg", "Focused on you and your weekly rhythm."],
       (company_teammate.has_direct_reports? ? ["protect_flow", "OG Health / employees", "bi-people-fill", "Lead with employee health in view."] : nil),
       ["goals", "#{casual}'s goals", "bi-bullseye", "Jump into their goals and confidence checks."],
       ["about_me", "About #{casual}", "bi-person", "Full About Me health dashboard."],

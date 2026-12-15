@@ -616,14 +616,14 @@ module OneOnOne
           choose_manage_goals_organization_assignment_path(
             organization, associable,
             return_url: one_on_one_hub_return_path,
-            return_text: "Back to #{teammate.person.casual_name}'s One Thing",
+            return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action",
             for_company_teammate_id: teammate.id
           )
         when Aspiration
           choose_manage_goals_organization_aspiration_path(
             organization, associable,
             return_url: one_on_one_hub_return_path,
-            return_text: "Back to #{teammate.person.casual_name}'s One Thing",
+            return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action",
             for_company_teammate_id: teammate.id
           )
         end
@@ -648,7 +648,7 @@ module OneOnOne
         add_goal_url: choose_manage_goals_organization_ability_path(
           organization, ability,
           return_url: one_on_one_hub_return_path,
-          return_text: "Back to #{teammate.person.casual_name}'s One Thing",
+          return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action",
           for_company_teammate_id: teammate.id
         )
       }
@@ -818,7 +818,7 @@ module OneOnOne
         new_organization_observation_path(
           organization,
           return_url: one_on_one_hub_return_path,
-          return_text: "Back to #{teammate.person.casual_name}'s One Thing"
+          return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action"
         )
       when :new_feedback_request
         new_organization_feedback_request_path(organization)
@@ -829,7 +829,7 @@ module OneOnOne
           organization,
           for_company_teammate_id: teammate.id,
           return_url: one_on_one_hub_return_path,
-          return_text: "Back to #{teammate.person.casual_name}'s One Thing"
+          return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action"
         )
       when :associable_goals
         associable = priority[:cta_associable]
@@ -839,7 +839,7 @@ module OneOnOne
           organization,
           associable,
           return_url: one_on_one_hub_return_path,
-          return_text: "Back to #{teammate.person.casual_name}'s One Thing",
+          return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action",
           for_company_teammate_id: teammate.id
         )
       end
@@ -871,7 +871,7 @@ module OneOnOne
         new_organization_observation_url(
           organization,
           return_url: one_on_one_hub_return_slack_url,
-          return_text: "Back to #{teammate.person.casual_name}'s One Thing"
+          return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action"
         )
       when :new_feedback_request
         new_organization_feedback_request_url(organization)
@@ -882,7 +882,7 @@ module OneOnOne
           organization,
           for_company_teammate_id: teammate.id,
           return_url: one_on_one_hub_return_slack_url,
-          return_text: "Back to #{teammate.person.casual_name}'s One Thing"
+          return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action"
         )
       when :associable_goals
         associable_goals_choose_manage_slack_url(priority[:cta_associable])
@@ -898,7 +898,7 @@ module OneOnOne
 
       opts = {
         return_url: one_on_one_hub_return_slack_url,
-        return_text: "Back to #{teammate.person.casual_name}'s One Thing",
+        return_text: "Back to #{teammate.person.casual_name}'s One Clarity Action",
         for_company_teammate_id: teammate.id
       }
       case associable
