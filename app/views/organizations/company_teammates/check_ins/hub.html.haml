@@ -2,23 +2,17 @@
 - clarity_hub_page_help_id = 'clarityHubPageHelp'
 
 - content_for :header do
-  .d-flex.flex-column.gap-2
-    - object_lens_trailing = capture do
-      = render 'shared/page_help/header_info_button',
-               collapse_id: clarity_hub_page_help_id,
-               tooltip: 'Clarity Check-Ins hub: five ways to check in and what is up next. Click for details.'
-    = render "shared/object_lens_header/switchers",
-             organization: organization,
-             current_object: :check_ins,
-             current_lens: :list,
-             trailing: object_lens_trailing
-    = render "shared/teammate_modality_header/switchers",
-             organization: organization,
-             selected_teammate: @selected_teammate,
-             viewable_teammate_groups: @viewable_teammate_groups,
-             path_for_teammate: ->(tm) { hub_organization_company_teammate_check_ins_path(organization, tm) },
-             switch_aria_label: switch_teammate_for_clarity_hub_label,
-             trigger_fs_class: "fs-4"
+  - trailing = capture do
+    = render 'shared/page_help/header_info_button',
+             collapse_id: clarity_hub_page_help_id,
+             tooltip: 'Clarity Check-Ins hub: five ways to check in and what is up next. Click for details.'
+  = render "shared/teammate_modality_header/switchers",
+           organization: organization,
+           selected_teammate: @selected_teammate,
+           viewable_teammate_groups: @viewable_teammate_groups,
+           path_for_teammate: ->(tm) { hub_organization_company_teammate_check_ins_path(organization, tm) },
+           switch_aria_label: switch_teammate_for_clarity_hub_label,
+           trailing: trailing
 
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Teammates", url: organization_employees_path(organization) }, { label: clarity_hub_label, url: nil }])

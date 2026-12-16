@@ -87,11 +87,15 @@ RSpec.describe "Organizations::CheckIns list", type: :request do
   end
 
   describe "Check-ins hub stays a teammate page" do
-    it "still renders the clarity hub" do
+    it "still renders the clarity hub with the teammate header" do
       get hub_organization_company_teammate_check_ins_path(organization, teammate)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Five ways to check in")
+      expect(response.body).to include("Switch teammate view")
+      expect(response.body).to include("clarityHubPageHelp")
+      expect(response.body).not_to include("Switch object")
+      expect(response.body).not_to include("Switch page type")
     end
   end
 end

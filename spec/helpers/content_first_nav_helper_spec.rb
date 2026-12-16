@@ -102,6 +102,22 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
       expect(links.size).to be <= 2
       expect(links.map { |l| l[:path] }).not_to include(organization_assignments_path(organization))
     end
+
+    it "does not treat a teammate Clarity Check-ins hub as Check-ins List" do
+      hub_path = hub_organization_company_teammate_check_ins_path(organization, teammate)
+      allow(helper).to receive(:controller_path).and_return("organizations/company_teammates/check_ins")
+      allow(helper).to receive(:action_name).and_return("hub")
+      allow(helper).to receive(:request).and_return(
+        instance_double(ActionDispatch::Request, path: hub_path)
+      )
+
+      expect(helper.send(:content_first_current_object_lens)).to eq([nil, nil])
+
+      labels = helper.content_first_next_links(limit: 10).map { |link| link[:label] }
+
+      expect(labels).to include("Check-ins")
+      expect(labels.grep(/Check-ins · /)).to be_empty
+    end
   end
 
   describe "#content_first_recent_links" do

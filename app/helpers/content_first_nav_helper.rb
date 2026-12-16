@@ -329,8 +329,6 @@ module ContentFirstNavHelper
       [:check_ins, :list]
     when "organizations/check_ins_health"
       [:check_ins, :health]
-    when "organizations/company_teammates/check_ins"
-      [:check_ins, :list]
     when "organizations/positions"
       [:position, :list]
     when "organizations/positions_health"
