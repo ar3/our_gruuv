@@ -308,6 +308,9 @@ Rails.application.routes.draw do
     resource :inboxes,
              only: [:show],
              controller: "organizations/inboxes"
+    resource :huddles,
+             only: [:show],
+             controller: "organizations/huddles"
     resource :coach_inbox,
              only: [:show],
              controller: "organizations/coach_inbox"

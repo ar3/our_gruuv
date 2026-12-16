@@ -1,11 +1,30 @@
 - content_for :title, "My Huddles"
+- page_help_id = "myHuddlesPageHelp"
+
+- if current_organization
+  - content_for :go_back_link do
+    = nav_hierarchy_with_previous(organization: current_organization, crumbs: [{ label: "Huddles", url: organization_huddles_path(current_organization) }, { label: "My Huddles", url: nil }])
+
+  - content_for :header do
+    - huddle_trailing = capture do
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "See huddles you participate in. Click for details."
+    = render "shared/huddle_series_header/switchers",
+             organization: current_organization,
+             current_key: :my_huddles,
+             trailing: huddle_trailing
 
 .container
   .row
     .col-12
-      .d-flex.justify-content-between.align-items-center.mb-4
-        %h1 My Huddles
-        = link_to "Today's Huddles", huddles_path, class: "btn btn-outline-secondary"
+      - if current_organization
+        .collapse.mb-4{id: page_help_id}
+          = render "huddles/my_huddles_page_help"
+      - else
+        .d-flex.justify-content-between.align-items-center.mb-4
+          %h1 My Huddles
+          = link_to "Today's Huddles", huddles_path, class: "btn btn-outline-secondary"
       
       - if @huddles.any?
         - @huddles_by_company.each do |company, huddles|

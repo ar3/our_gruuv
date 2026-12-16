@@ -1,13 +1,24 @@
 - content_for :title, "Huddles Review"
+- page_help_id = "huddlesReviewPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Huddles", url: organization_huddles_path(@organization) }, { label: "Huddles Review", url: nil }])
+
+- content_for :header do
+  - huddle_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Review huddle participation and outcomes. Click for details."
+  = render "shared/huddle_series_header/switchers",
+           organization: @organization,
+           current_key: :huddles_review,
+           trailing: huddle_trailing
 
 .container-fluid
   .row
     .col-12
-      .d-flex.justify-content-between.align-items-center.mb-4
-        %h1.mb-0 Huddles Review
-        = link_to organization_path(@organization), class: "btn btn-outline-secondary" do
-          %i.bi.bi-arrow-left.me-2
-          Back to Organization
+      .collapse.mb-4{id: page_help_id}
+        = render "organizations/huddles_review_page_help"
       
       / Date Range Filter
       .card.mb-4

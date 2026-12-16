@@ -1,8 +1,27 @@
-- content_for :title, "Huddles"
+- content_for :title, "Today's Huddles"
+- page_help_id = "todaysHuddlesPageHelp"
+
+- if current_organization
+  - content_for :go_back_link do
+    = nav_hierarchy_with_previous(organization: current_organization, crumbs: [{ label: "Huddles", url: organization_huddles_path(current_organization) }, { label: "Today's Huddles", url: nil }])
+
+  - content_for :header do
+    - huddle_trailing = capture do
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "Join or start a huddle for today. Click for details."
+      = link_to "Start New Huddle", new_huddle_path, class: "btn btn-primary btn-sm"
+    = render "shared/huddle_series_header/switchers",
+             organization: current_organization,
+             current_key: :todays_huddles,
+             trailing: huddle_trailing
 
 .container
   .row
     .col-12
+      - if current_organization
+        .collapse.mb-4{id: page_help_id}
+          = render "huddles/todays_huddles_page_help"
       %h1.mb-4 S.E.E. 20 Huddles
       %p.lead Help your team find their Gruuv with structured feedback and continuous improvement. SYNC. EXECUTE. EVOLVE.
       

@@ -121,8 +121,9 @@ module ContentFirstNavHelper
       key: :huddles,
       label: "Huddles",
       icon: "bi-chat-dots",
-      path: my_huddles_path,
-      allowed: policy(Huddle).show?)
+      path: organization_huddles_path(current_organization),
+      allowed: current_organization.present? && policy(Huddle).show?,
+      active_check: -> { huddle_series_page? })
 
     push_menu_item!(items,
       key: :celebrate,

@@ -55,13 +55,9 @@ RSpec.describe 'Vertical Navigation', type: :request do
         expect(response.body).to include('vertical-nav')
         
         # All collapsible sections should be closed (no show class, aria-expanded="false")
-        # Check for Huddles section (section name is 'huddles')
-        expect(response.body).to include('id="navSectionHuddles"')
-        huddles_div = response.body[/<div[^>]*id="navSectionHuddles"[^>]*>/]
-        expect(huddles_div).to be_present
-        expect(huddles_div).to include('class="collapse"')
-        expect(huddles_div).to_not include('class="collapse show"')
-        expect(response.body).to include('data-bs-target="#navSectionHuddles"')
+        expect(response.body).to include(organization_huddles_path(organization))
+        expect(response.body).to include("Huddles")
+        expect(response.body).not_to include('id="navSectionHuddles"')
         expect(response.body).to include('aria-expanded="false"')
         
         # Check for Admin section
@@ -89,7 +85,23 @@ RSpec.describe 'Vertical Navigation', type: :request do
           view_assignments?: true,
           view_aspirations?: true,
           view_bulk_sync_events?: true,
-          customize_company?: true
+          customize_company?: true,
+          inboxes?: true,
+          protect_flow?: true,
+          expectations_compliance?: true,
+          assignments_health?: true,
+          values_health?: true,
+          abilities_health?: true,
+          positions_health?: true,
+          seats_health?: true,
+          departments_health?: true,
+          teams_health?: true,
+          teammates_health?: true,
+          clarity_library_health?: true,
+          view_titles?: true,
+          view_billing?: true,
+          talent_density?: true,
+          seat_suggestion?: true
         )
         company_policy_double = double(
           show?: true,
@@ -110,7 +122,23 @@ RSpec.describe 'Vertical Navigation', type: :request do
           view_aspirations?: true,
           view_bulk_sync_events?: true,
           view_feedback_requests?: true,
-          customize_company?: true
+          customize_company?: true,
+          inboxes?: true,
+          protect_flow?: true,
+          expectations_compliance?: true,
+          assignments_health?: true,
+          values_health?: true,
+          abilities_health?: true,
+          positions_health?: true,
+          seats_health?: true,
+          departments_health?: true,
+          teams_health?: true,
+          teammates_health?: true,
+          clarity_library_health?: true,
+          view_titles?: true,
+          view_billing?: true,
+          talent_density?: true,
+          seat_suggestion?: true
         )
         policy_double = double(show?: true, create?: true, view_check_ins?: true, index?: true)
         kudos_policy_double = double(award_bank_points?: true, view_rewards_catalog?: true, view_dashboard?: true)
@@ -161,7 +189,23 @@ RSpec.describe 'Vertical Navigation', type: :request do
           view_assignments?: true,
           view_aspirations?: true,
           view_bulk_sync_events?: true,
-          customize_company?: true
+          customize_company?: true,
+          inboxes?: true,
+          protect_flow?: true,
+          expectations_compliance?: true,
+          assignments_health?: true,
+          values_health?: true,
+          abilities_health?: true,
+          positions_health?: true,
+          seats_health?: true,
+          departments_health?: true,
+          teams_health?: true,
+          teammates_health?: true,
+          clarity_library_health?: true,
+          view_titles?: true,
+          view_billing?: true,
+          talent_density?: true,
+          seat_suggestion?: true
         )
         company_policy_double = double(
           show?: true,
@@ -182,7 +226,23 @@ RSpec.describe 'Vertical Navigation', type: :request do
           view_aspirations?: true,
           view_bulk_sync_events?: true,
           view_feedback_requests?: true,
-          customize_company?: true
+          customize_company?: true,
+          inboxes?: true,
+          protect_flow?: true,
+          expectations_compliance?: true,
+          assignments_health?: true,
+          values_health?: true,
+          abilities_health?: true,
+          positions_health?: true,
+          seats_health?: true,
+          departments_health?: true,
+          teams_health?: true,
+          teammates_health?: true,
+          clarity_library_health?: true,
+          view_titles?: true,
+          view_billing?: true,
+          talent_density?: true,
+          seat_suggestion?: true
         )
         policy_double = double(show?: true, create?: true, view_check_ins?: true, index?: true)
         kudos_policy_double = double(award_bank_points?: true, view_rewards_catalog?: true, view_dashboard?: true)
@@ -289,7 +349,23 @@ RSpec.describe 'Vertical Navigation', type: :request do
           view_assignments?: true,
           view_aspirations?: true,
           view_bulk_sync_events?: true,
-          customize_company?: true
+          customize_company?: true,
+          inboxes?: true,
+          protect_flow?: true,
+          expectations_compliance?: true,
+          assignments_health?: true,
+          values_health?: true,
+          abilities_health?: true,
+          positions_health?: true,
+          seats_health?: true,
+          departments_health?: true,
+          teams_health?: true,
+          teammates_health?: true,
+          clarity_library_health?: true,
+          view_titles?: true,
+          view_billing?: true,
+          talent_density?: true,
+          seat_suggestion?: true
         )
         company_policy_double = double(
           show?: true,
@@ -310,7 +386,23 @@ RSpec.describe 'Vertical Navigation', type: :request do
           view_aspirations?: true,
           view_bulk_sync_events?: true,
           view_feedback_requests?: true,
-          customize_company?: true
+          customize_company?: true,
+          inboxes?: true,
+          protect_flow?: true,
+          expectations_compliance?: true,
+          assignments_health?: true,
+          values_health?: true,
+          abilities_health?: true,
+          positions_health?: true,
+          seats_health?: true,
+          departments_health?: true,
+          teams_health?: true,
+          teammates_health?: true,
+          clarity_library_health?: true,
+          view_titles?: true,
+          view_billing?: true,
+          talent_density?: true,
+          seat_suggestion?: true
         )
         policy_double = double(show?: true, create?: true, view_check_ins?: true, index?: true)
         kudos_policy_double = double(award_bank_points?: true, view_rewards_catalog?: true, view_dashboard?: true)
@@ -330,22 +422,17 @@ RSpec.describe 'Vertical Navigation', type: :request do
         end
       end
 
-      it 'expands only the Huddles section' do
+      it 'marks the standalone Huddles landing active on a series page' do
         get huddles_path
-        
+
         expect(response).to have_http_status(:success)
-        
-        # Huddles section should be expanded (section name is 'huddles', which becomes 'Huddles' when capitalized)
-        huddles_div = response.body[/<div[^>]*id="navSectionHuddles"[^>]*>/]
-        expect(huddles_div).to be_present
-        expect(huddles_div).to include('class="collapse show"')
-        
-        # Check button aria-expanded
-        huddles_button = response.body[/<button[^>]*data-bs-target="#navSectionHuddles"[^>]*>/]
-        expect(huddles_button).to be_present
-        expect(huddles_button).to include('aria-expanded="true"')
-        
-        # Other sections should be closed
+        expect(response.body).not_to include('id="navSectionHuddles"')
+        expect(response.body).to include(organization_huddles_path(organization))
+
+        huddles_link = response.body[/<a[^>]*href="#{Regexp.escape(organization_huddles_path(organization))}"[^>]*>/]
+        expect(huddles_link).to be_present
+        expect(huddles_link).to include("active")
+
         admin_div = response.body[/<div[^>]*id="navSectionAdmin"[^>]*>/]
         if admin_div.present?
           expect(admin_div).to_not include('class="collapse show"')
@@ -422,14 +509,22 @@ RSpec.describe 'Vertical Navigation', type: :request do
         show?: true, manage_employment?: true, check_ins_health?: true, goals_health?: true,
           milestones_health?: true, observations_health?: true, view_prompts?: true, view_prompt_templates?: true,
         view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true,
-        view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true
+        view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true,
+        inboxes?: true, protect_flow?: true, expectations_compliance?: true, assignments_health?: true,
+        values_health?: true, abilities_health?: true, positions_health?: true, seats_health?: true,
+        departments_health?: true, teams_health?: true, teammates_health?: true, clarity_library_health?: true, view_titles?: true,
+        view_billing?: true, talent_density?: true, seat_suggestion?: true
       )
       company_policy_double = double(
         show?: true, manage_employment?: true, check_ins_health?: true, goals_health?: true,
           milestones_health?: true, observations_health?: true, view_slack_settings?: true, view_company_preferences?: true,
         view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true,
         view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true,
-        view_feedback_requests?: true, customize_company?: true
+        view_feedback_requests?: true, customize_company?: true,
+        inboxes?: true, protect_flow?: true, expectations_compliance?: true, assignments_health?: true,
+        values_health?: true, abilities_health?: true, positions_health?: true, seats_health?: true,
+        departments_health?: true, teams_health?: true, teammates_health?: true, clarity_library_health?: true, view_titles?: true,
+        view_billing?: true, talent_density?: true, seat_suggestion?: true
       )
       policy_double = double(show?: true, create?: true, view_check_ins?: true, index?: true)
       kudos_policy_double = double(award_bank_points?: true, view_rewards_catalog?: true, view_dashboard?: true)
@@ -516,17 +611,15 @@ RSpec.describe 'Vertical Navigation', type: :request do
   end
 
   describe 'header links' do
-    it 'links top bar header to about me page' do
+    it 'links top bar header to the preferred start page' do
       get dashboard_organization_path(organization)
       follow_redirect! if response.redirect?
-      
+
       expect(response).to have_http_status(:success)
-      about_me_path = about_me_organization_company_teammate_path(organization, teammate)
-      expect(response.body).to include("href=\"#{about_me_path}\"")
-      
-      # Check that the navbar-brand in top bar links to about me
-      navbar_brand = response.body[/<a[^>]*class="[^"]*navbar-brand[^"]*"[^>]*href="#{Regexp.escape(about_me_path)}"[^>]*>/]
-      expect(navbar_brand).to be_present
+      brand_path = organization_og_academy_path(organization)
+      expect(response.body).to include("href=\"#{brand_path}\"")
+
+      expect(response.body).to match(/<a(?=[^>]*class="[^"]*navbar-brand)(?=[^>]*href="#{Regexp.escape(brand_path)}")[^>]*>/)
     end
     
     it 'links vertical nav sidebar header to about me page' do

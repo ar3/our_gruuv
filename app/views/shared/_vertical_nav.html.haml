@@ -27,7 +27,7 @@
       - nav_structure.each do |section|
         - if section[:section].nil?
           / Standalone top-level links (OG Academy, Dashboard)
-          = link_to section[:path], class: "nav-link #{'active' if nav_item_active?(section[:path])}" do
+          = link_to section[:path], class: "nav-link #{'active' if nav_item_active_for?(section)}" do
             %i.bi{class: section[:icon]}
             = section[:label]
             - if section[:beta]

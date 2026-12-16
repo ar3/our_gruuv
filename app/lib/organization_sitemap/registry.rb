@@ -470,6 +470,15 @@ module OrganizationSitemap
         icon: "bi-chat-dots",
         pages: [
           page(
+            key: :all_huddles,
+            label: "All Huddles",
+            icon: "bi-chat-dots",
+            path: ->(ctx) { ctx.organization_huddles_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(Huddle).show? },
+            goal: "Open the list of huddle pages: your huddles, today's huddles, and huddles review.",
+            synonyms: %w[huddles all huddles huddle series]
+          ),
+          page(
             key: :huddle_review,
             label: "Huddle Review",
             icon: "bi-graph-up",

@@ -66,6 +66,14 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
 
       expect(labels).to include("About Me", "OG Health", "Insights", "Explore MAAP", "Sitemap")
     end
+
+    it "lands Huddles on the All Huddles directory" do
+      huddles = helper.content_first_also_menu_items.find { |item| item[:key] == :huddles }
+
+      expect(huddles).to be_present
+      expect(huddles[:path]).to eq(organization_huddles_path(organization))
+      expect(huddles[:active_check]).to be_present
+    end
   end
 
   describe "#content_first_next_links" do

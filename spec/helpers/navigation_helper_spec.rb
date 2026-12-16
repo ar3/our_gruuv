@@ -599,6 +599,12 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(inboxes).to be_present
         expect(inboxes[:path]).to eq(helper.organization_inboxes_path(company))
         expect(inboxes[:active_check]).to be_present
+
+        huddles = structure.find { |item| item[:label] == 'Huddles' && item[:section].nil? }
+        expect(huddles).to be_present
+        expect(huddles[:path]).to eq(helper.organization_huddles_path(company))
+        expect(huddles[:active_check]).to be_present
+        expect(structure.find { |item| item[:section] == 'huddles' }).to be_nil
       end
 
       it 'includes graduated About Me items outside Beta' do

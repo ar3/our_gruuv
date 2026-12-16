@@ -353,30 +353,10 @@ module NavigationHelper
       {
         label: 'Huddles',
         icon: 'bi-chat-dots',
-        section: 'huddles',
-        items: [
-          {
-            label: 'Huddle Review',
-            icon: 'bi-graph-up',
-            path: huddles_review_organization_path(current_organization),
-            policy_check: -> { policy(current_organization).show? },
-            coming_soon: false
-          },
-          {
-            label: 'My Huddles',
-            icon: 'bi-person',
-            path: my_huddles_path,
-            policy_check: -> { policy(Huddle).show? },
-            coming_soon: false
-          },
-          {
-            label: "Today's Huddles",
-            icon: 'bi-calendar-event',
-            path: huddles_path,
-            policy_check: -> { policy(Huddle).show? },
-            coming_soon: false
-          }
-        ]
+        path: organization_huddles_path(current_organization),
+        section: nil,
+        policy_check: -> { current_organization.present? && policy(Huddle).show? },
+        active_check: -> { huddle_series_page? }
       },
       {
         label: 'Insights',
