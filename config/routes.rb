@@ -305,6 +305,9 @@ Rails.application.routes.draw do
     resource :goal_impact_scanner,
              only: [:show],
              controller: "organizations/goal_impact_scanner"
+    resource :inboxes,
+             only: [:show],
+             controller: "organizations/inboxes"
     resource :coach_inbox,
              only: [:show],
              controller: "organizations/coach_inbox"

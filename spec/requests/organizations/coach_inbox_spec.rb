@@ -18,7 +18,9 @@ RSpec.describe "Coach Inbox", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Coach Inbox")
+      expect(response.body).to include("Inboxes")
       expect(response.body).to include("Beta")
+      expect(response.body).to include("coachInboxPageHelp")
       expect(response.body).to include("Check-ins")
       expect(response.body).to include("OGOs")
       expect(response.body).to include("Goals")
@@ -65,12 +67,12 @@ RSpec.describe "Coach Inbox", type: :request do
       expect(response.body).to include("No outstanding items in this sub-section")
     end
 
-    it "is linked from Beta navigation" do
+    it "is reached from the Inboxes landing in default navigation" do
       get organization_start_here_path(organization)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(organization_coach_inbox_path(organization))
-      expect(response.body).to include("Coach Inbox")
+      expect(response.body).to include(organization_inboxes_path(organization))
+      expect(response.body).to include("Inboxes")
     end
   end
 end

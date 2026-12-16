@@ -436,6 +436,22 @@ RSpec.describe OrganizationPolicy, type: :policy do
     end
   end
 
+  describe '#inboxes?' do
+    it 'allows employed teammates' do
+      policy = OrganizationPolicy.new(pundit_user_employed, organization)
+      expect(policy.inboxes?).to be true
+      expect(policy.coach_inbox?).to be true
+      expect(policy.maap_cleanup_inbox?).to be true
+      expect(policy.milestone_integrity_inbox?).to be true
+      expect(policy.expectations_compliance?).to be true
+    end
+
+    it 'denies teammates who are not employed' do
+      policy = OrganizationPolicy.new(pundit_user_no_permissions, organization)
+      expect(policy.inboxes?).to be false
+    end
+  end
+
   describe '#check_ins_health?' do
     context 'when organization matches viewing_teammate.organization' do
       it 'allows access for any employed teammate (nav link visibility)' do

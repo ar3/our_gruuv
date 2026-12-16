@@ -236,7 +236,7 @@ RSpec.describe NavigationHelper, type: :helper do
         # Handle Organization class or instance
         if record == Organization || record.is_a?(Organization) || (record.is_a?(Class) && record <= Organization)
           # For Organization class or instance, return a policy that allows show? for "My Employees" and "View Teammates"
-          double(show?: true, view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true, view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true, manage_employment?: true, view_feedback_requests?: true, check_ins_health?: true, goals_health?: true, milestones_health?: true, observations_health?: true, assignments_health?: true, values_health?: true, abilities_health?: true, positions_health?: true, seats_health?: true, departments_health?: true, teams_health?: true, expectations_compliance?: true, view_billing?: true, view_slack_settings?: true, view_company_preferences?: true, protect_flow?: true, talent_density?: true, talent_density_explainer?: true, coach_inbox?: true, maap_cleanup_inbox?: true, seat_suggestion?: true)
+          double(show?: true, view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true, view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true, manage_employment?: true, view_feedback_requests?: true, check_ins_health?: true, goals_health?: true, milestones_health?: true, observations_health?: true, assignments_health?: true, values_health?: true, abilities_health?: true, positions_health?: true, seats_health?: true, departments_health?: true, teams_health?: true, expectations_compliance?: true, view_billing?: true, view_slack_settings?: true, view_company_preferences?: true, protect_flow?: true, talent_density?: true, talent_density_explainer?: true, coach_inbox?: true, maap_cleanup_inbox?: true, seat_suggestion?: true, inboxes?: true)
         elsif record == Company || record.is_a?(Company) || (record.is_a?(Class) && record <= Company)
           double(view_prompts?: true, view_prompt_templates?: true, view_observations?: true, view_seats?: true, view_goals?: true, view_abilities?: true, view_assignments?: true, view_aspirations?: true, view_bulk_sync_events?: true, customize_company?: true, view_company_preferences?: true)
         elsif record.is_a?(CompanyTeammate)
@@ -292,13 +292,15 @@ RSpec.describe NavigationHelper, type: :helper do
     end
 
     describe 'About Me section' do
-      it 'includes OG Academy first, then Dashboard, then About Me' do
+      it 'includes OG Academy first, then Dashboard, then Inboxes, then About Me' do
         structure = helper.navigation_structure
         expect(structure[0][:label]).to eq('OG Academy')
         expect(structure[0][:beta]).not_to eq(true)
         expect(structure[0][:path]).to eq(helper.organization_og_academy_path(company))
         expect(structure[1][:label]).to eq("#{person.casual_name}'s Dashboard")
         expect(structure[1][:path]).to eq(helper.organization_start_here_path(company))
+        expect(structure[2][:label]).to eq('Inboxes')
+        expect(structure[2][:path]).to eq(helper.organization_inboxes_path(company))
         about_me_section = structure.find { |item| item[:label] == 'About Me' }
         expect(about_me_section).to be_present
         expect(about_me_section[:section]).to eq('about_me')
@@ -556,7 +558,7 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).not_to include('Check-ins Health')
       end
 
-      it 'includes Beta section with Insights, Eligibility Requirements, Position Suggestions, and Coach Inbox' do
+      it 'includes Beta section with Insights, Eligibility Requirements, Position Suggestions, and remaining Beta pages' do
         structure = helper.navigation_structure
         section = structure.find { |item| item[:label] == 'Beta' }
         expect(section).to be_present
@@ -571,8 +573,8 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).not_to include('Goals Hierarchy Map')
         expect(labels).to include('Position Suggestions')
         expect(labels).to include('Talent Density')
-        expect(labels).to include('Coach Inbox')
-        expect(labels).to include('MAAP Cleanup Inbox')
+        expect(labels).not_to include('Coach Inbox')
+        expect(labels).not_to include('MAAP Cleanup Inbox')
         expect(labels).to include('Suggest MAAP changes')
         expect(labels).not_to include("#{person.casual_name}'s Dashboard")
         expect(labels).not_to include('Start Here')
@@ -582,7 +584,7 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).not_to include('Bulk award milestones')
       end
 
-      it 'includes OG Academy top-level and Dashboard as standalone nav links' do
+      it 'includes OG Academy top-level, Dashboard, and Inboxes as standalone nav links' do
         structure = helper.navigation_structure
         og_academy = structure.find { |item| item[:label] == 'OG Academy' && item[:section].nil? }
         expect(og_academy).to be_present
@@ -592,6 +594,11 @@ RSpec.describe NavigationHelper, type: :helper do
         dashboard = structure.find { |item| item[:label] == "#{person.casual_name}'s Dashboard" && item[:section].nil? }
         expect(dashboard).to be_present
         expect(dashboard[:path]).to eq(helper.organization_start_here_path(company))
+
+        inboxes = structure.find { |item| item[:label] == 'Inboxes' && item[:section].nil? }
+        expect(inboxes).to be_present
+        expect(inboxes[:path]).to eq(helper.organization_inboxes_path(company))
+        expect(inboxes[:active_check]).to be_present
       end
 
       it 'includes graduated About Me items outside Beta' do
@@ -694,19 +701,21 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(highlights_item[:label]).to eq('Acme Corp Kudos')
       end
 
-      it 'places OG Academy first, Dashboard second, About Me third, and Observations (OGO) fourth' do
+      it 'places OG Academy first, Dashboard second, Inboxes third, About Me fourth, and Observations (OGO) fifth' do
         structure = helper.navigation_structure
         og_academy_index = structure.find_index { |item| item[:label] == 'OG Academy' && item[:section].nil? }
         dashboard_index = structure.find_index { |item| item[:label] == "#{person.casual_name}'s Dashboard" }
+        inboxes_index = structure.find_index { |item| item[:label] == 'Inboxes' && item[:section].nil? }
         about_me_index = structure.find_index { |item| item[:label] == 'About Me' }
         ogo_index = structure.find_index { |item| item[:label] == 'Observations (OGO)' }
         goals_index = structure.find_index { |item| item[:label] == 'Goals' && item[:section] == 'goals' }
 
         expect(og_academy_index).to eq(0)
         expect(dashboard_index).to eq(1)
-        expect(about_me_index).to eq(2)
-        expect(ogo_index).to eq(3)
-        expect(goals_index).to eq(4)
+        expect(inboxes_index).to eq(2)
+        expect(about_me_index).to eq(3)
+        expect(ogo_index).to eq(4)
+        expect(goals_index).to eq(5)
       end
     end
 

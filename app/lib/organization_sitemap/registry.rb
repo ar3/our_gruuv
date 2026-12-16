@@ -8,6 +8,7 @@ module OrganizationSitemap
     def section_definitions
       @section_definitions ||= [
         home_and_tools_section,
+        inboxes_section,
         about_me_section,
         observations_section,
         goals_section,
@@ -46,6 +47,42 @@ module OrganizationSitemap
             synonyms: %w[start here home landing dashboard widgets]
           ),
           page(
+            key: :search,
+            label: "Search",
+            icon: "bi-search",
+            path: ->(ctx) { ctx.organization_search_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.company).view_search? },
+            goal: "Find people, records, and pages across your organization.",
+            synonyms: %w[search find lookup]
+          ),
+          page(
+            key: :sitemap,
+            label: "Sitemap",
+            icon: "bi-map",
+            path: ->(ctx) { ctx.organization_sitemap_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).show? },
+            goal: "Browse every page you can access in this organization, with descriptions and search keywords.",
+            synonyms: %w[sitemap site map pages navigation directory all pages]
+          )
+        ]
+      }
+    end
+
+    def inboxes_section
+      {
+        label: "Inboxes",
+        icon: "bi-inboxes",
+        pages: [
+          page(
+            key: :inboxes,
+            label: "Inboxes",
+            icon: "bi-inboxes",
+            path: ->(ctx) { ctx.organization_inboxes_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).inboxes? },
+            goal: "Open the list of queues that still need a look or a decision.",
+            synonyms: %w[inboxes inbox queues todo get shit done]
+          ),
+          page(
             key: :get_shit_done,
             label: "Get Shit Done",
             icon: "bi-lightning-charge",
@@ -64,22 +101,40 @@ module OrganizationSitemap
             synonyms: %w[something interesting updates activity feed whats new]
           ),
           page(
-            key: :search,
-            label: "Search",
-            icon: "bi-search",
-            path: ->(ctx) { ctx.organization_search_path(ctx.organization) },
-            policy: ->(ctx) { ctx.policy(ctx.company).view_search? },
-            goal: "Find people, records, and pages across your organization.",
-            synonyms: %w[search find lookup]
+            key: :coach_inbox,
+            label: "Coach Inbox",
+            icon: "bi-inbox",
+            path: ->(ctx) { ctx.organization_coach_inbox_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).coach_inbox? },
+            goal: "See outstanding coachables across check-ins, OGOs, goals, and expectation alignment — and prepare to nudge.",
+            synonyms: %w[coach inbox nudges encourage outstanding rollout coachables]
           ),
           page(
-            key: :sitemap,
-            label: "Sitemap",
-            icon: "bi-map",
-            path: ->(ctx) { ctx.organization_sitemap_path(ctx.organization) },
-            policy: ->(ctx) { ctx.policy(ctx.organization).show? },
-            goal: "Browse every page you can access in this organization, with descriptions and search keywords.",
-            synonyms: %w[sitemap site map pages navigation directory all pages]
+            key: :maap_cleanup_inbox,
+            label: "MAAP Cleanup Inbox",
+            icon: "bi-clipboard2-check",
+            path: ->(ctx) { ctx.organization_maap_cleanup_inbox_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).maap_cleanup_inbox? },
+            goal: "See org-wide MAAP cleanup items — starting with active tenures whose seat does not include the position title.",
+            synonyms: %w[maap cleanup inbox seat position mismatch tenure alignment clean maap]
+          ),
+          page(
+            key: :milestone_integrity_inbox,
+            label: "Milestone Integrity",
+            icon: "bi-shield-check",
+            path: ->(ctx) { ctx.organization_milestone_integrity_inbox_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).milestone_integrity_inbox? },
+            goal: "Review milestone awards skipped without co-sign, and track awards still awaiting a co-signer.",
+            synonyms: %w[milestone integrity cosign co-sign skipped awards moderation fairness]
+          ),
+          page(
+            key: :expectations_compliance,
+            label: "Expectations Compliance",
+            icon: "bi-clipboard-check",
+            path: ->(ctx) { ctx.organization_expectations_compliance_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).expectations_compliance? },
+            goal: "See who has signed their true job description and who is overdue for a signature.",
+            synonyms: %w[expectations compliance jd sign job description signature true jd hygiene]
           )
         ]
       }
@@ -469,10 +524,6 @@ module OrganizationSitemap
             policy: ->(ctx) { ctx.policy(ctx.organization).check_ins_health? },
             goal: "Monitor clarity check-in health across employees and teams.",
             synonyms: %w[check-ins health check in health clarity health]),
-          insights_page(:expectations_compliance, "Expectations Compliance", "bi-clipboard-check", :organization_expectations_compliance_path,
-            policy: ->(ctx) { ctx.policy(ctx.organization).expectations_compliance? },
-            goal: "See who has signed their true job description and who is overdue for a signature.",
-            synonyms: %w[expectations compliance jd sign job description signature true jd hygiene beta]),
           insights_page(:goals_health, "Goals Health", "bi-heart-pulse", :organization_goals_health_path,
             policy: ->(ctx) { ctx.policy(ctx.organization).goals_health? },
             goal: "Monitor goal confidence check health and stale goals across the organization.",
@@ -738,18 +789,6 @@ module OrganizationSitemap
             policy: ->(ctx) { ctx.policy(ctx.organization).talent_density_explainer? },
             goal: "HR-led keeper-test ritual: managers record a private seat-fit stance. Employees can read that it exists; nobody ever sees their own rating.",
             synonyms: %w[talent density keeper test keeper-test swap seat fit hr ritual]),
-          beta_page(:coach_inbox, "Coach Inbox", "bi-inbox", :organization_coach_inbox_path,
-            policy: ->(ctx) { ctx.policy(ctx.organization).coach_inbox? },
-            goal: "See outstanding coachables across check-ins, OGOs, goals, and expectation alignment — and prepare to nudge.",
-            synonyms: %w[coach inbox nudges encourage outstanding rollout coachables]),
-          beta_page(:maap_cleanup_inbox, "MAAP Cleanup Inbox", "bi-clipboard2-check", :organization_maap_cleanup_inbox_path,
-            policy: ->(ctx) { ctx.policy(ctx.organization).maap_cleanup_inbox? },
-            goal: "See org-wide MAAP cleanup items — starting with active tenures whose seat does not include the position title.",
-            synonyms: %w[maap cleanup inbox seat position mismatch tenure alignment clean maap]),
-          beta_page(:milestone_integrity_inbox, "Milestone Integrity", "bi-shield-check", :organization_milestone_integrity_inbox_path,
-            policy: ->(ctx) { ctx.policy(ctx.organization).milestone_integrity_inbox? },
-            goal: "Review milestone awards skipped without co-sign, and track awards still awaiting a co-signer.",
-            synonyms: %w[milestone integrity cosign co-sign skipped awards moderation fairness]),
           beta_page(:seat_suggestion, "Suggest MAAP changes", "bi-chat-dots", :organization_seat_suggestion_path,
             policy: ->(ctx) { ctx.policy(ctx.organization).seat_suggestion? },
             goal: "Chat to draft a Seat create proposal with linked Title, Position, Assignment, and Ability drafts when you do not yet know the MAAP shape.",

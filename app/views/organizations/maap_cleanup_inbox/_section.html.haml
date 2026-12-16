@@ -45,8 +45,12 @@
                           - if item.actions.any?
                             .d-flex.flex-column.gap-1.align-items-end
                               - item.actions.each do |action|
-                                = link_to action.url,
-                                          class: "btn btn-link btn-sm link-primary text-decoration-underline p-0 text-end" do
-                                  = action.label
-                                  %i.bi.bi-box-arrow-up-right.ms-1{aria: {hidden: true}}
+                                - if action.disabled
+                                  %span.btn.btn-link.btn-sm.p-0.text-muted.text-end.disabled{title: action.disabled_reason, data: { bs_toggle: "tooltip" }, aria: { disabled: true }}
+                                    = action.label
+                                - else
+                                  = link_to action.url,
+                                            class: "btn btn-link btn-sm link-primary text-decoration-underline p-0 text-end" do
+                                    = action.label
+                                    %i.bi.bi-box-arrow-up-right.ms-1{aria: {hidden: true}}
 

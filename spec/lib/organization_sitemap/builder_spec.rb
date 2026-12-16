@@ -27,6 +27,11 @@ RSpec.describe OrganizationSitemap::Builder, type: :model do
       labels = builder.entries.map(&:label)
       expect(labels).to include("Sitemap")
     end
+
+    it "lists Inboxes series pages outside Beta" do
+      labels = builder.entries.map(&:label)
+      expect(labels).to include("Inboxes", "Coach Inbox", "MAAP Cleanup Inbox", "Milestone Integrity", "Expectations Compliance")
+    end
   end
 
   describe "#search" do

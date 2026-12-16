@@ -1,9 +1,28 @@
-- content_for :title, "Milestone integrity"
+- content_for :title, "Milestone Integrity"
+- page_help_id = "milestoneIntegrityInboxPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Inboxes", url: organization_inboxes_path(organization) }, { label: "Milestone Integrity", url: nil }])
 
 - content_for :header do
-  %h1.mb-0 Milestone integrity
-  %p.text-muted.mb-0
-    Review awards skipped without co-sign, and track awards still awaiting a co-signer.
+  - inbox_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Review awards skipped without co-sign, and awards still awaiting a co-signer. Click for details."
+    %span.badge.text-bg-warning
+      %i.bi.bi-flask.me-1
+      Beta
+  = render "shared/inbox_series_header/switchers",
+           organization: organization,
+           current_key: :milestone_integrity,
+           trailing: inbox_trailing
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/milestone_integrity_inbox/page_help"
+
+%p.text-muted.mb-3
+  Review awards skipped without co-sign, and track awards still awaiting a co-signer.
+  Items you cannot moderate stay hidden.
 
 - sections = [[:skipped_awaiting_moderation, "Skipped without co-sign", "Co-sign yourself or require the awarder to obtain a co-sign."], [:awaiting_cosign, "Awaiting co-sign", "Pending awards that have not been co-signed yet."], [:requires_cosign, "Requires co-sign", "Soft-reversed awards waiting for the awarder to invite a co-signer."]]
 

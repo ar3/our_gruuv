@@ -194,8 +194,18 @@ RSpec.describe "Milestone awards cosign", type: :request do
   it "shows the milestone integrity inbox for manage employment" do
     get organization_milestone_integrity_inbox_path(organization)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Milestone integrity")
+    expect(response.body).to include("Milestone Integrity")
+    expect(response.body).to include("Inboxes")
+    expect(response.body).to include("milestoneIntegrityInboxPageHelp")
     expect(response.body).to include("Skipped without co-sign")
+  end
+
+  it "opens the milestone integrity inbox for an employed teammate who cannot moderate" do
+    sign_in_as_teammate_for_request(recipient.person, organization)
+    get organization_milestone_integrity_inbox_path(organization)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Milestone Integrity")
+    expect(response.body).to include("None right now.")
   end
 
   it "removes teammate milestones when a moderator requires co-sign after skip" do

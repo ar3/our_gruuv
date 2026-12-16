@@ -40,7 +40,8 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
           view_seats?: true,
           seats_health?: true,
           departments_health?: true,
-          view_company_preferences?: true
+          view_company_preferences?: true,
+          inboxes?: true
         )
       )
       allow(helper).to receive(:policy).with(teammate).and_return(double(view_check_ins?: true))
@@ -53,9 +54,9 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
     it "includes locked Everyday destinations and not About Me or TODOs" do
       labels = helper.content_first_everyday_menu_items.map { |i| i[:label] }
 
-      expect(labels).to include("OG Academy", "My One Clarity Action", "Get Shit Done", "Goals", "Observations (OGO)", "Assignments", "Teammates")
+      expect(labels).to include("OG Academy", "My One Clarity Action", "Inboxes", "Goals", "Observations (OGO)", "Assignments", "Teammates")
       expect(labels).to include("#{organization.name} Library")
-      expect(labels).not_to include("About Me", "TODOs")
+      expect(labels).not_to include("About Me", "TODOs", "Get Shit Done")
     end
   end
 

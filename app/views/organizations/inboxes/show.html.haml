@@ -1,0 +1,29 @@
+- content_for :title, "Inboxes"
+- page_help_id = "inboxesPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Inboxes", url: nil }])
+
+- content_for :header do
+  - inbox_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Open a queue of work that still needs a look or a decision. Click for details."
+  = render "shared/inbox_series_header/switchers",
+           organization: @organization,
+           current_key: :all,
+           trailing: inbox_trailing
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/inboxes/page_help"
+
+.row.justify-content-center
+  .col-lg-12
+    .list-group.shadow-sm
+      - @members.each do |member|
+        = link_to member[:path], class: "list-group-item list-group-item-action d-flex align-items-center gap-3" do
+          %i.bi.fs-4{class: member[:icon]}
+          .flex-grow-1
+            .fw-semibold= member[:label]
+            %small.text-muted= inbox_series_member_blurb(member[:key])
+          %i.bi.bi-chevron-right.text-muted

@@ -114,32 +114,33 @@ class OrganizationPolicy < ApplicationPolicy
     admin_bypass? || organization_in_hierarchy?
   end
 
-  # Expectations Compliance roster — same audience as health dashboards.
-  alias_method :expectations_compliance?, :check_ins_health?
-
-  # Validation Coach Inbox — same audience as health dashboards for now.
-  def coach_inbox?
-    check_ins_health?
-  end
-
-  # MAAP Cleanup Inbox — any employed teammate in this org for now.
-  def maap_cleanup_inbox?
+  # Inboxes series — any employed teammate can open the pages; content and actions stay scoped.
+  def inboxes?
     return false unless viewing_teammate
     return false unless record == viewing_teammate.organization
     return false unless viewing_teammate.employed?
 
-    true
+    admin_bypass? || organization_in_hierarchy?
   end
 
-  # Milestone integrity — manage employment, or ability maintainers (scoped in the inbox builder).
-  def milestone_integrity_inbox?
-    return false unless viewing_teammate
-    return false unless record == viewing_teammate.organization
-    return true if admin_bypass?
-    return true if viewing_teammate.can_manage_employment?
-    return true if ObjectMaintainer.covers_teammate_as_ability_maintainer?(viewing_teammate)
+  # Expectations Compliance roster — page is open; roster rows stay in Who-to-show scope.
+  def expectations_compliance?
+    inboxes?
+  end
 
-    false
+  # Coach Inbox — page is open; Who to show scopes the people and items.
+  def coach_inbox?
+    inboxes?
+  end
+
+  # MAAP Cleanup Inbox — any employed teammate in this org for now.
+  def maap_cleanup_inbox?
+    inboxes?
+  end
+
+  # Milestone integrity page is open; the builder hides awards the viewer cannot moderate.
+  def milestone_integrity_inbox?
+    inboxes?
   end
 
   # Beta MAAP Suggestion chat (kind seat_suggestion) — any employed teammate in this org.

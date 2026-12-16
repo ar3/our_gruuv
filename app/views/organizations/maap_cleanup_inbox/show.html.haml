@@ -3,19 +3,20 @@
 - content_for :title, "MAAP Cleanup Inbox"
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "MAAP Cleanup Inbox", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Inboxes", url: organization_inboxes_path(@organization) }, { label: "MAAP Cleanup Inbox", url: nil }])
 
 - content_for :header do
-  .d-flex.align-items-center.gap-2.flex-wrap
-    %h1.mb-0.d-flex.align-items-center.gap-2
-      %i.bi.bi-clipboard2-check.me-1
-      MAAP Cleanup Inbox
-      = render "shared/page_help/header_info_button",
-               collapse_id: page_help_id,
-               tooltip: "See what still needs fixing for a clean MAAP. Click for details."
+  - inbox_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "See what still needs fixing for a clean MAAP. Click for details."
     %span.badge.text-bg-warning
       %i.bi.bi-flask.me-1
       Beta
+  = render "shared/inbox_series_header/switchers",
+           organization: @organization,
+           current_key: :maap_cleanup_inbox,
+           trailing: inbox_trailing
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/maap_cleanup_inbox/page_help"

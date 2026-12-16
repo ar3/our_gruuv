@@ -4,6 +4,7 @@ module ApplicationHelper
   include TerminologyHelper
   include TeammateSwitcherHelper
   include TeammateModalityHeaderHelper
+  include InboxSeriesHeaderHelper
   include CheckInHelper
   include CompanyLabelHelper
   include PositionsHelper

@@ -52,6 +52,14 @@ module NavigationHelper
         policy_check: -> { policy(current_organization).show? }
       },
       {
+        label: 'Inboxes',
+        icon: 'bi-inboxes',
+        path: organization_inboxes_path(current_organization),
+        section: nil,
+        policy_check: -> { current_company_teammate.present? && policy(current_organization).inboxes? },
+        active_check: -> { inbox_series_page? }
+      },
+      {
         label: 'About Me',
         icon: 'bi-person',
         section: 'about_me',
@@ -766,20 +774,6 @@ module NavigationHelper
             icon: 'bi-people',
             path: organization_talent_density_path(current_organization),
             policy_check: -> { policy(current_organization).talent_density? },
-            coming_soon: false
-          },
-          {
-            label: 'Coach Inbox',
-            icon: 'bi-inbox',
-            path: organization_coach_inbox_path(current_organization),
-            policy_check: -> { policy(current_organization).coach_inbox? },
-            coming_soon: false
-          },
-          {
-            label: 'MAAP Cleanup Inbox',
-            icon: 'bi-clipboard2-check',
-            path: organization_maap_cleanup_inbox_path(current_organization),
-            policy_check: -> { policy(current_organization).maap_cleanup_inbox? },
             coming_soon: false
           },
           {

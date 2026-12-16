@@ -16,6 +16,8 @@ RSpec.describe 'Organizations::GetShitDone something_interesting', type: :reques
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Something Interesting')
+      expect(response.body).to include('Inboxes')
+      expect(response.body).to include('All inboxes')
       expect(response.body).not_to include('badge text-bg-warning')
       expect(response.body).to include(organization_get_shit_done_path(company))
     end

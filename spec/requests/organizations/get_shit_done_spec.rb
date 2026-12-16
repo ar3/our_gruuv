@@ -23,6 +23,8 @@ RSpec.describe 'Organizations::GetShitDone', type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Get Shit Done')
+      expect(response.body).to include('Inboxes')
+      expect(response.body).to include('All inboxes')
     end
 
     it 'refreshes header GSD and SI caches with live counts' do

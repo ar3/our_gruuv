@@ -4,7 +4,11 @@ module MaapCleanupInbox
   # Org-wide MAAP cleanup inbox: mismatches and gaps that keep a MAAP from being "clean".
   # Counts always; item rows only for expanded subtypes.
   class Builder
-    Action = Data.define(:label, :url)
+    Action = Data.define(:label, :url, :disabled, :disabled_reason) do
+      def initialize(label:, url:, disabled: false, disabled_reason: nil)
+        super
+      end
+    end
     Item = Data.define(
       :id,
       :subtype_key,
@@ -22,16 +26,18 @@ module MaapCleanupInbox
       { key: :seat_position_alignment, label: "Seat ↔ Position Alignment" }
     ].freeze
 
-    def self.call(organization:, expanded_subtype_keys: [], routes: Rails.application.routes.url_helpers)
+    def self.call(organization:, viewing_teammate: nil, expanded_subtype_keys: [], routes: Rails.application.routes.url_helpers)
       new(
         organization: organization,
+        viewing_teammate: viewing_teammate,
         expanded_subtype_keys: expanded_subtype_keys,
         routes: routes
       ).call
     end
 
-    def initialize(organization:, expanded_subtype_keys:, routes:)
+    def initialize(organization:, viewing_teammate:, expanded_subtype_keys:, routes:)
       @organization = organization
+      @viewing_teammate = viewing_teammate
       @expanded = Array(expanded_subtype_keys).map(&:to_s).to_set
       @routes = routes
     end
@@ -155,7 +161,12 @@ module MaapCleanupInbox
         title: "#{kind_label}: #{title}",
         subtitle: "Submitted proposal for #{target}",
         actions: [
-          Action.new(label: "Review proposal", url: review_url)
+          gated_action(
+            label: "Review proposal",
+            url: review_url,
+            allowed: proposal_review_allowed?(proposal),
+            disabled_reason: "You cannot open this proposal."
+          )
         ].select { |action| action.url.present? }
       )
     end
@@ -203,20 +214,55 @@ module MaapCleanupInbox
         title: "#{seat.display_name} ↔ #{position.title.display_name}",
         subtitle: "Seat titles do not include this position's title",
         actions: [
-          Action.new(
+          gated_action(
             label: "Change #{casual}'s Seat",
             url: routes.edit_organization_company_teammate_employment_tenure_path(
               organization,
               teammate,
               tenure
-            )
+            ),
+            allowed: tenure_edit_allowed?(tenure),
+            disabled_reason: "You cannot change this person's seat."
           ),
-          Action.new(
+          gated_action(
             label: "Add Positions to #{seat.display_name}",
-            url: routes.manage_titles_organization_seat_path(organization, seat)
+            url: routes.manage_titles_organization_seat_path(organization, seat),
+            allowed: seat_titles_allowed?(seat),
+            disabled_reason: "You need MAAP manage permission to edit seat titles."
           )
         ]
       )
+    end
+
+    def gated_action(label:, url:, allowed:, disabled_reason:)
+      Action.new(
+        label: label,
+        url: url,
+        disabled: !allowed,
+        disabled_reason: allowed ? nil : disabled_reason
+      )
+    end
+
+    def pundit_user
+      OpenStruct.new(user: @viewing_teammate, impersonating_teammate: nil)
+    end
+
+    def proposal_review_allowed?(proposal)
+      return true if @viewing_teammate.blank?
+
+      MaapProposalPolicy.new(pundit_user, proposal).show?
+    end
+
+    def tenure_edit_allowed?(tenure)
+      return true if @viewing_teammate.blank?
+
+      EmploymentTenurePolicy.new(pundit_user, tenure).update?
+    end
+
+    def seat_titles_allowed?(seat)
+      return true if @viewing_teammate.blank?
+
+      SeatPolicy.new(pundit_user, seat).update?
     end
 
     def person_name_for(teammate)

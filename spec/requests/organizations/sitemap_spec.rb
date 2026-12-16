@@ -17,6 +17,9 @@ RSpec.describe "Organizations::Sitemap", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Sitemap")
+      expect(response.body).to include("Inboxes")
+      expect(response.body).to include("Coach Inbox")
+      expect(response.body).to include("Expectations Compliance")
       expect(response.body).to include("Milestones &amp; Abilities")
       expect(response.body).to include("#{organization.name} Library")
       expect(response.body).to include("Also known as")

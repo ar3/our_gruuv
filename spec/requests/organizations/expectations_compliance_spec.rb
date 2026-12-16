@@ -26,8 +26,10 @@ RSpec.describe "Expectations Compliance", type: :request do
       get organization_expectations_compliance_path(company)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("Insights: Expectations Compliance")
+      expect(response.body).to include("Expectations Compliance")
+      expect(response.body).to include("Inboxes")
       expect(response.body).to include("Beta")
+      expect(response.body).not_to include("Insights: Expectations Compliance")
       expect(response.body).to include("expectationsCompliancePageHelp")
       expect(response.body).to include("Goal of this page")
       expect(response.body).to include("Who to show")

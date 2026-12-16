@@ -18,7 +18,6 @@ module ContentFirstNavHelper
   def content_first_everyday_menu_items
     return [] unless current_organization && current_person
 
-    gsd_label = company_label_for("get_shit_done", "Get Shit Done")
     items = []
 
     push_menu_item!(items,
@@ -38,11 +37,12 @@ module ContentFirstNavHelper
     end
 
     push_menu_item!(items,
-      key: :gsd,
-      label: gsd_label,
-      icon: "bi-lightning-charge",
-      path: organization_get_shit_done_path(current_organization),
-      allowed: current_company_teammate.present? && policy(current_company_teammate).view_check_ins?)
+      key: :inboxes,
+      label: "Inboxes",
+      icon: "bi-inboxes",
+      path: organization_inboxes_path(current_organization),
+      allowed: current_company_teammate.present? && policy(current_organization).inboxes?,
+      active_check: -> { inbox_series_page? })
 
     push_menu_item!(items,
       key: :goals,
@@ -207,18 +207,20 @@ module ContentFirstNavHelper
   end
 
   def content_first_menu_item_active?(item)
-    return false if item.blank? || item[:path].blank?
+    return false if item.blank?
+    return item[:active_check].call if item[:active_check]
+    return false if item[:path].blank?
 
     nav_item_active?(item[:path])
   end
 
   private
 
-  def push_menu_item!(items, key:, label:, icon:, path:, allowed:)
+  def push_menu_item!(items, key:, label:, icon:, path:, allowed:, active_check: nil)
     return unless allowed
     return if path.blank?
 
-    items << { key: key, label: label, icon: icon, path: path }
+    items << { key: key, label: label, icon: icon, path: path, active_check: active_check }.compact
   end
 
   def content_first_path_key(path_or_url)

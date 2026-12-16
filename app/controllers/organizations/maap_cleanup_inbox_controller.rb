@@ -9,6 +9,7 @@ class Organizations::MaapCleanupInboxController < Organizations::OrganizationNam
 
     @sections = MaapCleanupInbox::Builder.call(
       organization: @organization,
+      viewing_teammate: current_company_teammate,
       expanded_subtype_keys: Array(params[:expand])
     )
     @total_outstanding = @sections.sum { |section| section.subtypes.sum(&:count) }

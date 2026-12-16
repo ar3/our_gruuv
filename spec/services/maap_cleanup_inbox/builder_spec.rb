@@ -68,6 +68,25 @@ RSpec.describe MaapCleanupInbox::Builder do
       ),
       Rails.application.routes.url_helpers.manage_titles_organization_seat_path(organization, tenure.seat)
     ])
+    expect(item.actions.map(&:disabled)).to eq([false, false])
+  end
+
+  it "disables seat-title actions when the viewer cannot manage MAAP" do
+    tenure = create_mismatched_tenure!
+
+    sections = described_class.call(
+      organization: organization,
+      viewing_teammate: teammate,
+      expanded_subtype_keys: [:mismatched_seat_position]
+    )
+    item = seat_section(sections).subtypes.first.items.first
+    seat_action = item.actions.find { |action| action.label.start_with?("Add Positions") }
+    seat_change = item.actions.find { |action| action.label.start_with?("Change") }
+
+    expect(seat_change.disabled).to be(false)
+    expect(seat_action.disabled).to be(true)
+    expect(seat_action.disabled_reason).to include("MAAP manage permission")
+    expect(tenure).to be_present
   end
 
   it "includes submitted create and edit proposals when expanded" do
