@@ -1,7 +1,7 @@
 class Organizations::TitlesController < Organizations::OrganizationNamespaceBaseController
   include ClarityLibraryObjectLinking
 
-  before_action :set_title, only: [:show, :edit, :update, :destroy, :clone_positions, :archive, :execute_archive, :restore, :manage_paths, :update_paths, :refresh_expectation_alignment_score, :choose_clarity_document, :link_clarity_documents, :quick_view]
+  before_action :set_title, only: [:show, :edit, :update, :destroy, :clone_positions, :archive, :execute_archive, :restore, :manage_paths, :update_paths, :refresh_expectation_alignment_score, :choose_clarity_document, :link_clarity_documents, :quick_view, :seats_quick_view]
   before_action :load_titles_for_header_switcher, only: [:show, :edit, :update]
   after_action :verify_authorized
 
@@ -21,6 +21,21 @@ class Organizations::TitlesController < Organizations::OrganizationNamespaceBase
       .find(params[:id])
     unless turbo_frame_request?
       redirect_to organization_positions_path(@organization, view: "quick_view", qv_title: @title.id)
+      return
+    end
+  end
+
+  def seats_quick_view
+    authorize company, :view_seats?
+    @title = @organization.titles
+      .includes(:department, :position_major_level)
+      .find(params[:id])
+    @title_quick_view_seats = Seat.for_organization(organization)
+      .where(title_id: @title.id)
+      .includes(:title, :titles)
+      .order(:seat_needed_by)
+    unless turbo_frame_request?
+      redirect_to organization_seats_path(@organization, view: "quick_view", qv_title: @title.id)
       return
     end
   end

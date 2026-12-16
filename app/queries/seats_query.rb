@@ -3,7 +3,8 @@
 class SeatsQuery
   SORT_FIELDS = %w[seat_needed_by title state created_at].freeze
   DEFAULT_SORT_FIELD = "seat_needed_by"
-  VIEW_STYLES = %w[table table_with_employee seat_maap_health seat_hierarchy].freeze
+  VIEW_STYLES = %w[table table_with_employee seat_maap_health seat_hierarchy quick_view].freeze
+  DEFAULT_VIEW_STYLE = "table"
   SPOTLIGHTS = %w[coverage_overview none].freeze
 
   # Combined keys that are not also valid SORT_FIELDS.
@@ -48,9 +49,10 @@ class SeatsQuery
   end
 
   def current_view
-    return params[:view] if params[:view].present?
+    value = params[:view].to_s
+    return value if VIEW_STYLES.include?(value)
 
-    "table"
+    DEFAULT_VIEW_STYLE
   end
 
   def current_spotlight

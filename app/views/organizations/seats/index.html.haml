@@ -408,7 +408,13 @@
 / Main Content Area
 .row.justify-content-center
   .col-lg-12
-    - if @current_view == 'seat_hierarchy'
+    - if seat_index_quick_view?
+      = render "organizations/seats/quick_view_layout",
+               tree: @seats_quick_view_tree,
+               selected_seat: @quick_view_seat,
+               selected_title: @quick_view_title,
+               title_seats: @quick_view_title_seats
+    - elsif @current_view == 'seat_hierarchy'
       = render 'organizations/seats/displays/seat_hierarchy'
     - elsif @current_view == 'seat_maap_health'
       = render 'organizations/seats/displays/seat_maap_health'

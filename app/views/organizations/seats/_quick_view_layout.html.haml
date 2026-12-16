@@ -1,0 +1,41 @@
+- tree = local_assigns.fetch(:tree)
+- selected_seat = local_assigns[:selected_seat]
+- selected_title = local_assigns[:selected_title]
+- roots = Array(tree[:roots])
+- unfiled = Array(tree[:unfiled])
+- title_seats = local_assigns[:title_seats]
+- selected = selected_seat || selected_title
+
+- rail = capture do
+  - if roots.blank? && unfiled.blank?
+    %p.small.text-muted.mb-0 No seats match the current filters.
+  - else
+    - roots.each do |node|
+      = render "organizations/seats/quick_view_department_node",
+               node: node,
+               depth: 0,
+               selected_seat: selected_seat,
+               selected_title: selected_title
+    - if unfiled.any?
+      - unfiled_node = Seats::QuickViewTree::DepartmentNode.new(department: nil, titles: unfiled, children: [])
+      = render "organizations/seats/quick_view_department_node",
+               node: unfiled_node,
+               depth: 0,
+               selected_seat: selected_seat,
+               selected_title: selected_title
+
+- pane = selected && capture do
+  - if selected_seat
+    = render "organizations/seats/quick_view", seat: selected_seat
+  - else
+    = render "organizations/seats/quick_view_title", title: selected_title, seats: title_seats
+
+= render "shared/quick_view/shell",
+         frame_id: "seats_quick_view",
+         loading_template_id: "seats-quick-view-loading",
+         loading_label: "Loading…",
+         empty_message: "Select a title or seat to preview it here.",
+         selected: selected,
+         rail: rail,
+         pane: pane,
+         layout_class: "seats-quick-view-layout"

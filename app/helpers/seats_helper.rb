@@ -13,7 +13,8 @@ module SeatsHelper
     ["Table", "table"],
     ["Table with Employee", "table_with_employee"],
     ["MAAP Maturity/Health View", "seat_maap_health"],
-    ["Seat hierarchy", "seat_hierarchy"]
+    ["Seat hierarchy", "seat_hierarchy"],
+    ["Quick View", "quick_view"]
   ].freeze
 
   SEAT_INDEX_SPOTLIGHT_OPTIONS = [
@@ -42,6 +43,61 @@ module SeatsHelper
 
   def seat_index_view_label(view = @current_view)
     SEAT_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || view.to_s.humanize
+  end
+
+  def seat_index_quick_view?(view = @current_view)
+    view.to_s == "quick_view"
+  end
+
+  def seats_quick_view_seat_index_path(organization, seat, overrides = {})
+    seats_index_path_with(
+      organization,
+      { view: "quick_view", seat: seat.id, qv_title: nil }.merge(overrides)
+    )
+  end
+
+  def seats_quick_view_title_index_path(organization, title, overrides = {})
+    seats_index_path_with(
+      organization,
+      { view: "quick_view", qv_title: title.id, seat: nil }.merge(overrides)
+    )
+  end
+
+  def seats_quick_view_department_open?(node, selected_seat:, selected_title:)
+    return true if selected_title.present? && seats_quick_view_department_contains_title?(node, selected_title)
+    return true if selected_seat.present? && seats_quick_view_department_contains_seat?(node, selected_seat)
+
+    false
+  end
+
+  def seats_quick_view_title_open?(title_node, selected_seat:, selected_title:)
+    return true if selected_title.present? && selected_title.id == title_node.title.id
+    return true if selected_seat.present? && Array(title_node.seats).any? { |seat| seat.id == selected_seat.id }
+
+    false
+  end
+
+  def seats_quick_view_department_direct_count(node)
+    Array(node.titles).sum { |title_node| Array(title_node.seats).size }
+  end
+
+  def seats_quick_view_department_total_count(node)
+    seats_quick_view_department_direct_count(node) +
+      Array(node.children).sum { |child| seats_quick_view_department_total_count(child) }
+  end
+
+  def seats_quick_view_title_direct_count(title_node)
+    Array(title_node.seats).size
+  end
+
+  def seats_quick_view_department_contains_title?(node, title)
+    Array(node.titles).any? { |title_node| title_node.title.id == title.id } ||
+      Array(node.children).any? { |child| seats_quick_view_department_contains_title?(child, title) }
+  end
+
+  def seats_quick_view_department_contains_seat?(node, seat)
+    Array(node.titles).any? { |title_node| Array(title_node.seats).any? { |row| row.id == seat.id } } ||
+      Array(node.children).any? { |child| seats_quick_view_department_contains_seat?(child, seat) }
   end
 
   def seat_index_spotlight_label(spotlight = @current_spotlight)

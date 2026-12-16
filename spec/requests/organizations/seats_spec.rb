@@ -223,6 +223,95 @@ RSpec.describe 'Organizations::Seats', type: :request do
       expect(assigns(:current_direction)).to be_present
     end
 
+    it 'defaults to Table view and keeps Quick View available' do
+      get organization_seats_path(company)
+
+      expect(response).to have_http_status(:success)
+      expect(assigns(:current_view)).to eq('table')
+      expect(response.body).to include('Quick View')
+      expect(response.body).not_to include('seats-quick-view-layout')
+      expect(response.body).to include(indexed_title.external_title)
+    end
+
+    it 'renders nested department Quick View with title and seat selection' do
+      parent = create(:department, company: company, name: 'Seat Parent')
+      child = create(:department, company: company, name: 'Seat Child', parent_department: parent)
+      nested_title = create(:title, company: company, department: child,
+                                    position_major_level: position_major_level,
+                                    external_title: 'Nested Quick Seat Title')
+      nested_seat = create(:seat, :open, title: nested_title, seat_needed_by: Date.current,
+                                         job_posting_url: 'https://example.com/jobs/quick-seat')
+      create(:title, company: company, position_major_level: position_major_level,
+                     external_title: 'Unfiled Quick Seat Title').tap do |unfiled_title|
+        create(:seat, :open, title: unfiled_title, seat_needed_by: Date.current)
+      end
+
+      get organization_seats_path(company, view: 'quick_view')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('seats-quick-view-layout')
+      expect(response.body).to include('quick-view-folder')
+      expect(response.body).to include('Seat Parent')
+      expect(response.body).to include('Seat Child')
+      expect(response.body).to include('No Department')
+      expect(response.body).to include('Nested Quick Seat Title')
+      expect(response.body).to include(seats_quick_view_organization_title_path(company, nested_title))
+      expect(response.body).to include(quick_view_organization_seat_path(company, nested_seat))
+      expect(response.body).to include('Select a title or seat to preview it here.')
+      expect(response.body).not_to include('https://example.com/jobs/quick-seat')
+
+      get organization_seats_path(company, view: 'quick_view', qv_title: nested_title.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Nested Quick Seat Title')
+      expect(response.body).to include('Major level')
+      expect(response.body).to include(nested_seat.display_name)
+      expect(response.body).to include('Open full page')
+      expect(response.body).to include(organization_title_path(company, nested_title))
+      expect(response.body).to include('is-selected')
+
+      get organization_seats_path(company, view: 'quick_view', seat: nested_seat.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(nested_seat.display_name)
+      expect(response.body).to include('https://example.com/jobs/quick-seat')
+      expect(response.body).to include('Open full page')
+      expect(response.body).to include(organization_seat_path(company, nested_seat))
+      expect(response.body).to include('is-selected')
+
+      get quick_view_organization_seat_path(company, nested_seat),
+          headers: { 'Turbo-Frame' => 'seats_quick_view' }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('seats_quick_view')
+      expect(response.body).to include(nested_seat.display_name)
+      expect(response.body).to include('https://example.com/jobs/quick-seat')
+
+      get quick_view_organization_seat_path(company, nested_seat)
+      expect(response).to redirect_to(organization_seats_path(company, view: 'quick_view', seat: nested_seat.id))
+
+      get seats_quick_view_organization_title_path(company, nested_title),
+          headers: { 'Turbo-Frame' => 'seats_quick_view' }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Nested Quick Seat Title')
+      expect(response.body).to include('Open full page')
+
+      get seats_quick_view_organization_title_path(company, nested_title)
+      expect(response).to redirect_to(organization_seats_path(company, view: 'quick_view', qv_title: nested_title.id))
+    end
+
+    it 'keeps Quick View available from customize view' do
+      get customize_view_organization_seats_path(company)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('view_quick_view')
+      expect(response.body).to include('Quick View')
+
+      patch update_view_organization_seats_path(company),
+            params: { view: 'quick_view' }
+      expect(response).to have_http_status(:redirect)
+      expect(response.location).to include('view=quick_view')
+
+      get organization_seats_path(company, view: 'quick_view')
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('seats-quick-view-layout')
+    end
+
     it 'keeps the spotlight footer when spotlight is none' do
       get organization_seats_path(company, spotlight: 'none')
 

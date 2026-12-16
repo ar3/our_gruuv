@@ -124,6 +124,11 @@
             = label_tag 'view_seat_maap_health', class: 'form-check-label' do
               %i.bi.bi-heart-pulse.me-2
               MAAP Maturity/Health View
+          .form-check
+            = radio_button_tag 'view', 'quick_view', @current_view == 'quick_view', class: 'form-check-input', id: 'view_quick_view'
+            = label_tag 'view_quick_view', class: 'form-check-label' do
+              %i.bi.bi-layout-sidebar.me-2
+              Quick View
   .row
     .col-md-4
       .mb-4

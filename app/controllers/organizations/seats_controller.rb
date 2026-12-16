@@ -1,7 +1,7 @@
 class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseController
   include ClarityLibraryObjectLinking
 
-  before_action :set_seat, only: [:show, :edit, :update, :reconcile, :manage_titles, :update_titles, :archive, :execute_archive, :restore, :choose_clarity_document, :link_clarity_documents]
+  before_action :set_seat, only: [:show, :edit, :update, :reconcile, :manage_titles, :update_titles, :archive, :execute_archive, :restore, :choose_clarity_document, :link_clarity_documents, :quick_view]
   before_action :set_related_data, only: [:new, :edit, :create, :update]
 
   def index
@@ -45,8 +45,8 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
         end
       end
       
-      # For table and table_with_employee views, group by department
-      if ['table', 'table_with_employee'].include?(query.current_view)
+      # For table, table_with_employee, and quick_view, group by department
+      if ['table', 'table_with_employee', 'quick_view'].include?(query.current_view)
         # Eager load title and department to avoid N+1 queries
         @filtered_seats = filtered_seats.includes(title: :department).to_a
         
@@ -88,6 +88,17 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
     @has_active_filters = query.has_active_filters?
 
     @spotlight_stats = calculate_spotlight_stats
+
+    if @current_view == "quick_view"
+      @seats_quick_view_tree = Seats::QuickViewTree.build(@filtered_seats)
+      @quick_view_seat = load_quick_view_seat
+      @quick_view_title = @quick_view_seat.present? ? nil : load_quick_view_title
+      @quick_view_title_seats = if @quick_view_title.present?
+        @filtered_seats.select { |seat| seat.title_id == @quick_view_title.id }
+      else
+        []
+      end
+    end
     
     # Create debug data if debug parameter is present
     if params[:debug] == 'true'
@@ -99,6 +110,17 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
     end
     
     render layout: determine_layout
+  end
+
+  def quick_view
+    authorize @seat, :show?
+    @seat = Seat.for_organization(organization)
+      .includes(:title, :titles, :team, title: :department, employment_tenures: { company_teammate: :person })
+      .find(params[:id])
+    unless turbo_frame_request?
+      redirect_to organization_seats_path(organization, view: "quick_view", seat: @seat.id)
+      return
+    end
   end
 
   def show
@@ -317,6 +339,24 @@ class Organizations::SeatsController < Organizations::OrganizationNamespaceBaseC
   rescue ActiveRecord::RecordNotFound
     flash[:error] = "Seat not found"
     redirect_to organization_seats_path(organization)
+  end
+
+  def load_quick_view_seat
+    selected_id = params[:seat].presence
+    return if selected_id.blank?
+
+    Seat.for_organization(organization)
+      .includes(:title, :titles, :team, title: :department, employment_tenures: { company_teammate: :person })
+      .find_by(id: selected_id)
+  end
+
+  def load_quick_view_title
+    selected_id = params[:qv_title].presence
+    return if selected_id.blank?
+
+    organization.titles
+      .includes(:department, :position_major_level)
+      .find_by(id: selected_id)
   end
 
   def set_clarity_link_object!

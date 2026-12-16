@@ -1,0 +1,74 @@
+- seat = local_assigns.fetch(:seat)
+- title = seat.title
+- active_tenure = seat.employment_tenures.active.first
+- summary = seat.summary.to_s.strip
+- organization = @organization
+
+= turbo_frame_tag "seats_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    %h2.h4.mb-0= seat.display_name
+    = link_to "Open full page",
+              organization_seat_path(organization, seat),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  .mb-3
+    %h6.text-muted.mb-1 Status
+    %p.mb-0
+      %span.badge{class: seat_state_badge_class(seat.state)}= seat.state_display_label
+      - if active_tenure
+        %span.ms-2
+          Filled by
+          = active_tenure.teammate.person.display_name
+      - else
+        %span.ms-2.text-muted Unfilled
+
+  .mb-3
+    %h6.text-muted.mb-1 Titles
+    - titles = seat.associated_titles
+    - if titles.any?
+      %p.mb-0= titles.map(&:external_title).join(", ")
+    - else
+      %p.mb-0.text-muted —Not selected—
+
+  .mb-3
+    %h6.text-muted.mb-1 Department
+    - department = title&.department
+    - if department.present?
+      %p.mb-0= department.display_name
+    - else
+      %p.mb-0.text-muted No Department
+
+  .mb-3
+    %h6.text-muted.mb-1 Team
+    - if seat.team.present?
+      %p.mb-0= seat.team.display_name
+    - else
+      %p.mb-0.text-muted —Not selected—
+
+  .mb-3
+    %h6.text-muted.mb-1 Needed by
+    %p.mb-0= seat.seat_needed_by.strftime("%B %d, %Y")
+
+  .mb-3
+    %h6.text-muted.mb-1 Job classification
+    %p.mb-0= seat.job_classification.presence || "—"
+
+  .mb-3
+    %h6.text-muted.mb-1 Summary
+    - if summary.present?
+      .markdown-content.markdown-content--bordered= render_markdown(summary)
+    - else
+      %p.mb-0.text-muted
+        %em No summary provided
+
+  .mb-0
+    %h6.text-muted.mb-1 Job posting URL
+    - if seat.job_posting_url.present?
+      %p.mb-0
+        = link_to seat.job_posting_url, seat.job_posting_url, class: "text-decoration-none", target: "_blank", rel: "noopener noreferrer", data: { turbo_frame: "_top" }
+    - else
+      %p.mb-0.text-muted
+        Not set
+        - if seat.open?
+          %span.badge.text-bg-warning.ms-2 Needed for Open seats

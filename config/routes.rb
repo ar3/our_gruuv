@@ -928,6 +928,7 @@ Rails.application.routes.draw do
         get :link_clarity_documents
         patch :link_clarity_documents
         get :quick_view
+        get :seats_quick_view
       end
       resources :maap_proposals, module: :titles do
         member do
@@ -1208,6 +1209,7 @@ Rails.application.routes.draw do
         get :choose_clarity_document
         get :link_clarity_documents
         patch :link_clarity_documents
+        get :quick_view
       end
       resources :maap_proposals, module: :seats do
         member do
