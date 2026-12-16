@@ -24,8 +24,8 @@ module Teams
     DEFAULT_DIRECTION = "asc"
     SPOTLIGHTS = %w[confidence_overview none].freeze
     DEFAULT_SPOTLIGHT = "confidence_overview"
-    TEAM_TYPE_FILTERS = %w[general all].freeze
-    DEFAULT_TEAM_TYPES = "general"
+    TEAM_TYPE_FILTERS = Teams::TeamTypeFilter::PRESETS.keys.freeze
+    DEFAULT_TEAM_TYPES = Teams::TeamTypeFilter::DEFAULT_KEY
 
     Result = Struct.new(
       :teams,
@@ -36,6 +36,7 @@ module Teams
       :spotlight,
       :member_of_me,
       :team_types,
+      :team_type_filter,
       :confidence_by_team_id,
       :style_data_by_team_id,
       :spotlight_stats,
@@ -65,6 +66,7 @@ module Teams
         spotlight: spotlight,
         member_of_me: member_of_me?,
         team_types: team_types,
+        team_type_filter: team_type_filter,
         confidence_by_team_id: confidence_by_team_id,
         style_data_by_team_id: style_data_for(teams),
         spotlight_stats: spotlight_stats_for(teams, confidence_by_team_id)
@@ -82,9 +84,7 @@ module Teams
         .includes(:team_members, :company_teammates, :huddles, department: { profile_image_attachment: :blob })
         .with_attached_profile_image
 
-      unless team_types == "all"
-        scope = scope.general
-      end
+      scope = scope.where(team_type: team_type_filter.types)
 
       if member_of_me? && @current_teammate
         member_team_ids = TeamMember.where(company_teammate_id: @current_teammate.id).select(:team_id)
@@ -246,8 +246,12 @@ module Teams
       self.class.normalize(@params[:spotlight], SPOTLIGHTS, DEFAULT_SPOTLIGHT)
     end
 
+    def team_type_filter
+      @team_type_filter ||= TeamTypeFilter.from_params(@params)
+    end
+
     def team_types
-      self.class.normalize(@params[:team_types], TEAM_TYPE_FILTERS, DEFAULT_TEAM_TYPES)
+      team_type_filter.key
     end
 
     def member_of_me?

@@ -8,6 +8,11 @@ RSpec.describe Teams::IndexFilterDisplay do
     expect(pills.map(&:label)).to eq(["Just my teams", "All team types"])
   end
 
+  it "labels a single preset and a custom type mix" do
+    expect(described_class.pills(params: { team_types: "short_lived" }).map(&:label)).to eq(["Short-lived only"])
+    expect(described_class.pills(params: { team_types: %w[long_lived library_co_owners] }).map(&:label)).to eq(["Long-lived", "Library co-owners"])
+  end
+
   it "returns no pills for default chrome" do
     expect(described_class.pills(params: { view: "goals_grouped", sort: "name" })).to eq([])
   end

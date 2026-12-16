@@ -1,0 +1,11 @@
+-# locals: filter:, path_for:
+- filter = local_assigns.fetch(:filter)
+- path_for = local_assigns.fetch(:path_for)
+= render "organizations/goals/spotlight_footer_link_dropdown",
+         label: "Team types",
+         icon: "diagram-3",
+         current_label: filter.label,
+         current_value: filter.key,
+         options: Teams::TeamTypeFilter::DROPDOWN_OPTIONS,
+         path_for: path_for,
+         menu_end: false

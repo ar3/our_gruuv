@@ -19,16 +19,18 @@ RSpec.describe TeamsHealth::Overview do
     goal
   end
 
-  it "defaults to general teams and scores overall health as the worse indicator" do
+  it "defaults to long-lived and short-lived teams and scores overall health as the worse indicator" do
     healthy_team = create(:team, company: company, name: "Healthy")
     empty_docs_team = create(:team, company: company, name: "No docs")
     warning_docs_team = create(:team, company: company, name: "Stale docs")
+    create(:team, :short_lived, company: company, name: "Launch Crew")
     create(:team, :library_co_owners, company: company, name: "Library owners")
     create(:team, company: company, name: "Archived", deleted_at: Time.current)
 
     started_team_goal(healthy_team, checked_at: 2.days.ago)
     started_team_goal(empty_docs_team, checked_at: 2.days.ago)
     started_team_goal(warning_docs_team, checked_at: 2.days.ago)
+    started_team_goal(Team.find_by!(name: "Launch Crew"), checked_at: 2.days.ago)
 
     create(
       :document,
@@ -44,9 +46,9 @@ RSpec.describe TeamsHealth::Overview do
 
     result = described_class.new(organization: company).call
 
-    expect(result.team_types).to eq("general")
-    expect(result.total_teams).to eq(3)
-    expect(result.rows.map { |row| row.team.name }).to contain_exactly("Healthy", "No docs", "Stale docs")
+    expect(result.team_types).to eq("operating")
+    expect(result.total_teams).to eq(4)
+    expect(result.rows.map { |row| row.team.name }).to contain_exactly("Healthy", "No docs", "Stale docs", "Launch Crew")
 
     healthy_row = result.rows.find { |row| row.team == healthy_team }
     empty_docs_row = result.rows.find { |row| row.team == empty_docs_team }
@@ -66,7 +68,7 @@ RSpec.describe TeamsHealth::Overview do
     expect(warning_docs_row.doc_count).to eq(1)
     expect(warning_docs_row.overall_status).to eq(EngagementHealth::WARNING)
 
-    expect(result.healthy_count).to eq(2)
+    expect(result.healthy_count).to eq(3)
     expect(result.warning_count).to eq(1)
     expect(result.needs_attention_count).to eq(0)
   end

@@ -36,7 +36,12 @@ module TeamsHealthHelper
 
   def teams_health_path_with(organization, team_types:)
     query = {}
-    query[:team_types] = "all" if team_types.to_s == "all"
+    key = team_types.to_s
+    query[:team_types] = key unless key.blank? || key == Teams::TeamTypeFilter::DEFAULT_KEY || Teams::TeamTypeFilter::LEGACY_DEFAULT_KEYS.include?(key)
     organization_teams_health_path(organization, query)
+  end
+
+  def teams_health_show_type_badge?
+    (@team_type_filter || @overview&.team_type_filter)&.mixed?
   end
 end

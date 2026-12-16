@@ -2,9 +2,10 @@ class Team < ApplicationRecord
   include HasProfileImage
   include PgSearch::Model
 
-  TEAM_TYPES = %w[general library_co_owners maap_maintainers].freeze
+  TEAM_TYPES = %w[long_lived short_lived library_co_owners maap_maintainers].freeze
   TEAM_TYPE_LABELS = {
-    "general" => "General",
+    "long_lived" => "Long-lived",
+    "short_lived" => "Short-lived",
     "library_co_owners" => "Library co-owners",
     "maap_maintainers" => "MAAP Maintainers"
   }.freeze
@@ -38,7 +39,10 @@ class Team < ApplicationRecord
   # Convenience scopes
   scope :ordered, -> { order(:name) }
   scope :for_company, ->(company) { where(company: company) }
-  scope :general, -> { where(team_type: "general") }
+  scope :long_lived, -> { where(team_type: "long_lived") }
+  scope :short_lived, -> { where(team_type: "short_lived") }
+  scope :operating, -> { where(team_type: %w[long_lived short_lived]) }
+  scope :administrative, -> { where(team_type: %w[library_co_owners maap_maintainers]) }
   scope :library_co_owners, -> { where(team_type: "library_co_owners") }
   scope :maap_maintainers, -> { where(team_type: "maap_maintainers") }
 
@@ -76,16 +80,28 @@ class Team < ApplicationRecord
     TEAM_TYPE_LABELS[team_type] || team_type.to_s.humanize
   end
 
+  def long_lived?
+    team_type == "long_lived"
+  end
+
+  def short_lived?
+    team_type == "short_lived"
+  end
+
+  def operating?
+    long_lived? || short_lived?
+  end
+
+  def administrative?
+    library_co_owners? || maap_maintainers?
+  end
+
   def library_co_owners?
     team_type == "library_co_owners"
   end
 
   def maap_maintainers?
     team_type == "maap_maintainers"
-  end
-
-  def general?
-    team_type == "general"
   end
 
   # For URL generation (friendly URLs)

@@ -115,8 +115,17 @@ module TeamsIndexHelper
     end
   end
 
-  def teams_index_show_type_badge?(team)
-    team.team_type.to_s != "general" || params[:team_types].to_s == "all"
+  def teams_index_team_type_filter
+    @team_type_filter || Teams::TeamTypeFilter.from_params(params)
+  end
+
+  def teams_index_show_type_badge?(_team = nil)
+    teams_index_team_type_filter.mixed?
+  end
+
+  def teams_index_team_type_path(organization, preset)
+    value = preset.to_s == Teams::TeamTypeFilter::DEFAULT_KEY ? nil : preset
+    teams_index_path_with(organization, team_types: value)
   end
 
   def teams_index_lifecycle_view?(view = @view_style)

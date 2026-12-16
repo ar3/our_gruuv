@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_14_111055) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_16_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -2581,7 +2581,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_14_111055) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "department_id"
-    t.string "team_type", default: "general", null: false
+    t.string "team_type", default: "long_lived", null: false
     t.index ["company_id"], name: "index_teams_on_company_id"
     t.index ["deleted_at"], name: "index_teams_on_deleted_at"
     t.index ["department_id"], name: "index_teams_on_department_id"

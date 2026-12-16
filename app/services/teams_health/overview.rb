@@ -5,8 +5,8 @@ module TeamsHealth
   # Confidence and Team-owned Clarity document freshness. Overall status is
   # the worse of those two indicators. No owned docs is Healthy.
   class Overview
-    TEAM_TYPE_FILTERS = %w[general all].freeze
-    DEFAULT_TEAM_TYPES = "general"
+    TEAM_TYPE_FILTERS = Teams::TeamTypeFilter::PRESETS.keys.freeze
+    DEFAULT_TEAM_TYPES = Teams::TeamTypeFilter::DEFAULT_KEY
 
     Row = Struct.new(
       :team,
@@ -21,6 +21,7 @@ module TeamsHealth
 
     Result = Struct.new(
       :team_types,
+      :team_type_filter,
       :rows,
       :teams_by_department,
       :total_teams,
@@ -33,12 +34,17 @@ module TeamsHealth
     )
 
     def self.normalize_team_types(value)
-      TEAM_TYPE_FILTERS.include?(value.to_s) ? value.to_s : DEFAULT_TEAM_TYPES
+      Teams::TeamTypeFilter.from_params(team_types: value).key
     end
 
-    def initialize(organization:, team_types: nil, reference_time: Time.current)
+    def initialize(organization:, team_types: nil, params: nil, reference_time: Time.current)
       @organization = organization
-      @team_types = self.class.normalize_team_types(team_types)
+      @team_type_filter = if params
+        Teams::TeamTypeFilter.from_params(params)
+      else
+        Teams::TeamTypeFilter.from_params(team_types: team_types)
+      end
+      @team_types = @team_type_filter.key
       @reference_time = reference_time
     end
 
@@ -50,6 +56,7 @@ module TeamsHealth
 
       Result.new(
         team_types: @team_types,
+        team_type_filter: @team_type_filter,
         rows: rows,
         teams_by_department: group_by_department(rows),
         total_teams: total,
@@ -64,9 +71,9 @@ module TeamsHealth
     private
 
     def load_teams
-      scope = Team.for_company(@organization).active.includes(:department)
-      scope = scope.general unless @team_types == "all"
-      scope.ordered.to_a
+      Team.for_company(@organization).active.includes(:department)
+        .where(team_type: @team_type_filter.types)
+        .ordered.to_a
     end
 
     def build_rows(teams)

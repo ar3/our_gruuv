@@ -35,6 +35,9 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('Update Team')
       expect(response.body).to include(organization_team_path(organization, team))
       expect(response.body).to include('Profile picture')
+      expect(response.body).to include('Team type')
+      expect(response.body).to include('Long-lived')
+      expect(response.body).to include('Short-lived')
     end
 
     it 'includes department select when organization has departments' do
@@ -247,8 +250,9 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Goals-focused with team listed")
       expect(response.body).to include("Outcomes-focused with assignments")
       expect(response.body).to include("Started Team Goals")
-      expect(response.body).to include("General teams")
+      expect(response.body).to include("Long-lived and short-lived")
       expect(response.body).to include("All team types")
+      expect(response.body).to include("Team types:")
       expect(response.body).to include("Filters:")
       expect(response.body).to include("team-sort-direction")
       expect(response.body).not_to include(">Direction:<")
@@ -268,16 +272,40 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Modify Filters")
     end
 
-    it "hides special team types by default and shows them with a badge when asked" do
+    it "hides administrative team types by default and shows mixed-view type badges" do
       special = create(:team, :library_co_owners, company: organization, name: "Library Co-owners Bench")
+      short_lived = create(:team, :short_lived, company: organization, name: "Launch Crew")
       get organization_teams_path(organization)
       expect(response).to have_http_status(:success)
       expect(response.body).not_to include(special.name)
+      expect(response.body).to include(short_lived.name)
+      expect(response.body).to include("Long-lived")
+      expect(response.body).to include("Short-lived")
 
       get organization_teams_path(organization, team_types: "all")
       expect(response.body).to include(special.name)
       expect(response.body).to include("Library co-owners")
       expect(response.body).to include("All team types")
+
+      get organization_teams_path(organization, team_types: "library_co_owners")
+      expect(response.body).to include(special.name)
+      expect(response.body).to include("Library co-owners only")
+      expect(response.body).not_to include(short_lived.name)
+    end
+
+    it "lists a custom checkbox mix of team types" do
+      long_lived = create(:team, company: organization, name: "Standing Squad")
+      library = create(:team, :library_co_owners, company: organization, name: "Doc owners")
+      create(:team, :short_lived, company: organization, name: "Launch Crew")
+
+      get organization_teams_path(organization, team_types: %w[long_lived library_co_owners])
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(long_lived.name)
+      expect(response.body).to include(library.name)
+      expect(response.body).not_to include("Launch Crew")
+      expect(response.body).to include("Custom team types")
+      expect(response.body).to include("Long-lived")
+      expect(response.body).to include("Library co-owners")
     end
 
     it "renders the huddle-focused view" do
@@ -359,7 +387,11 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Customize Teams View")
       expect(response.body).to include("Just my teams")
-      expect(response.body).to include("All team types")
+      expect(response.body).to include("Leave all unchecked to include every type.")
+      expect(response.body).to include("Long-lived")
+      expect(response.body).to include("Short-lived")
+      expect(response.body).to include("Library co-owners")
+      expect(response.body).to include("MAAP Maintainers")
       expect(response.body).to include("Goals-focused with team listed")
       expect(response.body).to include("Goals past, present, and future")
       expect(response.body).to include("Outcomes-focused with team listed")
@@ -388,6 +420,78 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
           spotlight: "none"
         )
       )
+    end
+
+    it "treats unchecked or fully checked type boxes as all team types" do
+      patch update_view_organization_teams_path(organization), params: {
+        view: "goals_grouped",
+        sort: "name",
+        direction: "asc",
+        spotlight: "confidence_overview"
+      }
+      expect(response).to redirect_to(organization_teams_path(organization, team_types: "all", view: "goals_grouped", sort: "name", direction: "asc", spotlight: "confidence_overview"))
+
+      patch update_view_organization_teams_path(organization), params: {
+        team_types: Team::TEAM_TYPES,
+        view: "goals_grouped",
+        sort: "name",
+        direction: "asc",
+        spotlight: "confidence_overview"
+      }
+      expect(response).to redirect_to(organization_teams_path(organization, team_types: "all", view: "goals_grouped", sort: "name", direction: "asc", spotlight: "confidence_overview"))
+    end
+
+    it "keeps the default operating types without a team_types param" do
+      patch update_view_organization_teams_path(organization), params: {
+        team_types: %w[long_lived short_lived],
+        view: "goals_grouped",
+        sort: "name",
+        direction: "asc",
+        spotlight: "confidence_overview"
+      }
+      expect(response).to redirect_to(
+        organization_teams_path(
+          organization,
+          view: "goals_grouped",
+          sort: "name",
+          direction: "asc",
+          spotlight: "confidence_overview"
+        )
+      )
+    end
+
+    it "keeps a custom checkbox mix of team types" do
+      patch update_view_organization_teams_path(organization), params: {
+        team_types: %w[short_lived maap_maintainers],
+        view: "goals_grouped",
+        sort: "name",
+        direction: "asc",
+        spotlight: "confidence_overview"
+      }
+      expect(response).to redirect_to(
+        organization_teams_path(
+          organization,
+          team_types: %w[short_lived maap_maintainers],
+          view: "goals_grouped",
+          sort: "name",
+          direction: "asc",
+          spotlight: "confidence_overview"
+        )
+      )
+    end
+  end
+
+  describe "GET /organizations/:organization_id/teams/new" do
+    it "renders the new team form with duration and administrative types" do
+      get new_organization_team_path(organization)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("New Team")
+      expect(response.body).to include("Team type")
+      expect(response.body).to include("Long-lived")
+      expect(response.body).to include("Short-lived")
+      expect(response.body).to include("Library co-owners")
+      expect(response.body).to include("MAAP Maintainers")
+      expect(response.body).to include("Create Team")
     end
   end
 

@@ -14,6 +14,12 @@ RSpec.describe Team, type: :model do
     it { should validate_presence_of(:name) }
     it { should validate_presence_of(:company) }
 
+    it 'accepts duration and administrative team types' do
+      expect(build(:team, team_type: 'long_lived')).to be_valid
+      expect(build(:team, :short_lived)).to be_valid
+      expect(build(:team, team_type: 'general')).not_to be_valid
+    end
+
     it 'rejects a non-image profile picture' do
       team = build(:team)
       team.profile_image.attach(

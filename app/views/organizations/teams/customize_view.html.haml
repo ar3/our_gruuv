@@ -26,13 +26,12 @@
 
           %hr.my-3
           %label.form-label.fw-bold Team types
+          %p.small.text-muted.mb-3 Select all that apply. Leave all unchecked to include every type.
           .mb-0
-            .form-check
-              = radio_button_tag "team_types", "general", @team_types_filter != "all", class: "form-check-input", id: "team_types_general"
-              = label_tag "team_types_general", "General teams", class: "form-check-label"
-            .form-check
-              = radio_button_tag "team_types", "all", @team_types_filter == "all", class: "form-check-input", id: "team_types_all"
-              = label_tag "team_types_all", "All team types", class: "form-check-label"
+            - Team::TEAM_TYPES.each do |type|
+              .form-check
+                = check_box_tag "team_types[]", type, @team_type_filter.checkbox_selected?(type), class: "form-check-input", id: "team_types_#{type}"
+                = label_tag "team_types_#{type}", Team::TEAM_TYPE_LABELS[type], class: "form-check-label"
 
   .row
     .col-md-4

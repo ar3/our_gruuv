@@ -1039,7 +1039,8 @@ class Organizations::ClarityDocumentsController < Organizations::OrganizationNam
 
     all_teams = @organization.teams.active.includes(:department).to_a
     grouped.concat(viewer_team_optgroups(all_teams.select(&:library_co_owners?), owner_key, "Library co-owners teams", creating: creating))
-    grouped.concat(viewer_team_optgroups(all_teams.select(&:general?), owner_key, "General teams", creating: creating))
+    grouped.concat(viewer_team_optgroups(all_teams.select(&:long_lived?), owner_key, "Long-lived teams", creating: creating))
+    grouped.concat(viewer_team_optgroups(all_teams.select(&:short_lived?), owner_key, "Short-lived teams", creating: creating))
     grouped.concat(viewer_team_optgroups(all_teams.select(&:maap_maintainers?), owner_key, "MAAP Maintainers teams", creating: creating))
 
     departments = @organization.departments.filter_map do |department|

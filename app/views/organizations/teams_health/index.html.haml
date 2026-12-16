@@ -56,13 +56,10 @@
             %small.text-muted.d-block.mb-2
               %i.bi.bi-funnel.me-1
               Filters:
-              - if @team_types == "all"
-                %span.badge.rounded-pill.text-bg-secondary.me-1 All team types
-              - else
-                %span.badge.rounded-pill.text-bg-secondary.me-1 General teams
-            .btn-group{role: "group", "aria-label" => "Team type filter"}
-              = link_to "General teams", teams_health_path_with(@organization, team_types: "general"), class: "btn btn-sm #{@team_types == 'all' ? 'btn-outline-secondary' : 'btn-primary'}"
-              = link_to "All team types", teams_health_path_with(@organization, team_types: "all"), class: "btn btn-sm #{@team_types == 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
+              %span.badge.rounded-pill{class: @team_type_filter.default? ? "text-bg-light border text-muted" : "text-bg-secondary"}= @team_type_filter.label
+            = render "organizations/teams/team_type_filter_dropdown",
+                     filter: @team_type_filter,
+                     path_for: ->(value) { teams_health_path_with(@organization, team_types: value) }
           .col-md-7
             .small.text-muted
               - teams_health_definition_lines.each do |line|
@@ -83,7 +80,7 @@
       .alert.alert-info.mb-0
         %i.bi.bi-info-circle.me-2
         No teams in this view.
-        - if @team_types != "all"
+        - unless @team_type_filter.all?
           = link_to "Show all team types", teams_health_path_with(@organization, team_types: "all"), class: "alert-link ms-1"
     - else
       - @overview.teams_by_department.each do |department, rows|
@@ -116,7 +113,7 @@
                     %tr
                       %td
                         = link_to row.team.name, organization_team_path(@organization, row.team), class: "text-decoration-none fw-semibold"
-                        - if @team_types == "all" && !row.team.general?
+                        - if teams_health_show_type_badge?
                           %span.badge.bg-light.text-dark.border.ms-1= row.team.team_type_label
                       %td
                         %span.badge{class: teams_health_status_badge_class(row.overall_status)}= teams_health_status_label(row.overall_status)

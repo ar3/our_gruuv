@@ -30,8 +30,9 @@ RSpec.describe "Teams Health", type: :request do
       expect(response.body).to include("Needs Attention")
       expect(response.body).to include("Team Goal Confidence")
       expect(response.body).to include("Owned documents")
-      expect(response.body).to include("General teams")
+      expect(response.body).to include("Long-lived and short-lived")
       expect(response.body).to include("All team types")
+      expect(response.body).to include("Team types:")
       expect(response.body).to include("Alpha Squad")
       expect(response.body).to include(organization_team_path(company, team))
       expect(response.body).not_to include("Library owners")
@@ -52,6 +53,24 @@ RSpec.describe "Teams Health", type: :request do
       expect(response.body).to include("Library owners")
       expect(response.body).to include(organization_team_path(company, library_team))
       expect(response.body).to include("All team types")
+    end
+
+    it "includes short-lived teams by default and can narrow to one type" do
+      create(:team, company: company, name: "Alpha Squad")
+      create(:team, :short_lived, company: company, name: "Launch Crew")
+      create(:team, :library_co_owners, company: company, name: "Library owners")
+
+      get organization_teams_health_path(company)
+      expect(response.body).to include("Alpha Squad")
+      expect(response.body).to include("Launch Crew")
+      expect(response.body).not_to include("Library owners")
+      expect(response.body).to include("Long-lived")
+      expect(response.body).to include("Short-lived")
+
+      get organization_teams_health_path(company, team_types: "short_lived")
+      expect(response.body).to include("Launch Crew")
+      expect(response.body).not_to include("Alpha Squad")
+      expect(response.body).to include("Short-lived only")
     end
   end
 end

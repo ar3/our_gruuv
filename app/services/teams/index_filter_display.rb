@@ -22,8 +22,16 @@ module Teams
     def pills
       result = []
       result << Pill.new(key: "member_of", label: "Just my teams") if @params[:member_of].to_s == "me"
-      if @params[:team_types].to_s == "all"
-        result << Pill.new(key: "team_types", label: "All team types")
+
+      filter = TeamTypeFilter.from_params(@params)
+      unless filter.default?
+        if filter.key == "custom"
+          filter.types.each do |type|
+            result << Pill.new(key: "team_types", label: Team::TEAM_TYPE_LABELS[type] || type.humanize)
+          end
+        else
+          result << Pill.new(key: "team_types", label: filter.label)
+        end
       end
 
       leftover = @params.keys.map(&:to_s) - NON_FILTER_KEYS - %w[member_of team_types]

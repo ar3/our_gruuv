@@ -71,16 +71,16 @@
                 - filter_pills.each do |pill|
                   %span.badge.rounded-pill.text-bg-secondary.me-1= pill.label
               - else
-                %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1 General teams
+                %span.badge.rounded-pill.text-bg-light.border.text-muted.me-1 Long-lived and short-lived
               = link_to "Modify Filters", customize_view_organization_teams_path(@organization, customize_params), class: "link-secondary small ms-1"
             .spotlight-footer-quick-filter.mt-2.mb-0
               .btn-group.btn-group-xs{role: "group", "aria-label" => "Team membership filter"}
                 = link_to "Show all Teams", teams_index_path_with(@organization, member_of: nil), class: "btn #{@my_teams_filter ? 'btn-outline-secondary' : 'btn-primary'}"
                 = link_to "Show Just My Teams", teams_index_path_with(@organization, member_of: "me"), class: "btn #{@my_teams_filter ? 'btn-primary' : 'btn-outline-secondary'}"
             .spotlight-footer-quick-filter.mt-2.mb-0
-              .btn-group.btn-group-xs{role: "group", "aria-label" => "Team type filter"}
-                = link_to "General teams", teams_index_path_with(@organization, team_types: nil), class: "btn #{@team_types_filter == 'all' ? 'btn-outline-secondary' : 'btn-primary'}"
-                = link_to "All team types", teams_index_path_with(@organization, team_types: "all"), class: "btn #{@team_types_filter == 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
+              = render "organizations/teams/team_type_filter_dropdown",
+                       filter: @team_type_filter,
+                       path_for: ->(value) { teams_index_team_type_path(@organization, value) }
           .col-md-6.text-md-end.mt-2.mt-md-0
             = render "organizations/goals/spotlight_footer_link_dropdown",
                      label: "View",
@@ -149,7 +149,7 @@
             You're not a member of any teams yet.
             = link_to "View all teams", organization_teams_path(@organization), class: "alert-link"
           - else
-            This organization doesn't have any general teams in this view yet.
+            This organization doesn't have any matching teams in this view yet.
             Create your first team to get started!
         - if !@my_teams_filter && policy(@organization).manage_departments_and_teams?
           = link_to "Create First Team", new_organization_team_path(@organization), class: "btn btn-primary btn-sm"

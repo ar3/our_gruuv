@@ -33,8 +33,8 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     authorize @organization, :show?
     redirect_params = {}
     redirect_params[:member_of] = "me" if params[:member_of].to_s == "me"
-    team_types = Teams::IndexQuery.normalize(params[:team_types], Teams::IndexQuery::TEAM_TYPE_FILTERS, Teams::IndexQuery::DEFAULT_TEAM_TYPES)
-    redirect_params[:team_types] = team_types if team_types == "all"
+    team_type_filter = Teams::TeamTypeFilter.from_customize_params(params)
+    redirect_params[:team_types] = team_type_filter.query_param if team_type_filter.query_param
     redirect_params[:view] = Teams::IndexQuery.normalize(params[:view], Teams::IndexQuery::VIEW_STYLES, Teams::IndexQuery::DEFAULT_VIEW_STYLE)
     redirect_params[:sort] = Teams::IndexQuery.normalize(params[:sort], Teams::IndexQuery::SORTS, Teams::IndexQuery::DEFAULT_SORT)
     redirect_params[:direction] = Teams::IndexQuery.normalize(params[:direction], Teams::IndexQuery::DIRECTIONS, Teams::IndexQuery::DEFAULT_DIRECTION)
@@ -285,6 +285,7 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     @current_spotlight = result.spotlight
     @my_teams_filter = result.member_of_me
     @team_types_filter = result.team_types
+    @team_type_filter = result.team_type_filter
     @confidence_by_team_id = result.confidence_by_team_id
     @style_data_by_team_id = result.style_data_by_team_id
     @spotlight_stats = result.spotlight_stats
