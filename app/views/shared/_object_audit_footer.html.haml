@@ -1,0 +1,15 @@
+- organization = local_assigns.fetch(:organization)
+- record = local_assigns.fetch(:record)
+- created_name, created_at = object_audit_created_meta(record)
+- updated_name, updated_at = object_audit_last_updated_meta(record)
+
+%hr.mt-auto.pt-3.mb-2
+%small.text-muted.d-block
+  Created by #{created_name} on #{format_time_in_user_timezone(created_at)}
+  %br
+  Last updated by #{updated_name} on #{format_time_in_user_timezone(updated_at)}
+  %br
+  = link_to organization_paper_trail_path(organization, item_type: record.class.name, item_id: record.id), class: "text-decoration-none" do
+    %i.bi.bi-clock-history.me-1
+    View full change history
+  = render "shared/object_view_history_link", organization: organization, record: record

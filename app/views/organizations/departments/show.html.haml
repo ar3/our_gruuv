@@ -70,6 +70,7 @@
                 = link_to archive_organization_department_path(@organization, @department), method: :patch, class: "btn btn-outline-danger", data: { confirm: "Are you sure you want to archive this department?" } do
                   %i.bi.bi-archive.me-2
                   Archive
+            = render "shared/object_audit_footer", organization: @organization, record: @department
 
     = render "organizations/shared/object_linked_clarity_docs",
              object: @department,

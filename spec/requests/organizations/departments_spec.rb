@@ -97,6 +97,11 @@ RSpec.describe 'Organizations::Departments', type: :request do
       
       expect(response).to be_successful
       expect(response.body).to include(department.name)
+      expect(response.body).to include("View full change history")
+      expect(response.body).to include("Who has viewed this")
+      expect(response.body).to include("/view_history")
+      expect(response.body).to include("item_type=Department")
+      expect(response.body).to include("item_id=#{department.id}")
     end
 
     it 'places linked Clarity docs after Details and before Department Goals' do

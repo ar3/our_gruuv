@@ -73,3 +73,4 @@
       = link_to organization_paper_trail_path(@organization, item_type: "ClarityAlbum", item_id: @album.id), class: "text-decoration-none" do
         %i.bi.bi-clock-history.me-1
         View full change history
+      = render "shared/object_view_history_link", organization: @organization, record: @album

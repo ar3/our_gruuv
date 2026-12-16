@@ -252,6 +252,10 @@ RSpec.describe 'Organizations::Abilities', type: :request do
       expect(response.body).to include('/paper_trail')
       expect(response.body).to include('item_type=Ability')
       expect(response.body).to include("item_id=#{ability.id}")
+      expect(response.body).to include("Who has viewed this")
+      expect(response.body).to include("/view_history")
+      expect(response.body).to include("item_type=Ability")
+      expect(response.body).to include("item_id=#{ability.id}")
     end
 
     it 'renders three-band layout with uncarded essentials and empty first-rating alignment' do

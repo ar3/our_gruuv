@@ -1,0 +1,57 @@
+- subject = view_history_subject_label(@viewable)
+- parent_path = organization_auditable_show_path(@organization, @viewable)
+- view_history_path = organization_view_history_path(@organization, item_type: @viewable.class.name, item_id: @viewable.id)
+- page_help_id = "objectViewHistoryNotCurrentPageHelp"
+
+- content_for :title, "Haven’t viewed current version — #{subject}"
+
+- content_for :header do
+  .d-flex.flex-wrap.align-items-center.gap-2
+    %h1.mb-0.d-flex.align-items-center.gap-2
+      Haven’t viewed current version
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "Employed teammates who can see this object and have not opened the current version. Click for details."
+
+- content_for :go_back_link do
+  - crumbs = []
+  - if parent_path.present?
+    - crumbs << { label: subject, url: parent_path }
+  - else
+    - crumbs << { label: subject, url: nil }
+  - crumbs << { label: "Who has viewed this", url: view_history_path }
+  - crumbs << { label: "Haven’t viewed current version", url: nil }
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: crumbs)
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/view_histories/not_current_page_help"
+
+.row.justify-content-center
+  .col-12.col-xl-10
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-eye-slash.me-2
+          %span.text-muted.font-monospace.small.me-2= @viewable.class.name
+          %span= subject
+      .card-body
+        %p.small.text-muted.mb-0
+          Coverage time:
+          = format_time_in_user_timezone(@coverage_at)
+
+    .card.mb-4
+      .card-header
+        %h5.mb-0 Never viewed
+      .card-body
+        = render "organizations/view_histories/unread_table",
+                 rows: @never_viewed,
+                 empty_copy: "Every employed teammate who can see this object has a counted view."
+
+    .card
+      .card-header
+        %h5.mb-0 Viewed an earlier version
+      .card-body
+        = render "organizations/view_histories/unread_table",
+                 rows: @viewed_earlier,
+                 empty_copy: "No employed teammate last viewed an earlier version.",
+                 show_last_viewed: true

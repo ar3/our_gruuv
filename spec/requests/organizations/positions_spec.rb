@@ -358,6 +358,10 @@ RSpec.describe 'Organizations::Positions', type: :request do
       expect(response.body).to include('View full change history')
       expect(response.body).to include('item_type=Position')
       expect(response.body).to include("item_id=#{position.id}")
+      expect(response.body).to include("Who has viewed this")
+      expect(response.body).to include("/view_history")
+      expect(response.body).to include("item_type=Position")
+      expect(response.body).to include("item_id=#{position.id}")
     end
 
     it 'lists another position in the header switcher when multiple exist' do

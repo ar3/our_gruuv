@@ -326,6 +326,10 @@ RSpec.describe 'Organizations::Goals', type: :request do
       get organization_goal_path(organization, goal)
 
       expect(response).to have_http_status(:success)
+      expect(response.body).to include("Who has viewed this")
+      expect(response.body).to include("/view_history")
+      expect(response.body).to include("item_type=Goal")
+      expect(response.body).to include("item_id=#{goal.id}")
       expect(response.body).to include("owner_id=CompanyTeammate_#{teammate.id}")
       expect(response.body).not_to include('view=hierarchical-collapsible-hidden-checks')
       expect(response.body).to include('page-context-nav__breadcrumb')

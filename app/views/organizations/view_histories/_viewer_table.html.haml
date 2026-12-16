@@ -1,0 +1,19 @@
+- rows = local_assigns.fetch(:rows)
+- empty_copy = local_assigns.fetch(:empty_copy)
+
+- if rows.any?
+  .table-responsive
+    %table.table.table-sm.table-striped.align-middle.mb-0
+      %thead
+        %tr
+          %th Person
+          %th Last viewed
+          %th Views
+      %tbody
+        - rows.each do |row|
+          %tr
+            %td= view_history_person_name(row.person)
+            %td.text-nowrap.small= row.last_viewed_at.present? ? format_time_in_user_timezone(row.last_viewed_at) : "—"
+            %td= row.visit_count
+- else
+  %p.text-muted.mb-0= empty_copy

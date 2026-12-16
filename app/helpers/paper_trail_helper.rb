@@ -153,6 +153,8 @@ module PaperTrailHelper
       organization_talent_density_path(organization)
     when Document
       organization_clarity_document_path(organization, record)
+    when ClarityAlbum
+      organization_clarity_album_path(organization, record)
     when Block
       organization_clarity_document_path(organization, record.document)
     end

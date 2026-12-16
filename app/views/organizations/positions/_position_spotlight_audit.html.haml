@@ -12,3 +12,4 @@
   = link_to organization_paper_trail_path(org, item_type: 'Position', item_id: pos.id), class: 'text-decoration-none' do
     %i.bi.bi-clock-history.me-1
     View full change history
+  = render "shared/object_view_history_link", organization: org, record: pos

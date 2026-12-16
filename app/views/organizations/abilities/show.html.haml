@@ -116,6 +116,7 @@
               = link_to organization_paper_trail_path(@organization, item_type: 'Ability', item_id: @ability.id), class: 'text-decoration-none' do
                 %i.bi.bi-clock-history.me-1
                 View full change history
+              = render "shared/object_view_history_link", organization: @organization, record: @ability
 
         .card{ role: "region", "aria-labelledby": "ability-actions" }
           .card-header

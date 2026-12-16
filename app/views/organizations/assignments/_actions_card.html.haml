@@ -217,3 +217,4 @@
       = link_to organization_paper_trail_path(assignment_org, item_type: 'Assignment', item_id: @assignment.id), class: 'text-decoration-none' do
         %i.bi.bi-clock-history.me-1
         View full change history
+      = render "shared/object_view_history_link", organization: assignment_org, record: @assignment

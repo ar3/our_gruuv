@@ -1360,6 +1360,11 @@ RSpec.describe 'Organizations::Observations', type: :request do
       get organization_observation_path(organization, observation)
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Observation Details')
+      expect(response.body).to include("View full change history")
+      expect(response.body).to include("Who has viewed this")
+      expect(response.body).to include("/view_history")
+      expect(response.body).to include("item_type=Observation")
+      expect(response.body).to include("item_id=#{observation.id}")
       expect(response.body).to include('data-test-id="observation-edit-header"')
       expect(response.body).to include('aria-label="Edit Observation"')
 

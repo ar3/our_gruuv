@@ -1,0 +1,7 @@
+- organization = local_assigns.fetch(:organization)
+- record = local_assigns.fetch(:record)
+
+%br
+= link_to organization_view_history_path(organization, item_type: record.class.name, item_id: record.id), class: "text-decoration-none" do
+  %i.bi.bi-eye.me-1
+  Who has viewed this

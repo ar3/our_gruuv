@@ -1,0 +1,25 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Find employed teammates who can see this object and have not opened the current version.
+
+  %h3.fw-semibold.mb-2 Context
+  %p.mb-3
+    This list is the unread side of Who has viewed this. It uses the same show-page permission and the same counted page loads. It does not send reminders.
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %h5.fw-semibold.mb-2 How to read the lists
+  %ul.mb-3
+    %li
+      %strong Never viewed
+      lists employed teammates who can see the object and have no counted view.
+    %li
+      %strong Viewed an earlier version
+      lists employed teammates whose last counted view is before the coverage time.
+    %li People who viewed the current version stay on Who has viewed this.
+    %li Coverage time is last publish for Clarity documents and Observations, and Last updated for other objects.
+
+  %h5.fw-semibold.mb-2 Example
+  .border.rounded.p-3.bg-white.mb-0
+    %p.mb-1.fw-semibold Jordan P.
+    %p.small.text-muted.mb-0 Last viewed two weeks ago · listed under Viewed an earlier version after the latest update.

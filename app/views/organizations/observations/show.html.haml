@@ -613,3 +613,5 @@
                   %i.bi.bi-archive.me-2
                   Archive Observation
               %i.bi.bi-exclamation-triangle.text-warning{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need to be the observer to archive this observation"}
+
+          = render "shared/object_audit_footer", organization: @organization, record: @observation

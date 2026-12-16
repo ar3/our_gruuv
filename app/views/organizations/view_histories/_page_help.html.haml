@@ -1,0 +1,36 @@
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    See who has opened this object, how recently, and whether those views happened after the current version was published or last updated.
+
+  %h3.fw-semibold.mb-2 Context
+  %p.mb-3
+    Who has viewed this is the visit counterpart to change history. Anyone who can open the object show page can open this page. A counted view is a recorded page load, not proof that someone read or acknowledged the content.
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %h5.fw-semibold.mb-2 How to read the lists
+  %ul.mb-3
+    %li
+      %strong Viewed current version
+      lists people whose last counted view is at or after the coverage time.
+    %li
+      %strong All viewers
+      lists everyone with a counted view, including people who last viewed an earlier version.
+    %li
+      Last viewed and Views come from recorded page visits. Repeat loads of the same show URL add to Views.
+    %li
+      Use
+      %strong Haven’t viewed current version
+      for employed teammates who can see this object and still need to open the current version.
+
+  %h5.fw-semibold.mb-2 What counts as a view
+  %ul.mb-3
+    %li The object show page. Query strings are ignored. Slug variants of the same show action count.
+    %li Observations also count the public permalink.
+    %li Edit, quick view, manage, and change history pages do not count.
+    %li Coverage time is last publish for Clarity documents and Observations, and Last updated for other objects.
+
+  %h5.fw-semibold.mb-2 Example
+  .border.rounded.p-3.bg-white.mb-0
+    %p.mb-1.fw-semibold Amy C.
+    %p.small.text-muted.mb-0 Last viewed yesterday · 4 views · listed under Viewed current version after the latest publish.

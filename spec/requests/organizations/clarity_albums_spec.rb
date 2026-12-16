@@ -79,6 +79,10 @@ RSpec.describe "Organizations::ClarityAlbums", type: :request do
       expect(response.body).to include("Created by")
       expect(response.body).to include("Last updated by")
       expect(response.body).to include("View full change history")
+      expect(response.body).to include("Who has viewed this")
+      expect(response.body).to include("/view_history")
+      expect(response.body).to include("item_type=ClarityAlbum")
+      expect(response.body).to include("item_id=#{album.id}")
       expect(response.body.index("Actions")).to be < response.body.index("Created by")
       expect(response.body.index("Created by")).to be < response.body.index("Quick View")
     end

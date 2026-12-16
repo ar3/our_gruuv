@@ -203,6 +203,10 @@ Rails.application.routes.draw do
     # PaperTrail version history for auditable records (authorization uses each record's show? policy)
     get 'paper_trail', to: 'organizations/paper_trail#show', as: :paper_trail
 
+    # Shared object view history (authorization uses each record's show? policy)
+    get 'view_history', to: 'organizations/view_histories#show', as: :view_history
+    get 'view_history/not_current', to: 'organizations/view_histories#not_current', as: :view_history_not_current
+
     # Observable Moments
     resources :observable_moments, only: [], module: :organizations do
       collection do

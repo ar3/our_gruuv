@@ -63,3 +63,7 @@
           organization: @organization,
           associable: @aspiration,
           viewing_person: current_person
+
+      .card.mt-4
+        .card-body
+          = render "shared/object_audit_footer", organization: @organization, record: @aspiration

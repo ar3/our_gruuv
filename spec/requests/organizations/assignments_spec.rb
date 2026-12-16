@@ -232,6 +232,10 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         get organization_assignment_path(organization, assignment)
         expect(response).to have_http_status(:success)
         expect(response.body).to include(assignment.title)
+        expect(response.body).to include("Who has viewed this")
+        expect(response.body).to include("/view_history")
+        expect(response.body).to include("item_type=Assignment")
+        expect(response.body).to include("item_id=#{assignment.id}")
       end
 
       it 'uses an assignment switcher header with page help and an edit dropdown' do

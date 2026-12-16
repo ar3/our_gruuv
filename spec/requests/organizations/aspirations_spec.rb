@@ -92,6 +92,11 @@ RSpec.describe 'Organizations::Aspirations', type: :request do
         get organization_aspiration_path(organization, aspiration)
         expect(response).to have_http_status(:success)
         expect(response.body).to include(aspiration.name)
+        expect(response.body).to include("View full change history")
+        expect(response.body).to include("Who has viewed this")
+        expect(response.body).to include("/view_history")
+        expect(response.body).to include("item_type=Aspiration")
+        expect(response.body).to include("item_id=#{aspiration.id}")
       end
 
       it 'places linked Clarity docs above Public Kudos' do

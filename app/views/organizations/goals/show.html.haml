@@ -110,6 +110,7 @@
               = link_to organization_paper_trail_path(@organization, item_type: 'Goal', item_id: @goal.id), class: 'text-decoration-none' do
                 %i.bi.bi-clock-history.me-1
                 View full change history
+              = render "shared/object_view_history_link", organization: @organization, record: @goal
 
     = render "organizations/goals/progressive_outcome_panel", goal: @goal
 
