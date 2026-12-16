@@ -1,0 +1,25 @@
+- tree = Array(local_assigns.fetch(:tree))
+- selected_department = local_assigns[:selected_department]
+
+- rail = capture do
+  - if tree.blank?
+    %p.small.text-muted.mb-0 No departments match the current filters.
+  - else
+    - tree.each do |node|
+      = render "organizations/departments/quick_view_node",
+               node: node,
+               depth: 0,
+               selected_department: selected_department
+
+- pane = selected_department && capture do
+  = render "organizations/departments/quick_view", department: selected_department
+
+= render "shared/quick_view/shell",
+         frame_id: "departments_quick_view",
+         loading_template_id: "departments-quick-view-loading",
+         loading_label: "Loading department…",
+         empty_message: "Select a department to preview it here.",
+         selected: selected_department,
+         rail: rail,
+         pane: pane,
+         layout_class: "departments-quick-view-layout"

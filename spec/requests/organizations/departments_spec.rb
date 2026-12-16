@@ -28,13 +28,20 @@ RSpec.describe 'Organizations::Departments', type: :request do
       expect(response.body).to include(organization_insights_departments_path(organization))
       expect(response.body).to include('Add new Department')
       expect(response.body).to include('departmentsListPageHelp')
+      expect(response.body).to include('Customize View')
+      expect(response.body).to include('Modify Filters')
+      expect(response.body).to include('Quick View')
+      expect(response.body).to include('departments-quick-view-layout')
+      expect(response.body).to include('Select a department to preview it here.')
+      expect(assigns(:current_view)).to eq('quick_view')
+      expect(assigns(:current_spotlight)).to eq('none')
     end
 
     it 'displays hierarchy correctly' do
       department
       nested_department
       
-      get organization_departments_path(organization)
+      get organization_departments_path(organization, view: 'tree')
       
       expect(response).to be_successful
       expect(response.body).to include(department.name)
@@ -53,7 +60,7 @@ RSpec.describe 'Organizations::Departments', type: :request do
       # Create a deeply nested department
       deeply_nested = create(:department, company: organization, parent_department: nested_department, name: 'Deeply Nested')
       
-      get organization_departments_path(organization)
+      get organization_departments_path(organization, view: 'tree')
       
       expect(response).to be_successful
       expect(response.body).to include(department.name)
@@ -73,7 +80,7 @@ RSpec.describe 'Organizations::Departments', type: :request do
       # Create a deeply nested department
       deeply_nested = create(:department, company: organization, parent_department: nested_department, name: 'Deeply Nested')
       
-      get organization_departments_path(organization)
+      get organization_departments_path(organization, view: 'tree')
       
       expect(response).to be_successful
       expect(response.body).to include(department.name)
@@ -81,6 +88,60 @@ RSpec.describe 'Organizations::Departments', type: :request do
       expect(response.body).to include(deeply_nested.name)
       # Verify hierarchy counts are displayed
       expect(response.body).to match(/department.*below/i)
+    end
+
+    it 'renders nested Quick View with selected department preview' do
+      parent = create(:department, company: organization, name: 'QV Parent')
+      child = create(:department, company: organization, name: 'QV Child', parent_department: parent)
+      create(:team, department: child, company: organization, name: 'QV Team')
+
+      get organization_departments_path(organization)
+      expect(response).to be_successful
+      expect(response.body).to include('quick-view-folder')
+      expect(response.body).to include('QV Parent')
+      expect(response.body).to include(quick_view_organization_department_path(organization, parent))
+      expect(response.body).to include(quick_view_organization_department_path(organization, child))
+      expect(response.body).not_to include('QV Team')
+
+      get organization_departments_path(organization, department: parent.id)
+      expect(response).to be_successful
+      expect(response.body).to include('Open full page')
+      expect(response.body).to include(organization_department_path(organization, parent))
+      expect(response.body).to include('child department')
+      expect(response.body).to include('is-selected')
+
+      get quick_view_organization_department_path(organization, child),
+          headers: { 'Turbo-Frame' => 'departments_quick_view' }
+      expect(response).to be_successful
+      expect(response.body).to include('departments_quick_view')
+      expect(response.body).to include('QV Child')
+      expect(response.body).to include('QV Parent')
+      expect(response.body).to include('1 team')
+      expect(response.body).to include('Open full page')
+
+      get quick_view_organization_department_path(organization, child)
+      expect(response).to redirect_to(organization_departments_path(organization, view: 'quick_view', department: child.id))
+    end
+
+    it 'keeps Tree and Customize View available' do
+      get customize_view_organization_departments_path(organization)
+      expect(response).to be_successful
+      expect(response.body).to include('view_quick_view')
+      expect(response.body).to include('view_tree')
+      expect(response.body).to include('Quick View')
+      expect(response.body).to include('Tree')
+
+      patch update_view_organization_departments_path(organization),
+            params: { view: 'tree', spotlight: 'none' }
+      expect(response).to have_http_status(:redirect)
+      expect(response.location).to include('view=tree')
+
+      department
+      get organization_departments_path(organization, view: 'tree')
+      expect(response).to be_successful
+      expect(response.body).to include(department.name)
+      expect(response.body).to include('tree-visualization')
+      expect(response.body).not_to include('departments-quick-view-layout')
     end
 
     it 'handles empty hierarchy gracefully' do

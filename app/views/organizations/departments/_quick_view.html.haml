@@ -1,0 +1,28 @@
+- department = local_assigns.fetch(:department)
+- child_count = local_assigns.fetch(:child_count, @quick_view_child_count).to_i
+- team_count = local_assigns.fetch(:team_count, @quick_view_team_count).to_i
+- title_count = local_assigns.fetch(:title_count, @quick_view_title_count).to_i
+- seat_count = local_assigns.fetch(:seat_count, @quick_view_seat_count).to_i
+
+= turbo_frame_tag "departments_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    %h2.h4.mb-0= department.name
+    = link_to "Open full page",
+              organization_department_path(@organization, department),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  .mb-3
+    %h6.text-muted.mb-1 Parent
+    - if department.parent_department.present?
+      %p.mb-0= department.parent_department.name
+    - else
+      %p.mb-0.text-muted Root department
+
+  .mb-0
+    %h6.text-muted.mb-2 Counts
+    %ul.mb-0
+      %li= pluralize(child_count, "child department")
+      %li= pluralize(team_count, "team")
+      %li= pluralize(title_count, "title")
+      %li= pluralize(seat_count, "seat")

@@ -5,7 +5,7 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
 
   before_action :require_authentication
   before_action :set_department, only: [
-    :show, :edit, :update, :archive,
+    :show, :edit, :update, :archive, :quick_view,
     :associate_abilities, :update_abilities_association,
     :associate_aspirations, :update_aspirations_association,
     :associate_titles, :update_titles_association,
@@ -17,12 +17,56 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
 
   def index
     authorize @organization, :show?
-    
-    # Get all departments for this company
-    @departments = Department.for_company(company).active.ordered
-    
-    # Build hierarchy tree
-    @hierarchy_tree = build_department_hierarchy
+
+    query = DepartmentsQuery.new(company, params)
+    @departments = query.departments
+    @hierarchy_tree = query.hierarchy_tree
+    @current_filters = query.current_filters
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_show_archived = query.show_archived?
+    @has_active_filters = query.has_active_filters?
+    @spotlight_stats = query.spotlight_stats
+
+    if @current_view == "quick_view"
+      @quick_view_department = load_quick_view_department
+      load_quick_view_counts!(@quick_view_department) if @quick_view_department
+    end
+  end
+
+  def quick_view
+    authorize @department, :show?
+    load_quick_view_counts!(@department)
+    unless turbo_frame_request?
+      redirect_to organization_departments_path(@organization, view: "quick_view", department: @department.id)
+      return
+    end
+  end
+
+  def customize_view
+    authorize @organization, :show?
+    query = DepartmentsQuery.new(company, params)
+    @current_filters = query.current_filters
+    @current_sort = query.current_sort_field
+    @current_direction = query.current_direction
+    @current_view = query.current_view
+    @current_spotlight = query.current_spotlight
+    @current_show_archived = query.show_archived?
+
+    return_params = params.except(:controller, :action, :page).permit!.to_h
+    @return_url = organization_departments_path(@organization, return_params)
+    @return_text = "Back to Departments"
+
+    render layout: "overlay"
+  end
+
+  def update_view
+    authorize @organization, :show?
+    redirect_params = params.except(:controller, :action, :utf8, :_method, :commit).permit!.to_h
+    redirect_params[:show_archived] = params[:show_archived] if params[:show_archived].present?
+    redirect_to organization_departments_path(@organization, redirect_params)
   end
 
   def show
@@ -223,7 +267,7 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
     @department = Department.find_by_param(params[:id])
     raise ActiveRecord::RecordNotFound unless @department
     raise ActiveRecord::RecordNotFound unless @department.company_id == company.id
-    raise ActiveRecord::RecordNotFound if @department.archived?
+    raise ActiveRecord::RecordNotFound if @department.archived? && action_name != "quick_view"
   end
 
   def set_clarity_link_object!
@@ -262,23 +306,19 @@ class Organizations::DepartmentsController < Organizations::OrganizationNamespac
     end
   end
 
-  def build_department_hierarchy
-    # Build a tree structure for display
-    root_departments = Department.for_company(company).root_departments.active.ordered.with_attached_profile_image
-    root_departments.map { |dept| build_node(dept) }
+  def load_quick_view_department
+    selected_id = params[:department].presence
+    return if selected_id.blank?
+
+    @departments.find { |department| department.id.to_s == selected_id.to_s } ||
+      Department.for_company(company).find_by(id: selected_id)
   end
 
-  def build_node(department)
-    {
-      department: department,
-      children: department.child_departments.active.ordered.with_attached_profile_image.map { |child| build_node(child) },
-      departments_count: count_descendants(department, type: :department),
-      depth: department.ancestry_depth
-    }
-  end
-
-  def count_descendants(department, type: nil)
-    department.descendants.count
+  def load_quick_view_counts!(department)
+    @quick_view_child_count = department.child_departments.active.count
+    @quick_view_team_count = department.teams.active.count
+    @quick_view_title_count = department.titles.unarchived.count
+    @quick_view_seat_count = department.seats.count
   end
 
   def require_authentication

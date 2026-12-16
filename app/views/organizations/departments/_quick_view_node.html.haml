@@ -1,0 +1,55 @@
+- node = local_assigns.fetch(:node)
+- depth = local_assigns.fetch(:depth, 0)
+- selected_department = local_assigns[:selected_department]
+- department = node[:department]
+- children = Array(node[:children])
+- open = departments_quick_view_open?(node, selected_department)
+- selected = selected_department&.id == department.id
+- index_url = departments_quick_view_index_path(@organization, department)
+- quick_view_data = { turbo_frame: "departments_quick_view", action: "click->quick-view#select", quick_view_index_url_param: index_url }
+- indent = "#{depth * 1.25}rem"
+
+- if children.any?
+  .quick-view-folder.mb-2
+    .d-flex.align-items-start.gap-2
+      - details_attrs = { class: "flex-grow-1" }
+      - details_attrs[:open] = true if open
+      %details{details_attrs}
+        %summary.quick-view-folder__summary{style: "padding-left: #{indent};", data: { depth: depth }, class: ("is-selected" if selected)}
+          %span.quick-view-leading
+            %i.bi.bi-chevron-right.quick-view-folder__chevron{"aria-hidden" => "true"}
+          = link_to quick_view_organization_department_path(@organization, department),
+                    class: "quick-view-row__link text-decoration-none#{' is-selected' if selected}",
+                    data: quick_view_data do
+            %span.quick-view-row__title{class: ("is-selected" if selected)}= department.name
+          - folder_count = quick_view_folder_count_label(departments_quick_view_direct_count(node), departments_quick_view_total_count(node))
+          %span.small.text-muted= folder_count
+          - if department.archived?
+            %span.badge.bg-secondary.ms-1 Archived
+        .mt-1
+          - children.each do |child|
+            = render "organizations/departments/quick_view_node",
+                     node: child,
+                     depth: depth + 1,
+                     selected_department: selected_department
+      = link_to organization_department_path(@organization, department),
+                class: "btn btn-link btn-sm text-muted p-0 mt-1",
+                title: "Open department page",
+                "aria-label" => "Open #{department.name} department page",
+                data: { turbo_frame: "_top", bs_toggle: "tooltip" } do
+        %i.bi.bi-link-45deg
+- else
+  .quick-view-row.mt-1{class: ("is-selected" if selected), style: "padding-left: #{indent};", data: { depth: depth }}
+    = link_to quick_view_organization_department_path(@organization, department),
+              class: "quick-view-row__link text-decoration-none#{' is-selected' if selected}",
+              data: quick_view_data do
+      %span.quick-view-leading
+      %span.quick-view-row__title{class: ("is-selected" if selected)}= department.name
+    - if department.archived?
+      %span.badge.bg-secondary.ms-1 Archived
+    = link_to organization_department_path(@organization, department),
+              class: "btn btn-link btn-sm text-muted p-0",
+              title: "Open department page",
+              "aria-label" => "Open #{department.name} department page",
+              data: { turbo_frame: "_top", bs_toggle: "tooltip" } do
+      %i.bi.bi-link-45deg
