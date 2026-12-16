@@ -5,7 +5,7 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
 
   before_action :require_authentication
   before_action :set_team, only: [
-    :show, :edit, :update, :archive,
+    :show, :edit, :update, :archive, :quick_view,
     :manage_members, :update_members,
     :manage_assignment_needs, :update_assignment_needs,
     :manage_primary_outcomes, :update_primary_outcomes,
@@ -18,6 +18,16 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
   def index
     authorize @organization, :show?
     load_teams_index
+  end
+
+  def quick_view
+    authorize @team, :show?
+    @can_view_goals = policy(@organization).view_goals?
+    load_quick_view_team!(@team)
+    unless turbo_frame_request?
+      redirect_to organization_teams_path(@organization, view: "quick_view", team: @team.id)
+      return
+    end
   end
 
   def customize_view
@@ -295,6 +305,44 @@ class Organizations::TeamsController < Organizations::OrganizationNamespaceBaseC
     @teams_by_department.each do |dept, list|
       @department_stats[dept] = { teams_count: list.size }
     end
+
+    if teams_index_quick_view?(@view_style)
+      @teams_department_tree = Organizations::DepartmentGroupedTree.build(@teams)
+      @quick_view_team = load_quick_view_team
+      load_quick_view_team!(@quick_view_team) if @quick_view_team
+    end
+  end
+
+  def teams_index_quick_view?(view)
+    view.to_s == "quick_view"
+  end
+
+  def load_quick_view_team
+    selected_id = params[:team].presence
+    return if selected_id.blank?
+
+    @teams.find { |team| team.id.to_s == selected_id.to_s }
+  end
+
+  def load_quick_view_team!(team)
+    @quick_view_team = team
+    @quick_view_members = team.team_members.includes(company_teammate: :person).sort_by do |member|
+      person = member.company_teammate&.person
+      [person&.last_name.to_s.downcase, person&.preferred_name.presence || person&.first_name.to_s]
+    end
+    @quick_view_primary_outcomes = team.team_primary_outcomes.ordered.includes(assignment_outcome: :assignment)
+    @quick_view_goals = if policy(company).view_goals?
+                          goals = Array(@confidence_by_team_id&.dig(team.id, :goals))
+                          if goals.blank? && @confidence_by_team_id.blank?
+                            goals = EngagementHealth::GoalConfidence.scorable_goals_for_owners(
+                              owner_type: "Team",
+                              owner_ids: [team.id]
+                            ).to_a
+                          end
+                          goals.sort_by { |goal| goal.title.to_s.downcase }
+                        else
+                          []
+                        end
   end
 
   def set_team

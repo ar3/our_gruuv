@@ -2,6 +2,7 @@
 
 module TeamsIndexHelper
   VIEW_STYLE_LABELS = {
+    "quick_view" => "Quick View",
     "goals_grouped" => "Goals-focused with team listed",
     "goals_titles_grouped" => "Goals-focused with titles",
     "goals_lifecycle_grouped" => "Goals past, present, and future",
@@ -17,6 +18,7 @@ module TeamsIndexHelper
 
   VIEW_STYLE_GROUPS = [
     ["Preferred", [
+      ["Quick View", "quick_view"],
       ["Goals-focused with team listed", "goals_grouped"],
       ["Outcomes-focused with team listed", "outcomes_grouped"]
     ]],
@@ -87,8 +89,35 @@ module TeamsIndexHelper
     organization_teams_path(organization, query)
   end
 
-  def teams_index_grouped_view?(_view = @view_style)
-    true
+  def teams_index_quick_view?(view = @view_style)
+    view.to_s == "quick_view"
+  end
+
+  def teams_index_grouped_view?(view = @view_style)
+    !teams_index_quick_view?(view)
+  end
+
+  def teams_quick_view_index_path(organization, team, overrides = {})
+    teams_index_path_with(
+      organization,
+      { view: "quick_view", team: team.id }.merge(overrides)
+    )
+  end
+
+  def teams_quick_view_department_open?(node, selected_team)
+    return false if selected_team.blank?
+
+    Array(node.items).any? { |team| team.id == selected_team.id } ||
+      Array(node.children).any? { |child| teams_quick_view_department_open?(child, selected_team) }
+  end
+
+  def teams_quick_view_department_direct_count(node)
+    Array(node.items).size
+  end
+
+  def teams_quick_view_department_total_count(node)
+    teams_quick_view_department_direct_count(node) +
+      Array(node.children).sum { |child| teams_quick_view_department_total_count(child) }
   end
 
   def teams_index_style_family(view = @view_style)

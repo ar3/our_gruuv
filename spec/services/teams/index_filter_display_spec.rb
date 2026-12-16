@@ -16,4 +16,8 @@ RSpec.describe Teams::IndexFilterDisplay do
   it "returns no pills for default chrome" do
     expect(described_class.pills(params: { view: "goals_grouped", sort: "name" })).to eq([])
   end
+
+  it "does not turn Quick View selection into a filter pill" do
+    expect(described_class.pills(params: { view: "quick_view", team: "12" })).to eq([])
+  end
 end

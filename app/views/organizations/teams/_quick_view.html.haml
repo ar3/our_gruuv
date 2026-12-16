@@ -1,0 +1,63 @@
+- team = local_assigns.fetch(:team)
+- members = local_assigns.fetch(:members, @quick_view_members)
+- primary_outcomes = local_assigns.fetch(:primary_outcomes, @quick_view_primary_outcomes)
+- goals = local_assigns.fetch(:goals, @quick_view_goals)
+- members = Array(members)
+- primary_outcomes = Array(primary_outcomes)
+- goals = Array(goals)
+
+= turbo_frame_tag "teams_quick_view" do
+  .d-flex.flex-wrap.justify-content-between.align-items-start.gap-2.mb-3
+    .d-flex.align-items-center.gap-2
+      = group_avatar(team, size: 32)
+      %h2.h4.mb-0= team.name
+    = link_to "Open full page",
+              organization_team_path(@organization, team),
+              class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_frame: "_top" }
+
+  .mb-3
+    %h6.text-muted.mb-1 Type
+    %p.mb-0= team.team_type_label
+
+  .mb-3
+    %h6.text-muted.mb-1 Department
+    - if team.department.present?
+      %p.mb-0= team.department.display_name
+    - else
+      %p.mb-0.text-muted No Department
+
+  .mb-3
+    %h6.text-muted.mb-2 Members
+    - if members.any?
+      %ul.mb-0
+        - members.each do |member|
+          - person = member.company_teammate&.person
+          %li= person&.preferred_first_then_last_display_name || "Member"
+    - else
+      %p.small.text-muted.mb-0 No members yet.
+
+  .mb-3
+    %h6.text-muted.mb-2 Primary outcomes
+    - if primary_outcomes.any?
+      - grouped_assignment_outcomes(primary_outcomes.map(&:assignment_outcome)).each do |group|
+        = render "shared/assignments/outcome_group_heading", heading: group[:heading]
+        - group[:items].each do |outcome|
+          .markdown-content.markdown-content--bordered.mb-2{class: assignment_outcome_border_class(outcome)}
+            = render_assignment_outcome_markdown(outcome.description)
+    - else
+      %p.small.text-muted.mb-0 No primary outcomes yet.
+
+  .mb-0
+    %h6.text-muted.mb-2 Team goals
+    - if @can_view_goals == false
+      %p.small.text-muted.mb-0 Open the full page to view team goals.
+    - elsif goals.any?
+      %ul.mb-0
+        - goals.first(5).each do |goal|
+          %li
+            = link_to goal.title, organization_goal_path(@organization, goal), class: "text-decoration-none", data: { turbo_frame: "_top" }
+        - if goals.size > 5
+          %li.small.text-muted= "#{goals.size - 5} more"
+    - else
+      %p.small.text-muted.mb-0 No started team goals.

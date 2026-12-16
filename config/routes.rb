@@ -1270,6 +1270,7 @@ Rails.application.routes.draw do
         patch :update_view
       end
       member do
+        get :quick_view
         patch :archive
         get :manage_members
         patch :update_members

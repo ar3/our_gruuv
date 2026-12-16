@@ -5,6 +5,7 @@ module Teams
   # other modern OG indexes. Membership filters must not clip preloaded members.
   class IndexQuery
     VIEW_STYLES = %w[
+      quick_view
       goals_grouped
       goals_titles_grouped
       goals_lifecycle_grouped

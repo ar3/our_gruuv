@@ -5,7 +5,7 @@ module Teams
   class IndexFilterDisplay
     NON_FILTER_KEYS = %w[
       view sort direction spotlight page controller action organization_id id
-      return_url return_text utf8 authenticity_token commit _method
+      return_url return_text utf8 authenticity_token commit _method team
     ].freeze
 
     Pill = Struct.new(:key, :label, keyword_init: true)

@@ -1,0 +1,33 @@
+- department_tree = local_assigns.fetch(:department_tree)
+- selected_team = local_assigns[:selected_team]
+- roots = Array(department_tree[:roots])
+- unfiled = Array(department_tree[:unfiled])
+
+- rail = capture do
+  - if roots.blank? && unfiled.blank?
+    %p.small.text-muted.mb-0 No teams match the current filters.
+  - else
+    - roots.each do |node|
+      = render "organizations/teams/quick_view_department_node",
+               node: node,
+               depth: 0,
+               selected_team: selected_team
+    - if unfiled.any?
+      - unfiled_node = Organizations::DepartmentGroupedTree::Node.new(department: nil, items: unfiled, children: [])
+      = render "organizations/teams/quick_view_department_node",
+               node: unfiled_node,
+               depth: 0,
+               selected_team: selected_team
+
+- pane = selected_team && capture do
+  = render "organizations/teams/quick_view", team: selected_team
+
+= render "shared/quick_view/shell",
+         frame_id: "teams_quick_view",
+         loading_template_id: "teams-quick-view-loading",
+         loading_label: "Loading team…",
+         empty_message: "Select a team to preview it here.",
+         selected: selected_team,
+         rail: rail,
+         pane: pane,
+         layout_class: "teams-quick-view-layout"

@@ -248,8 +248,11 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include('popover="auto"')
       expect(response.body).to include("spotlight-footer-popover")
       expect(response.body).to include("Goals-focused with team listed")
+      expect(response.body).to include("Quick View")
       expect(response.body).to include("Outcomes-focused with assignments")
       expect(response.body).to include("Started Team Goals")
+      expect(assigns(:view_style)).to eq("goals_grouped")
+      expect(response.body).not_to include("teams-quick-view-layout")
       expect(response.body).to include("Long-lived and short-lived")
       expect(response.body).to include("All team types")
       expect(response.body).to include("Team types:")
@@ -379,6 +382,60 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Cut cycle time")
       expect(response.body).to include("Started Team Goals")
     end
+
+    it "renders nested Quick View with a selected team preview" do
+      parent = create(:department, company: organization, name: "QV Parent")
+      child = create(:department, company: organization, name: "QV Child", parent_department: parent)
+      nested_team = create(:team, company: organization, name: "QV Nested Team", department: child)
+      create(:team_member, team: nested_team, company_teammate: teammate)
+      goal = create(:goal, creator: teammate, owner: nested_team, title: "QV team goal", started_at: 1.week.ago, privacy_level: "everyone_in_company")
+
+      get organization_teams_path(organization, view: "quick_view")
+      expect(response).to have_http_status(:success)
+      expect(assigns(:view_style)).to eq("quick_view")
+      expect(response.body).to include("teams-quick-view-layout")
+      expect(response.body).to include("quick-view-folder")
+      expect(response.body).to include("QV Parent")
+      expect(response.body).to include("QV Child")
+      expect(response.body).to include("QV Nested Team")
+      expect(response.body).to include(quick_view_organization_team_path(organization, nested_team))
+      expect(response.body).to include("Select a team to preview it here.")
+      expect(response.body).not_to include(">Started Team Goals<")
+
+      get organization_teams_path(organization, view: "quick_view", team: nested_team.id)
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("Open full page")
+      expect(response.body).to include(organization_team_path(organization, nested_team))
+      expect(response.body).to include("QV Child")
+      expect(response.body).to include(teammate.person.preferred_first_then_last_display_name)
+      expect(response.body).to include("QV team goal")
+      expect(response.body).to include(organization_goal_path(organization, goal))
+      expect(response.body).to include("is-selected")
+
+      get quick_view_organization_team_path(organization, nested_team),
+          headers: { "Turbo-Frame" => "teams_quick_view" }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("teams_quick_view")
+      expect(response.body).to include("QV Nested Team")
+      expect(response.body).to include("Open full page")
+      expect(response.body).to include("QV team goal")
+
+      get quick_view_organization_team_path(organization, nested_team)
+      expect(response).to redirect_to(organization_teams_path(organization, view: "quick_view", team: nested_team.id))
+    end
+
+    it "keeps Quick View available on My Teams" do
+      other_team = create(:team, company: organization, name: "Other Team")
+      create(:team_member, team: team, company_teammate: teammate)
+
+      get organization_teams_path(organization, view: "quick_view", member_of: "me")
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("My Teams")
+      expect(response.body).to include("teams-quick-view-layout")
+      expect(response.body).to include(team.name)
+      expect(response.body).not_to include(other_team.name)
+      expect(response.body).to include("Just my teams")
+    end
   end
 
   describe "GET /organizations/:organization_id/teams/customize_view" do
@@ -392,6 +449,8 @@ RSpec.describe 'Organizations::Teams (edit page)', type: :request do
       expect(response.body).to include("Short-lived")
       expect(response.body).to include("Library co-owners")
       expect(response.body).to include("MAAP Maintainers")
+      expect(response.body).to include("Quick View")
+      expect(response.body).to include("view_quick_view")
       expect(response.body).to include("Goals-focused with team listed")
       expect(response.body).to include("Goals past, present, and future")
       expect(response.body).to include("Outcomes-focused with team listed")

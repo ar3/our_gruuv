@@ -16,7 +16,10 @@ RSpec.describe Teams::IndexQuery do
 
     expect(result.view_style).to eq("goals_grouped")
     expect(Teams::IndexQuery::VIEW_STYLES.size).to be <= 20
-    expect(Teams::IndexQuery::VIEW_STYLES).to include("outcomes_grouped", "clarity_grouped", "kudos_grouped", "goals_lifecycle_grouped")
+    expect(Teams::IndexQuery::VIEW_STYLES).to include("quick_view", "outcomes_grouped", "clarity_grouped", "kudos_grouped", "goals_lifecycle_grouped")
+
+    quick = described_class.call(organization: organization, params: { view: "quick_view" }, current_teammate: teammate)
+    expect(quick.view_style).to eq("quick_view")
     expect(Teams::IndexQuery::VIEW_STYLES).not_to include("goals_flat", "people_grouped", "people_flat")
     expect(result.team_types).to eq("operating")
     expect(result.teams.map(&:name)).to eq(["Alpha", "Launch Crew", "Zulu"])

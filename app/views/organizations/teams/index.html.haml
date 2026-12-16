@@ -118,7 +118,26 @@
 
 .row.justify-content-center
   .col-lg-12
-    - if @teams.any?
+    - if teams_index_quick_view?
+      - if @teams.any?
+        = render "organizations/teams/quick_view_layout",
+                 department_tree: @teams_department_tree,
+                 selected_team: @quick_view_team
+      - else
+        .alert.alert-info
+          %h6.mb-2
+            %i.bi.bi-info-circle.me-2
+            = @my_teams_filter ? "No Teams You're In" : "No Teams Created"
+          %p.mb-2
+            - if @my_teams_filter
+              You're not a member of any teams yet.
+              = link_to "View all teams", organization_teams_path(@organization), class: "alert-link"
+            - else
+              This organization doesn't have any matching teams in this view yet.
+              Create your first team to get started!
+          - if !@my_teams_filter && policy(@organization).manage_departments_and_teams?
+            = link_to "Create First Team", new_organization_team_path(@organization), class: "btn btn-primary btn-sm"
+    - elsif @teams.any?
       - @teams_by_department.each do |department, teams|
         - stats = @department_stats[department] || { teams_count: 0 }
         .card.mb-4
