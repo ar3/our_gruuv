@@ -54,7 +54,7 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
     it "includes locked Everyday destinations and not About Me or TODOs" do
       labels = helper.content_first_everyday_menu_items.map { |i| i[:label] }
 
-      expect(labels).to include("OG Academy", "My One Clarity Action", "Inboxes", "Goals", "Observations (OGO)", "Assignments", "Teammates")
+      expect(labels).to include("OG Academy", "My One Clarity Action", "Inboxes", "Goals", "Observations (OGO)", "Check-ins", "Assignments", "Teammates")
       expect(labels).to include("#{organization.name} Library")
       expect(labels).not_to include("About Me", "TODOs", "Get Shit Done")
     end
@@ -65,6 +65,13 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
       labels = helper.content_first_also_menu_items.map { |i| i[:label] }
 
       expect(labels).to include("About Me", "OG Health", "Insights", "Explore MAAP", "Sitemap")
+    end
+
+    it "lands Check-ins on the required-items list" do
+      check_ins = helper.content_first_everyday_menu_items.find { |item| item[:key] == :check_ins }
+
+      expect(check_ins).to be_present
+      expect(check_ins[:path]).to eq(organization_check_ins_path(organization))
     end
 
     it "lands Huddles on the All Huddles directory" do

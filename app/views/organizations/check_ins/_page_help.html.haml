@@ -1,0 +1,42 @@
+-# locals: organization
+- organization = local_assigns.fetch(:organization)
+- teammate = current_company_teammate
+
+.alert.alert-light.border
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    See the required clarity check-ins you are responsible for, with the most urgent items first, and open the next one to complete.
+
+  %h3.fw-semibold.mb-2 Context
+  = render "shared/maap/definition"
+  = render "shared/check_ins/three_step_clarity_flow",
+           organization: organization,
+           teammate: teammate,
+           employee_name: teammate&.person&.casual_name,
+           manager_name: teammate&.current_manager&.casual_name
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %h5.fw-semibold.mb-2 Whose check-ins appear
+  %p.mb-3
+    This list includes your own required position, assignment, and aspiration check-ins, plus the same required items for your direct reports when you complete the manager side.
+
+  %h5.fw-semibold.mb-2 Health totals and the default list
+  %p.mb-3
+    The spotlight counts every required item in that set as Healthy, Warning, or Needs Attention.
+    The table starts on Warning and Needs Attention so unfinished work is first.
+    Use the health filters to include Healthy items.
+
+  %h5.fw-semibold.mb-2 How to read each row
+  %p.mb-3
+    Each row is one required item. Employee names the person whose check-in it is and opens that person's Clarity Hub.
+    Your role is Employee on your own items and Manager on a direct report.
+    Next step is Start check-in or Complete as Employee / Complete as Manager while you still owe the item.
+    When your side is done and the other person still owes theirs, Next step shows a success check with Your side is complete, then Waiting on that person's name.
+    Ready for joint review means both sides are done and the shared review is next.
+    Open the item name to continue that single-item check-in.
+
+  %h5.fw-semibold.mb-2 Looking by employee
+  %p.mb-0
+    If you prefer a people view, with one row per employee,
+    = link_to "open Check-ins Health", organization_check_ins_health_path(organization)
+    \.

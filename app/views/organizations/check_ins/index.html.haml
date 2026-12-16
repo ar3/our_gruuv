@@ -1,0 +1,144 @@
+- content_for :title, "Check-ins"
+- page_help_id = "checkInsListPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Check-ins", url: nil }])
+
+- content_for :header do
+  - object_lens_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Required check-ins you are responsible for, most urgent first. Click for details."
+  = render "shared/object_lens_header/switchers",
+           organization: @organization,
+           current_object: :check_ins,
+           current_lens: :list,
+           trailing: object_lens_trailing
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/check_ins/page_help", organization: @organization
+
+- if policy(@organization).check_ins_health?
+  = render "shared/context_callout", margin_class: "mb-4" do
+    Prefer to look at this by employee?
+    = link_to "Check out Check-ins Health", organization_check_ins_health_path(@organization), class: "fw-semibold"
+
+.row.justify-content-center.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-body
+        .row.text-center.g-2
+          .col
+            .h3.text-primary.mb-0= @spotlight_stats[:total]
+            %small.text-muted Total required
+          .col
+            .h3.text-success.mb-0= @spotlight_stats[:healthy_count]
+            %small.text-muted Healthy
+          .col
+            .h3.text-warning.mb-0= @spotlight_stats[:warning_count]
+            %small.text-muted Warning
+          .col
+            .h3.text-danger.mb-0= @spotlight_stats[:needs_attention_count]
+            %small.text-muted Needs Attention
+      .card-footer.bg-light
+        .row.align-items-start
+          .col-md-6
+            .spotlight-footer-row.mb-0
+              %small.text-muted
+                %i.bi.bi-funnel.me-1
+                Filters:
+              - check_ins_list_filter_pills.each do |pill|
+                %span.badge.rounded-pill.text-bg-secondary.me-1= pill
+            .spotlight-footer-quick-filter.mt-2.mb-0
+              .btn-group.btn-group-xs{role: "group", "aria-label" => "Check-in health filter"}
+                - CheckInsListHelper::HEALTH_FILTER_LABELS.each do |value, label|
+                  = link_to label,
+                            check_ins_list_path_with(@organization, health: value, page: nil),
+                            class: "btn #{@health_filter == value ? 'btn-primary' : 'btn-outline-secondary'}"
+            .spotlight-footer-quick-filter.mt-2.mb-0
+              .btn-group.btn-group-xs{role: "group", "aria-label" => "Check-in type filter"}
+                = link_to "All types",
+                          check_ins_list_path_with(@organization, kind: nil),
+                          class: "btn #{@kind_filter.blank? ? 'btn-primary' : 'btn-outline-secondary'}"
+                - CheckInsListHelper::TYPE_FILTER_LABELS.each do |value, label|
+                  = link_to label,
+                            check_ins_list_path_with(@organization, kind: value),
+                            class: "btn #{@kind_filter == value ? 'btn-primary' : 'btn-outline-secondary'}"
+          .col-md-6.text-md-end.mt-2.mt-md-0
+            %small.text-muted.d-block
+              Person:
+              - people_popover_id = "check-ins-list-person-#{SecureRandom.hex(4)}"
+              %span.spotlight-footer-popover-wrap.d-inline
+                %button.btn.btn-link.btn-sm.p-0.text-decoration-underline.dropdown-toggle.text-muted.spotlight-footer-popover-toggle{type: "button", popovertarget: people_popover_id, "aria-expanded" => "false"}
+                  - selected_person = Array(@people_for_filter).find { |row| row[:id].to_s == @teammate_filter.to_s }
+                  = selected_person ? selected_person[:name] : "Everyone responsible"
+                .spotlight-footer-popover.dropdown-menu{id: people_popover_id, popover: "auto", data: { menu_end: "true" }}
+                  = link_to "Everyone responsible",
+                            check_ins_list_path_with(@organization, teammate_id: nil),
+                            class: ["dropdown-item", ("active" if @teammate_filter.blank?)]
+                  - Array(@people_for_filter).each do |person|
+                    = link_to person[:name],
+                              check_ins_list_path_with(@organization, teammate_id: person[:id]),
+                              class: ["dropdown-item", ("active" if @teammate_filter.to_s == person[:id].to_s)]
+            %small.text-muted.d-block.mt-1
+              Sort: Needs Attention first
+            %small.text-muted.d-block.mt-1
+              Spotlight: Required Clarity totals
+
+- if @pagy
+  .row.justify-content-center.mb-2
+    .col-lg-12
+      %small.text-muted= raw pagy_info(@pagy)
+
+.row.justify-content-center
+  .col-lg-12
+    - if @rows.any?
+      .table-responsive
+        %table.table.table-hover
+          %thead
+            %tr
+              %th Item
+              %th Employee
+              %th Type
+              %th Gruuv Health
+              %th Your role
+              %th Next step
+              %th Last finalized
+          %tbody
+            - @rows.each do |row|
+              %tr
+                %td
+                  = link_to row[:name], row[:url], class: "fw-semibold text-decoration-none"
+                %td
+                  = link_to row[:employee_name],
+                            hub_organization_company_teammate_check_ins_path(@organization, teammate_route_param(row[:teammate])),
+                            class: "text-decoration-none"
+                %td= check_ins_list_type_label(row[:type])
+                %td
+                  = render "organizations/company_teammates/check_ins/up_next_gruuv_health_pill",
+                           status: row[:status],
+                           tooltip: EngagementHealth::STATUS_LABELS.fetch(row[:status], "Pending"),
+                           url: row[:url]
+                %td= check_ins_list_role_label(row[:role])
+                %td= check_ins_list_next_step(row)
+                %td
+                  - if row[:last_finalized_at].present?
+                    = "#{time_ago_in_words(row[:last_finalized_at])} ago"
+                  - else
+                    %span.text-muted Never
+    - elsif @all_rows.any?
+      .alert.alert-info
+        %h6.mb-2 No check-ins match this filter
+        %p.mb-2
+          Required items are still in the totals above.
+          Show every required item, or switch back to needs work.
+        = link_to "Show all required", check_ins_list_path_with(@organization, health: "all"), class: "btn btn-primary btn-sm"
+    - else
+      .alert.alert-info
+        %h6.mb-2 No required check-ins yet
+        %p.mb-0
+          When you or a direct report have a required position, assignment, or aspiration, those items will appear here.
+
+- if @pagy && @pagy.pages > 1
+  .d-flex.justify-content-center.mt-3
+    != pagy_bootstrap_nav(@pagy)

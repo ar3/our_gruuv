@@ -292,7 +292,7 @@ RSpec.describe NavigationHelper, type: :helper do
     end
 
     describe 'About Me section' do
-      it 'includes OG Academy first, then Dashboard, then Inboxes, then About Me' do
+      it 'includes OG Academy first, then Dashboard, then Inboxes, then Check-ins, then About Me' do
         structure = helper.navigation_structure
         expect(structure[0][:label]).to eq('OG Academy')
         expect(structure[0][:beta]).not_to eq(true)
@@ -301,6 +301,8 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(structure[1][:path]).to eq(helper.organization_start_here_path(company))
         expect(structure[2][:label]).to eq('Inboxes')
         expect(structure[2][:path]).to eq(helper.organization_inboxes_path(company))
+        expect(structure[3][:label]).to eq('Check-ins')
+        expect(structure[3][:path]).to eq(helper.organization_check_ins_path(company))
         about_me_section = structure.find { |item| item[:label] == 'About Me' }
         expect(about_me_section).to be_present
         expect(about_me_section[:section]).to eq('about_me')
@@ -600,6 +602,11 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(inboxes[:path]).to eq(helper.organization_inboxes_path(company))
         expect(inboxes[:active_check]).to be_present
 
+        check_ins = structure.find { |item| item[:label] == 'Check-ins' && item[:section].nil? }
+        expect(check_ins).to be_present
+        expect(check_ins[:path]).to eq(helper.organization_check_ins_path(company))
+        expect(check_ins[:active_check]).to be_present
+
         huddles = structure.find { |item| item[:label] == 'Huddles' && item[:section].nil? }
         expect(huddles).to be_present
         expect(huddles[:path]).to eq(helper.organization_huddles_path(company))
@@ -707,11 +714,12 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(highlights_item[:label]).to eq('Acme Corp Kudos')
       end
 
-      it 'places OG Academy first, Dashboard second, Inboxes third, About Me fourth, and Observations (OGO) fifth' do
+      it 'places OG Academy first, Dashboard second, Inboxes third, Check-ins fourth, About Me fifth, and Observations (OGO) sixth' do
         structure = helper.navigation_structure
         og_academy_index = structure.find_index { |item| item[:label] == 'OG Academy' && item[:section].nil? }
         dashboard_index = structure.find_index { |item| item[:label] == "#{person.casual_name}'s Dashboard" }
         inboxes_index = structure.find_index { |item| item[:label] == 'Inboxes' && item[:section].nil? }
+        check_ins_index = structure.find_index { |item| item[:label] == 'Check-ins' && item[:section].nil? }
         about_me_index = structure.find_index { |item| item[:label] == 'About Me' }
         ogo_index = structure.find_index { |item| item[:label] == 'Observations (OGO)' }
         goals_index = structure.find_index { |item| item[:label] == 'Goals' && item[:section] == 'goals' }
@@ -719,9 +727,10 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(og_academy_index).to eq(0)
         expect(dashboard_index).to eq(1)
         expect(inboxes_index).to eq(2)
-        expect(about_me_index).to eq(3)
-        expect(ogo_index).to eq(4)
-        expect(goals_index).to eq(5)
+        expect(check_ins_index).to eq(3)
+        expect(about_me_index).to eq(4)
+        expect(ogo_index).to eq(5)
+        expect(goals_index).to eq(6)
       end
     end
 

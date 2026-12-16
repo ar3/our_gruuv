@@ -52,7 +52,7 @@ For typed objects the first lens stays **List**. For Overall it is labeled **Dir
 | **Overall** | Sitemap (**Directory**) | Protect Flow | OG Scorecard |
 | **Goals** | All Goals (`/goals`) | Goals Health | Insights: Goals |
 | **Observations** | All observations | Observations Health | Insights: Observations |
-| **Check-ins** | Own clarity check-in hub (`…/company_teammates/:me/check_ins`) | Check-ins Health | Check-ins Progress |
+| **Check-ins** | Required check-ins list (`/organizations/:id/check_ins`) | Check-ins Health | Check-ins Progress |
 | **Milestones** | Recent Milestones (`celebrate_milestones`) | Milestones Health | Insights: Milestones (earned by week) |
 | **Abilities** | Abilities index | Abilities Health (Expectation Alignment shell) | Insights: Abilities |
 | **Assignments** | Assignments index | Assignments Health | Insights: Assignments |
@@ -67,7 +67,7 @@ Closed header reads like: `Overall · Directory`, `Overall · Health`, `Goals ·
 - [x] Agree Object set: Overall + Goals, Observations, Check-ins, Abilities
 - [x] Agree Overall ultimates: Sitemap / Protect Flow / OG Scorecard
 - [x] Overall first lens labeled **Directory** (→ Sitemap)
-- [x] Check-ins · List → viewer’s own clarity check-in hub
+- [x] Check-ins · List → required check-ins the viewer is responsible for
 - [x] This rollout plan
 
 ---

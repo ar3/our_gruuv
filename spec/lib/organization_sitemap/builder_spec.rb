@@ -33,6 +33,11 @@ RSpec.describe OrganizationSitemap::Builder, type: :model do
       expect(labels).to include("Inboxes", "Coach Inbox", "MAAP Cleanup Inbox", "Milestone Integrity", "Expectations Compliance")
     end
 
+    it "lists the Check-ins List landing" do
+      labels = builder.entries.map(&:label)
+      expect(labels).to include("Check-ins")
+    end
+
     it "lists the Huddles series directory and members" do
       labels = builder.entries.map(&:label)
       expect(labels).to include("All Huddles", "My Huddles", "Today's Huddles", "Huddle Review")

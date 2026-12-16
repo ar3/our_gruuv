@@ -60,6 +60,14 @@ module NavigationHelper
         active_check: -> { inbox_series_page? }
       },
       {
+        label: 'Check-ins',
+        icon: 'bi-clipboard-check',
+        path: organization_check_ins_path(current_organization),
+        section: nil,
+        policy_check: -> { current_company_teammate.present? && policy(current_company_teammate).view_check_ins? },
+        active_check: -> { controller_path == 'organizations/check_ins' }
+      },
+      {
         label: 'About Me',
         icon: 'bi-person',
         section: 'about_me',

@@ -12,6 +12,7 @@ module OrganizationSitemap
         about_me_section,
         observations_section,
         goals_section,
+        check_ins_section,
         teammate_directory_section,
         celebrate_milestones_section,
         huddles_section,
@@ -382,6 +383,24 @@ module OrganizationSitemap
             policy: ->(ctx) { ctx.policy(ctx.company).view_goals? },
             goal: "Scan company-visible goals and descendant confidence to judge higher-level impact.",
             synonyms: %w[goals hierarchy map goal impact scanner company goals hierarchy confidence rollup rocks]
+          )
+        ]
+      }
+    end
+
+    def check_ins_section
+      {
+        label: "Check-ins",
+        icon: "bi-clipboard-check",
+        pages: [
+          page(
+            key: :check_ins_list,
+            label: "Check-ins",
+            icon: "bi-clipboard-check",
+            path: ->(ctx) { ctx.organization_check_ins_path(ctx.organization) },
+            policy: ->(ctx) { ctx.teammate.present? && ctx.policy(ctx.teammate).view_check_ins? },
+            goal: "See required clarity check-ins you are responsible for, most urgent first.",
+            synonyms: %w[check-ins check ins list clarity check-ins required check-ins my check-ins]
           )
         ]
       }

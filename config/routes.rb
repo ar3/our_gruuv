@@ -291,6 +291,7 @@ Rails.application.routes.draw do
         to: "organizations/milestone_awards#legacy_redirect",
         as: :milestone_award
 
+    get :check_ins, to: "organizations/check_ins#index"
     # Check-ins health dashboard
     get :check_ins_health, to: 'organizations/check_ins_health#index'
     get :expectations_compliance, to: 'organizations/expectations_compliance#index'

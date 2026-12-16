@@ -51,6 +51,12 @@ RSpec.describe ObjectLensHeaderHelper, type: :helper do
       expect(helper.object_lens_path(organization, :goals, :insights)).to eq(organization_insights_goals_path(organization))
     end
 
+    it "maps Check-ins List to the org required-items index" do
+      expect(helper.object_lens_path(organization, :check_ins, :list)).to eq(organization_check_ins_path(organization))
+      expect(helper.object_lens_path(organization, :check_ins, :health)).to eq(organization_check_ins_health_path(organization))
+      expect(helper.object_lens_path(organization, :check_ins, :insights)).to eq(organization_insights_check_ins_progress_path(organization))
+    end
+
     it "maps Assignments lenses" do
       expect(helper.object_lens_path(organization, :assignments, :list)).to eq(organization_assignments_path(organization))
       expect(helper.object_lens_path(organization, :assignments, :health)).to eq(organization_assignments_health_path(organization))

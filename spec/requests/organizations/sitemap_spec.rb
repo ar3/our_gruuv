@@ -19,6 +19,7 @@ RSpec.describe "Organizations::Sitemap", type: :request do
       expect(response.body).to include("Sitemap")
       expect(response.body).to include("Inboxes")
       expect(response.body).to include("All Huddles")
+      expect(response.body).to include("Check-ins")
       expect(response.body).to include("Coach Inbox")
       expect(response.body).to include("Expectations Compliance")
       expect(response.body).to include("Milestones &amp; Abilities")

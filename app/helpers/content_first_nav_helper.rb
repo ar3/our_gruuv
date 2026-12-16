@@ -59,6 +59,13 @@ module ContentFirstNavHelper
       allowed: object_lens_lens_allowed?(current_organization, :observations, :list))
 
     push_menu_item!(items,
+      key: :check_ins,
+      label: "Check-ins",
+      icon: "bi-clipboard-check",
+      path: object_lens_path(current_organization, :check_ins, :list),
+      allowed: object_lens_lens_allowed?(current_organization, :check_ins, :list))
+
+    push_menu_item!(items,
       key: :assignments,
       label: "Assignments",
       icon: "bi-list-check",
@@ -318,6 +325,8 @@ module ContentFirstNavHelper
       [:teammates, :list]
     when "organizations/teammates_health"
       [:teammates, :health]
+    when "organizations/check_ins"
+      [:check_ins, :list]
     when "organizations/check_ins_health"
       [:check_ins, :health]
     when "organizations/company_teammates/check_ins"

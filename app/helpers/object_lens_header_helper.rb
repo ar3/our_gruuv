@@ -85,7 +85,7 @@ module ObjectLensHeaderHelper
     when %i[check_ins list]
       return nil unless current_company_teammate
 
-      hub_organization_company_teammate_check_ins_path(organization, current_company_teammate)
+      organization_check_ins_path(organization)
     when %i[check_ins health]
       organization_check_ins_health_path(organization)
     when %i[check_ins insights]
