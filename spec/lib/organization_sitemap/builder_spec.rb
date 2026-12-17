@@ -63,5 +63,11 @@ RSpec.describe OrganizationSitemap::Builder, type: :model do
       labels = results.map(&:label)
       expect(labels).to include("Bulk award milestones")
     end
+
+    it "finds Award Milestone by synonym" do
+      results = described_class.new(context: context).search("award milestone")
+      labels = results.map(&:label)
+      expect(labels).to include("Award Milestone")
+    end
   end
 end

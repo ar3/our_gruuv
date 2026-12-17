@@ -6,15 +6,14 @@
 - content_for :header do
   - object_lens_trailing = capture do
     - if policy(TeammateMilestone).create?
-      = link_to new_organization_teammate_milestone_path(@organization),
+      = link_to "Award a milestone",
+                new_organization_teammate_milestone_path(@organization),
                 class: "btn btn-primary",
-                title: "Add new Milestone",
-                "aria-label" => "Add new Milestone",
-                data: { "bs-toggle" => "tooltip", "bs-placement" => "top" } do
-        %i.bi.bi-plus
+                title: "Award a milestone",
+                "aria-label" => "Award a milestone"
     - else
-      .btn.btn-primary.disabled{title: "Add new Milestone", "aria-label" => "Add new Milestone"}
-        %i.bi.bi-plus
+      .btn.btn-primary.disabled{title: "Award a milestone", "aria-label" => "Award a milestone"}
+        Award a milestone
   = render "shared/object_lens_header/switchers",
            organization: @organization,
            current_object: :milestones,

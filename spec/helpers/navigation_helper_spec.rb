@@ -623,13 +623,14 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).to include('My Growth')
       end
 
-      it 'includes Bulk award milestones under Celebrate Milestones' do
+      it 'includes Award Milestone and Bulk award milestones under Celebrate Milestones' do
         structure = helper.navigation_structure
         section = structure.find { |item| item[:section] == 'celebrate_milestones' }
         expect(section).to be_present
         labels = section[:items].map { |item| item[:label] }
-        expect(labels).to include('Celebrate Milestones')
-        expect(labels).to include('Bulk award milestones')
+        expect(labels).to eq(['Celebrate Milestones', 'Award Milestone', 'Bulk award milestones'])
+        award = section[:items].find { |item| item[:label] == 'Award Milestone' }
+        expect(award[:path]).to eq(helper.new_organization_teammate_milestone_path(company))
       end
     end
 

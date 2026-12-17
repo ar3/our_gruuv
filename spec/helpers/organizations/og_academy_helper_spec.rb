@@ -20,6 +20,19 @@ RSpec.describe Organizations::OgAcademyHelper, type: :helper do
     )
   end
 
+  describe "#og_academy_show_all_links_label" do
+    it "previews hidden views for the signed-in teammate" do
+      expect(helper.og_academy_show_all_links_label(teammate, viewer: teammate))
+        .to eq("Show all of my views: Grow by Abilities, profile, and more")
+    end
+
+    it "previews hidden views for a report" do
+      report = create(:teammate, organization: organization)
+      expect(helper.og_academy_show_all_links_label(report, viewer: teammate))
+        .to eq("Show all of #{report.person.casual_name}'s views: Grow by Abilities, profile, and more")
+    end
+  end
+
   describe "#og_academy_goals_caption_counts" do
     it "splits active, healthy-active, and recently completed from EH items" do
       create_goal_item(status: EngagementHealth::HEALTHY, goal_state: "active", entity_id: 1)

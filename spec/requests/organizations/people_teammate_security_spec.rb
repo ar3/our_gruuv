@@ -39,10 +39,13 @@ RSpec.describe 'Teammate View Security', type: :request do
         expect(response.body).to include(public_person_path(person))
         expect(response.body).to include('internal-teammate-views-nav__expand-prompt')
         expect(response.body).to include('views and actions you can take for')
-        expect(response.body).to include('OGOs, Goals, Grow by')
+        expect(response.body).to include('Clarity check-ins, OGOs, Goals')
+        expect(response.body).not_to include('OGOs, Goals, Grow by')
         expect(response.body).to include('Grow by experiences')
         expect(response.body).to include('Grow by Abilities')
         expect(response.body).to include('Position / Title Change')
+        expect(response.body.index('1:1, about &amp; growth')).to be < response.body.index('>Grow by<')
+        expect(response.body.index('>Grow by<')).to be < response.body.index('internal-teammate-views-nav__expand-prompt')
       end
 
       it 'includes typed add-OGO CTAs between views and assignments' do

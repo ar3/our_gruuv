@@ -41,7 +41,9 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       expect(response.body).to include('Switch page type')
       expect(response.body).to include(organization_milestones_health_path(organization))
       expect(response.body).to include(organization_insights_milestones_path(organization))
-      expect(response.body).to include('Add new Milestone')
+      expect(response.body).to include('Award a milestone')
+      expect(response.body).to include(new_organization_teammate_milestone_path(organization))
+      expect(response.body).not_to include('Add new Milestone')
     end
 
     it 'sets up all required instance variables' do

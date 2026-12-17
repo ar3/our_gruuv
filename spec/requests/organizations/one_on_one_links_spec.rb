@@ -189,6 +189,21 @@ RSpec.describe "Organizations::OneOnOneLinks", type: :request do
       expect(response.body).to include("the last 30 days")
     end
 
+    it "shows Grow by second in the teammate views navigation" do
+      get detailed_organization_company_teammate_one_on_one_link_path(organization, employee_teammate)
+
+      expect(response).to have_http_status(:success)
+      body = response.body
+      expect(body).to include("1:1, about &amp; growth")
+      expect(body).to include(">Grow by<")
+      expect(body).to include("Grow by Abilities")
+      expect(body).to include("internal-teammate-views-nav__expand-prompt")
+      expect(body).to include("Clarity check-ins, OGOs, Goals")
+      expect(body).not_to include("OGOs, Goals, Grow by")
+      expect(body.index("1:1, about &amp; growth")).to be < body.index(">Grow by<")
+      expect(body.index(">Grow by<")).to be < body.index("internal-teammate-views-nav__expand-prompt")
+    end
+
     it "shows existing one-on-one link" do
       one_on_one_link = create(:one_on_one_link, teammate: employee_teammate, url: 'https://app.asana.com/0/123456/789')
       

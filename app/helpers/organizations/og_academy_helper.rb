@@ -199,13 +199,13 @@ module Organizations::OgAcademyHelper
     ])
   end
 
-  # Expand control under a Quick Start teammate: "show all of my links..." vs "show all of {casual}'s links..."
+  # Expand control under a Quick Start teammate. Names hidden views already on the row would not show.
   def og_academy_show_all_links_label(teammate, viewer: current_company_teammate)
     if viewer.present? && viewer.id == teammate.id
-      "show all of my links..."
+      "Show all of my views: Grow by Abilities, profile, and more"
     else
       casual = teammate.person&.casual_name.to_s.presence || "their"
-      "show all of #{casual}'s links..."
+      "Show all of #{casual}'s views: Grow by Abilities, profile, and more"
     end
   end
 

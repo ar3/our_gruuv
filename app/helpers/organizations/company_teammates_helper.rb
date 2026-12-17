@@ -61,6 +61,32 @@ module Organizations::CompanyTeammatesHelper
         ]
       },
       {
+        label: "Grow by",
+        entries: [
+          internal_teammate_views_entry(
+            title: "Grow by experiences",
+            description: "Compare day-to-day assignments against the position blueprint.",
+            path: my_growth_experiences_organization_company_teammate_path(organization, teammate),
+            enabled: policy(teammate).complete_picture?,
+            tooltip: context[:hierarchy_complete_picture]
+          ),
+          internal_teammate_views_entry(
+            title: "Grow by Abilities",
+            description: "Compare earned ability milestones against current and target position blueprints.",
+            path: my_growth_abilities_organization_company_teammate_path(organization, teammate),
+            enabled: policy(teammate).complete_picture?,
+            tooltip: context[:hierarchy_complete_picture]
+          ),
+          internal_teammate_views_entry(
+            title: "Position / Title Change",
+            description: "Clarify readiness for the current role and a selected target role.",
+            path: my_growth_position_change_organization_company_teammate_path(organization, teammate),
+            enabled: policy(teammate).complete_picture?,
+            tooltip: context[:hierarchy_complete_picture]
+          )
+        ]
+      },
+      {
         label: "Clarity check-ins",
         entries: [
           internal_teammate_views_entry(
@@ -133,32 +159,6 @@ module Organizations::CompanyTeammatesHelper
             title: "Grow by Goals",
             description: "Goal-centric growth view with confidence checks and progress.",
             path: my_growth_goals_organization_company_teammate_path(organization, teammate),
-            enabled: policy(teammate).complete_picture?,
-            tooltip: context[:hierarchy_complete_picture]
-          )
-        ]
-      },
-      {
-        label: "Grow by",
-        entries: [
-          internal_teammate_views_entry(
-            title: "Grow by experiences",
-            description: "Compare day-to-day assignments against the position blueprint.",
-            path: my_growth_experiences_organization_company_teammate_path(organization, teammate),
-            enabled: policy(teammate).complete_picture?,
-            tooltip: context[:hierarchy_complete_picture]
-          ),
-          internal_teammate_views_entry(
-            title: "Grow by Abilities",
-            description: "Compare earned ability milestones against current and target position blueprints.",
-            path: my_growth_abilities_organization_company_teammate_path(organization, teammate),
-            enabled: policy(teammate).complete_picture?,
-            tooltip: context[:hierarchy_complete_picture]
-          ),
-          internal_teammate_views_entry(
-            title: "Position / Title Change",
-            description: "Clarify readiness for the current role and a selected target role.",
-            path: my_growth_position_change_organization_company_teammate_path(organization, teammate),
             enabled: policy(teammate).complete_picture?,
             tooltip: context[:hierarchy_complete_picture]
           )

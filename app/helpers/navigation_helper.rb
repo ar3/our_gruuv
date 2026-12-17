@@ -338,6 +338,17 @@ module NavigationHelper
             coming_soon: false
           },
           {
+            label: 'Award Milestone',
+            icon: 'bi-trophy',
+            path: new_organization_teammate_milestone_path(current_organization),
+            policy_check: -> { policy(TeammateMilestone).create? },
+            active_check: lambda {
+              controller_path == 'organizations/teammate_milestones' &&
+                %w[new create select_teammate select_ability].include?(action_name)
+            },
+            coming_soon: false
+          },
+          {
             label: 'Bulk award milestones',
             icon: 'bi-trophy',
             path: begin

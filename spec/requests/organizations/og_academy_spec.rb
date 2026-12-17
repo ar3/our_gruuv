@@ -25,8 +25,10 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
       expect(response.body).to include('Welcome to OG Academy')
       expect(response.body).to include('continuous clarity and unfading growth')
       expect(response.body).to include('Goal of this page')
+      expect(response.body).to include('Award a real milestone')
       expect(response.body).to include('My Growth · Experiences')
       expect(response.body).to include('Celebrate Milestones')
+      expect(response.body).to include('Award Milestone')
       expect(response.body).to include('context-callout')
       expect(response.body).not_to include('coming soon')
       expect(response.body).to include(organization_og_academy_quick_start_path(company))
@@ -268,14 +270,20 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
     it 'replaces My One Clarity Action with an expandable teammate views list' do
       get organization_og_academy_quick_start_path(company), headers: { 'Turbo-Frame' => 'og_academy_quick_start' }
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('show all of my links...')
-      expect(response.body).to include("Views for #{person.casual_name}")
-      expect(response.body).to include('ogAcademyTeammateLinks')
-      expect(response.body).to include('data-bs-toggle="collapse"')
-      expect(response.body).to include('internal-teammate-views-nav')
-      expect(response.body).to include('1:1, about &amp; growth')
-      expect(response.body).to include(organization_company_teammate_one_on_one_link_path(company, teammate))
-      expect(response.body).not_to include('internal-teammate-views-nav__expand-prompt')
+      body = response.body
+      expect(body).to include('Show all of my views: Grow by Abilities, profile, and more')
+      expect(body).to include("Views for #{person.casual_name}")
+      expect(body).to include('ogAcademyTeammateLinks')
+      expect(body).to include('data-bs-toggle="collapse"')
+      expect(body).to include('internal-teammate-views-nav')
+      expect(body).to include('1:1, about &amp; growth')
+      expect(body).to include('Grow by')
+      expect(body).to include('Grow by Abilities')
+      expect(body.index('1:1, about &amp; growth')).to be < body.index('>Grow by<')
+      expect(body.index('>Grow by<')).to be < body.index('Clarity check-ins')
+      expect(body).to include(organization_company_teammate_one_on_one_link_path(company, teammate))
+      expect(body).not_to include('internal-teammate-views-nav__expand-prompt')
+      expect(body).not_to include('show all of my links...')
     end
 
     it "labels a direct report expand control with their casual name" do
@@ -286,7 +294,7 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
       get organization_og_academy_quick_start_path(company), headers: { 'Turbo-Frame' => 'og_academy_quick_start' }
       expect(response).to have_http_status(:success)
       body = CGI.unescapeHTML(response.body)
-      expect(body).to include("show all of #{report_person.casual_name}'s links...")
+      expect(body).to include("Show all of #{report_person.casual_name}'s views: Grow by Abilities, profile, and more")
       expect(body).to include("Views for #{report_person.casual_name}")
     end
   end
@@ -329,6 +337,17 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
       expect(response.body).not_to include('AM OBSERVING')
       expect(response.body).to include('Practice track')
       expect(response.body).to include('target="_top"')
+    end
+
+    it 'starts a real award from the practice-to-real caption' do
+      get organization_og_academy_milestones_path(company), headers: { 'Turbo-Frame' => 'og_academy_milestones' }
+      expect(response).to have_http_status(:success)
+      body = response.body
+      expect(body).to include('Practice track')
+      expect(body).to include('Award a real milestone')
+      expect(body).to include(new_organization_teammate_milestone_path(company))
+      expect(body).to include('btn-primary')
+      expect(body.index('Practice track')).to be < body.index('Award a real milestone')
     end
   end
 

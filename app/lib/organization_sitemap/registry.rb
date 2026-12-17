@@ -467,8 +467,17 @@ module OrganizationSitemap
             icon: "bi-trophy",
             path: ->(ctx) { ctx.celebrate_milestones_organization_path(ctx.organization) },
             policy: ->(ctx) { ctx.policy(ctx.organization).show? },
-            goal: "See team and individual milestone celebrations. Awarding one person starts from that teammate's Grow by Abilities page or teammate ability page.",
+            goal: "See team and individual milestone celebrations. Awarding one person starts from Award Milestone, OG Academy's Award a real milestone, or that teammate's Grow by Abilities page.",
             synonyms: %w[celebrate milestones recognition achievements]
+          ),
+          page(
+            key: :award_milestone,
+            label: "Award Milestone",
+            icon: "bi-trophy",
+            path: ->(ctx) { ctx.new_organization_teammate_milestone_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(TeammateMilestone).create? },
+            goal: "Award one person's Ability milestone. Anyone can open this form. If you cannot award that person, the teammate picker is the stop.",
+            synonyms: %w[award milestone award milestones certify milestone award ability milestone award]
           ),
           page(
             key: :bulk_award_milestones,

@@ -27,12 +27,16 @@ RSpec.describe "Organizations::Sitemap", type: :request do
       expect(response.body).to include("Also known as")
     end
 
-    it "describes bulk award as a later manager override" do
+    it "lists Award Milestone and describes bulk award as a later manager override" do
       teammate.update!(can_manage_employment: true)
 
       get organization_sitemap_path(organization)
 
       expect(response).to have_http_status(:success)
+      expect(response.body).to include("Award Milestone")
+      expect(response.body).to include(new_organization_teammate_milestone_path(organization))
+      expect(response.body).to include("Anyone can open this form")
+      expect(response.body).to include("the teammate picker is the stop")
       expect(response.body).to include("Bulk award milestones")
       expect(response.body).to include("Manager override to award or adjust many milestones at once")
       expect(response.body).to include("Grow by Abilities")
