@@ -9,6 +9,17 @@ This document defines the standard navigation patterns used throughout the OurGr
 - Button text should reflect current mode (e.g., "Management Mode", "Teammate Mode")
 - Remove redundant labels - the button text IS the current state indicator
 
+### Neighborhood series
+A neighborhood is one Menu / nav item, then a fast switch among the pages that belong to that job.
+
+- Land on a **Directory** that lists the sibling pages.
+- Closed header reads `{Series} · {page}` (same H1 dropdown language as Object × Lens and Teammate × Modality).
+- Series pages get page help after the page dropdown, then the primary action.
+- Record pages keep their own title and crumbs back to the parent series page.
+- Group by the user’s job, including a personal jump when that job starts in the neighborhood. A personal page may keep Teammate × Modality chrome; the series dropdown still jumps there.
+- Current examples: **Inboxes**, **Huddles**, **`{company label pluralized} Center`**.
+- `{Points} Center` Directory and dropdown include **My Balance** after a divider. My Balance stays a teammate page. **`{Points} Bank`** is the company bank-awards page. Live order on Directory currently lists Catalog, Leader Board, Bank, Economy, then My Balance. Keep that order until a later pass puts My Balance first or adds a Yours / Company cue.
+
 ## Page context: return back vs hierarchy (authenticated v1)
 
 Use `content_for :go_back_link` in layouts that yield it (authenticated vertical navigation).
@@ -63,3 +74,4 @@ When creating or updating navigation, ensure:
 - [ ] **Hierarchy mode:** `nav_hierarchy_with_previous` with accurate crumb labels
 - [ ] **Breadcrumb:** accessible structure (`nav`, `ol.breadcrumb`, current item marked)
 - [ ] **Browser Back:** understand JS guard limitations (Turbo/history stack)
+- [ ] **Neighborhood series:** one Menu/nav landing on Directory; `{Series} · {page}` switcher; record pages keep own titles

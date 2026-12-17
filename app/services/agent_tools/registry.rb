@@ -6,6 +6,7 @@ module AgentTools
     # Class names as strings avoid Zeitwerk circular loads at boot.
     TOOLS = {
       "list_teammates" => "AgentTools::ListTeammates",
+      "list_milestone_award_destinations" => "AgentTools::ListMilestoneAwardDestinations",
       "list_goals" => "AgentTools::ListGoals",
       "list_assignments" => "AgentTools::ListAssignments",
       "list_abilities" => "AgentTools::ListAbilities",
@@ -78,6 +79,17 @@ module AgentTools
           limit: { type: "integer", description: "Page size (1–50)", minimum: 1, maximum: 50 },
           offset: { type: "integer", description: "Rows to skip (default 0). Use next_offset from prior response when has_more.", minimum: 0 }
         },
+        additionalProperties: false
+      },
+      "list_milestone_award_destinations" => {
+        type: "object",
+        properties: {
+          query: {
+            type: "string",
+            description: "Required award question or employee/ability names. Destinations stay empty when no employee is named."
+          }
+        },
+        required: ["query"],
         additionalProperties: false
       },
       "list_goals" => {
@@ -695,17 +707,18 @@ module AgentTools
     }.freeze
 
     DESCRIPTIONS = {
-      "list_teammates" => "List teammates in the organization (directory). Prefer paths from results over numeric ids. Paginate with limit (1–50) + offset; response includes total_count, has_more, next_offset.",
+      "list_teammates" => "List teammates in the organization (directory). Prefer paths from results over numeric ids. Rows may include grow_by_abilities_path, calibration_path, has_earned_milestones, can_award_milestone, and award_milestone_blocked_reason when the caller can see those pages. For how to award a milestone, call list_milestone_award_destinations(query) with the user's question. Ranking: if no employee is named, explain and ask who; if the named employee has no earned milestones yet, send them to calibration_path first; if employee and ability are both named, link teammate_ability_path first, then grow_by_abilities_path; if only the employee is named, link grow_by_abilities_path; mention Bulk award milestones last as a manager override. If can_award_milestone is false, still explain the path and say the asker cannot award that person. Do not invent Grow by Abilities, calibration, or teammate+ability paths. Paginate with limit (1–50) + offset; response includes total_count, has_more, next_offset.",
+      "list_milestone_award_destinations" => "Read-only award destinations for a required query (the award question or employee/ability names). Always returns ranking. Destinations stay empty when no employee is named, so ask who. When names match, each destination includes grow_by_abilities_path, calibration_path, has_earned_milestones, can_award_milestone, award_milestone_blocked_reason, and abilities[] with teammate_ability_path. Ranking: if no employee is named, explain and ask who; if the named employee has no earned milestones yet, send them to calibration_path first; if employee and ability are both named, link teammate_ability_path first, then grow_by_abilities_path; if only the employee is named, link grow_by_abilities_path; mention Bulk award milestones last as a manager override. If can_award_milestone is false, still explain the path and say the asker cannot award that person. Do not invent Grow by Abilities, calibration, or teammate+ability paths.",
       "list_goals" => "List goals visible to you. Each goal includes owned_by_me, created_by_me, owner (type/name/path), and creator. Optional filters AND together; omit filters for the full labeled list. Paginate with limit + offset (total_count, has_more, next_offset).",
       "list_assignments" => "List non-archived assignments. Default detail=expensive includes tagline, handbook_documents (title/path/kind), and outcome description strings (handbook/required_activities blobs are nil/hidden); pass detail=minimal (title+path only) to save tokens. Filter with ability_path for reverse lookup (adds ability_milestone_level). Paginate with limit + offset (total_count, has_more, next_offset). Compact reverse summary also on get_ability.",
       "list_abilities" => "List non-archived abilities. Default detail=expensive includes description and milestone_1–5_description (null when empty); pass detail=minimal (name+path only) to save tokens. Paginate with limit + offset (total_count, has_more, next_offset).",
       "list_positions" => "List non-archived positions (Assignment carriers). Expensive detail includes required/suggested Assignments with energy %. Pass detail=minimal to save tokens. Titles do not carry Assignments — use positions. Optional title_path filters to level variants. Filter with assignment_path for reverse lookup; assignment_link=required|suggested|all (default required). Paginate with limit + offset. Compact reverse summary also on get_assignment.",
       "get_position" => "Get one position by path (preferred). Includes Assignments with energy, each Assignment's ability table (milestone_level + ability path/name only), and required_abilities rollup (direct PositionAbility ∪ required Assignment abilities, with sources). Milestone prose: use get_ability. Titles do not carry Assignments.",
       "get_assignment" => "Get one assignment by path (preferred). Includes tagline, outcomes, linked Playbook/Handbook handbook_documents (with markdown), AssignmentAbility rows (milestone_level + path/name only), and compact positions[] reverse lookup (type + energy). handbook/required_activities blobs are hidden. For paginated browse of holding positions: list_positions(assignment_path=..., assignment_link=...). Milestone prose: use get_ability.",
-      "get_ability" => "Get one ability by path (preferred). Full body including description and milestone_1–5_description, plus compact reverse assignments[] (with milestone_level) and positions[] that require it (direct ∪ required Assignments, with sources). For paginated assignment browse: list_assignments(ability_path=...).",
+      "get_ability" => "Get one ability by path (preferred). Full body including description and milestone_1–5_description, plus compact reverse assignments[] (with milestone_level) and positions[] that require it (direct ∪ required Assignments, with sources). For paginated assignment browse: list_assignments(ability_path=...). Awarding this ability to a person: call list_milestone_award_destinations(query) with the employee and ability names; do not invent a teammate+ability path from this catalog page.",
       "list_titles" => "List non-archived titles. Titles are NOT Assignment carriers — use list_positions/get_position for Assignments. Includes end_cap, path_clarity (clear if end_cap or has outbound TitlePath; inbound-only is missing), department, and (expensive) child positions + path edges. Pass detail=minimal to save tokens. Filter with department_path. Paginate with limit + offset.",
       "get_title" => "Get one title by path (preferred). Includes end_cap, path_clarity, department, child positions (level variants), and TitlePath edges. Titles do not carry Assignments.",
-      "list_sitemap" => "List pages you can access in this organization (sections, labels, paths, page goals, also-known-as synonyms). Use for navigation / where-to-go questions.",
+      "list_sitemap" => "List pages you can access in this organization (sections, labels, paths, page goals, also-known-as synonyms). Use for navigation / where-to-go questions. Bulk award milestones is a manager override for many milestones; awarding one person starts from calibration / Grow by Abilities / the teammate ability page via list_milestone_award_destinations.",
       "list_clarity_documents" => "List Clarity Library documents you can see. Thin rows (title, kind, owner, albums, path, source fields). Optional filters AND together: query, kind, album_path, owner_path, linked_path. Published content only. Paginate with limit + offset.",
       "get_clarity_document" => "Get one Clarity document by path. Returns published markdown, BlockNote blocks with ids, ACL, albums, links, and source fields. If you have a dirty draft, includes that draft only. Never returns another person's draft.",
       "find_clarity_document_matches" => "Find possible duplicate Clarity documents before create. Searches published content and your own dirty draft. Viewable matches may include title/path/snippet. A hidden source match warns that the source is claimed and never returns title, path, or content. Call this before create_draft_clarity_document.",
@@ -713,7 +726,7 @@ module AgentTools
       "get_clarity_album" => "Get one Clarity album by path, including child albums and viewable documents. Restricted documents contribute a count only.",
       "list_observations" => "List published observations (OGOs) visible to you. Thin rows (story_preview + path). Optional filters AND together: timeframe (+ dates for between), rateable_path (Ability/Assignment/Aspiration), observation_type, story query. Hydrate one OGO with get_observation. Paginate with limit + offset (total_count, has_more, next_offset).",
       "get_observation" => "Get one observation (OGO) by path (preferred). Fully hydrated: full story, observer + observees (name/path), feelings, type/privacy/publish, goal, and ratings (rateable_type/id/name/path + rating + rating_label). Use after list_observations for analysis.",
-      "search_organization" => "Search people, teams, departments, assignments, abilities, titles, positions, values, Clarity docs, and observations in the org. Title hits are NOT Assignment carriers (carries_assignments: false) — use positions for Assignments. Assignment/ability hits respect detail (default expensive full body fields; pass minimal to save tokens). Clarity hits are published docs you can see.",
+      "search_organization" => "Search people, teams, departments, assignments, abilities, titles, positions, values, Clarity docs, and observations in the org. Title hits are NOT Assignment carriers (carries_assignments: false) — use positions for Assignments. Assignment/ability hits respect detail (default expensive full body fields; pass minimal to save tokens). Clarity hits are published docs you can see. People hits may include grow_by_abilities_path, calibration_path, has_earned_milestones, can_award_milestone, and award_milestone_blocked_reason. For how to award a milestone, call list_milestone_award_destinations(query); do not invent teammate+ability paths from a person hit plus an ability hit.",
       "create_draft_observation" => "Create a draft OGO only (never publishes). Use observee_path from other tools.",
       "create_draft_clarity_document" => "Create a live Clarity document owned by you (or an allowed owner). Viewer is locked to owner-only. Optional BlockNote blocks are saved on your draft and are not published. Optional source_system/source_id/source_url. If an unarchived doc already has that source and you can see it, returns that path with reused true and leaves content unchanged. If the source is claimed by a doc you cannot see, returns source_claimed with no title or path. Optional album_paths file the new doc. Never publishes and never widens published ACL. Call find_clarity_document_matches first.",
       "update_clarity_document_draft" => "Autosave your private draft for a Clarity document you can see. May change title, kind, owner, viewer, and BlockNote blocks. Never publishes. Keep existing block ids.",
@@ -735,6 +748,7 @@ module AgentTools
 
     TITLES = {
       "list_teammates" => "List teammates",
+      "list_milestone_award_destinations" => "List milestone award destinations",
       "list_goals" => "List goals",
       "list_assignments" => "List assignments",
       "list_abilities" => "List abilities",

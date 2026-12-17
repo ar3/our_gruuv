@@ -46,6 +46,7 @@ RSpec.describe "MCP HTTP endpoint", type: :request do
     names = payload.dig("result", "tools")&.map { |t| t["name"] } || []
     expect(names).to include(
       "list_teammates",
+      "list_milestone_award_destinations",
       "list_goals",
       "list_assignments",
       "list_abilities",
@@ -94,5 +95,42 @@ RSpec.describe "MCP HTTP endpoint", type: :request do
     inner = JSON.parse(text)
     expect(inner["ok"]).to be(true)
     expect(inner["data"]).to have_key("teammates")
+  end
+
+  it "lists milestone award ranking in initialize instructions and tool descriptions" do
+    mcp_post({ jsonrpc: "2.0", method: "initialize", id: 1, params: {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "rspec", version: "1.0" }
+    } })
+    expect(response).to have_http_status(:ok).or have_http_status(:accepted)
+    payload = JSON.parse(response.body)
+    instructions = payload.dig("result", "instructions").to_s
+    expect(instructions).to include("list_milestone_award_destinations")
+    expect(instructions).to include("Bulk award")
+    expect(instructions).to include("calibration_path")
+
+    mcp_post({ jsonrpc: "2.0", method: "tools/list", id: 2, params: {} })
+    tools = JSON.parse(response.body).dig("result", "tools") || []
+    destinations = tools.find { |tool| tool["name"] == "list_milestone_award_destinations" }
+    expect(destinations).to be_present
+    expect(destinations["description"]).to include("Bulk award")
+    expect(destinations.dig("inputSchema", "required") || destinations.dig("input_schema", "required")).to include("query")
+  end
+
+  it "invokes list_milestone_award_destinations through tools/call" do
+    mcp_post({ jsonrpc: "2.0", method: "tools/call", id: 4, params: {
+      name: "list_milestone_award_destinations",
+      arguments: { query: "How should I award a milestone?" }
+    } })
+
+    expect(response).to have_http_status(:ok).or have_http_status(:accepted)
+    payload = JSON.parse(response.body)
+    text = payload.dig("result", "content", 0, "text")
+    expect(text).to be_present
+    inner = JSON.parse(text)
+    expect(inner["ok"]).to be(true)
+    expect(inner["data"]).to have_key("ranking")
+    expect(inner["data"]["destinations"]).to eq([])
   end
 end

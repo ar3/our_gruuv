@@ -9,7 +9,16 @@ module Mcp
       OurGruuv MCP: query teammates, goals, assignments, abilities, positions, titles,
       observations (OGOs), Clarity Library docs, sitemap pages, and org search as the authenticated teammate.
       Prefer path values from tool results over numeric ids. Use list_sitemap for
-      navigation / where-to-go answers; do not invent pages. list_goals rows include
+      navigation / where-to-go answers; do not invent pages. When asked how to award
+      a milestone, call list_milestone_award_destinations(query) with the user's question.
+      Ranking: if no employee is named, explain and ask who; if the named employee has
+      no earned milestones yet, send them to calibration_path first; if employee and
+      ability are both named, link teammate_ability_path first, then grow_by_abilities_path;
+      if only the employee is named, link grow_by_abilities_path; mention Bulk award
+      milestones last as a manager override. If can_award_milestone is false, still
+      explain the path and say the asker cannot award that person. Do not invent Grow
+      by Abilities, calibration, or teammate+ability paths. list_teammates and
+      search_organization people hits may include those growth/award fields. list_goals rows include
       owned_by_me, created_by_me, and owner details; optional filters AND together.
       List tools paginate with limit (1–50) + offset; responses include count, limit,
       offset, total_count, has_more, and next_offset — pass next_offset as offset to
