@@ -14,6 +14,18 @@ module AgentTools
       helpers.internal_organization_company_teammate_path(context.organization, teammate)
     end
 
+    def grow_by_abilities_path(context, teammate)
+      helpers.my_growth_abilities_organization_company_teammate_path(context.organization, teammate)
+    end
+
+    def ability_milestone_calibration_path(context, teammate)
+      helpers.ability_milestone_calibration_organization_company_teammate_path(context.organization, teammate)
+    end
+
+    def teammate_ability_path(context, teammate, ability)
+      helpers.organization_teammate_ability_path(context.organization, teammate, ability)
+    end
+
     def goal_path(context, goal)
       helpers.organization_goal_path(context.organization, goal)
     end

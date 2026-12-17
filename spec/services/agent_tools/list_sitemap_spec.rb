@@ -36,4 +36,18 @@ RSpec.describe AgentTools::ListSitemap, type: :service do
     expect(sitemap_page[:also_known_as]).to include("sitemap")
     expect(sitemap_page[:path]).to include("/sitemap")
   end
+
+  it "describes bulk award as a manager override after calibration and Grow by Abilities" do
+    teammate.update!(can_manage_employment: true)
+    result = described_class.call(context: context)
+    pages = result.data[:sections].flat_map { |section| section[:pages] }
+    bulk = pages.find { |page| page[:label] == "Bulk award milestones" }
+
+    expect(bulk).to be_present
+    expect(bulk[:goal]).to include("Manager override")
+    expect(bulk[:goal]).to include("calibration")
+    expect(bulk[:goal]).to include("Grow by Abilities")
+    expect(bulk[:also_known_as]).to include("bulk", "award", "milestones", "override")
+    expect(bulk[:also_known_as]).not_to include("awards")
+  end
 end

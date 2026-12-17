@@ -202,7 +202,7 @@ RSpec.describe 'Organizations::Search', type: :request do
         it 'renders visible Clarity docs and hides restricted titles' do
           get organization_search_path(organization, q: 'UniqueClarityQuokkaPlaybook')
           expect(response).to have_http_status(:success)
-          expect(response.body).to include('Clarity Library')
+          expect(response.body).to include("#{organization.name} Library")
           expect(response.body).to include('UniqueClarityQuokkaPlaybook')
           expect(response.body).to include(organization_clarity_document_path(organization, visible_document))
           expect(response.body).to include('Linked')

@@ -13,7 +13,7 @@ module AgentTools
         context.organization,
         {},
         current_person: context.person
-      ).call.includes(:person)
+      ).call.includes(:person, :ability_milestone_calibration)
 
       teammates, = ListPagination.scan_relation(relation)
       needle = query.to_s.strip.downcase
@@ -29,22 +29,13 @@ module AgentTools
         Pundit.policy(context.pundit_user, teammate).show?
       end
       page = ListPagination.slice(visible, limit: limit, offset: offset)
+      award_context = TeammateAwardContext.new(context)
 
       ok(
-        { teammates: page[:items].map { |t| serialize(context, t) } }.merge(page[:meta])
+        { teammates: page[:items].map { |t| award_context.serialize(t) } }.merge(page[:meta])
       )
     rescue AgentTools::NotAuthorized => e
       err(e.message, code: "not_authorized")
-    end
-
-    private
-
-    def serialize(context, teammate)
-      {
-        name: teammate.person&.display_name,
-        email: teammate.person&.email,
-        path: RecordPaths.teammate_path(context, teammate)
-      }
     end
   end
 end

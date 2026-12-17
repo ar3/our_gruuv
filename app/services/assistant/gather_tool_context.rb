@@ -26,7 +26,8 @@ module Assistant
         titles: invoke_data("list_titles", query: @query, limit: 15, detail: "expensive"),
         sitemap: invoke_data("list_sitemap"),
         observations: invoke_data("list_observations", query: @query, limit: 10),
-        clarity_documents: invoke_data("list_clarity_documents", query: @query, limit: 15)
+        clarity_documents: invoke_data("list_clarity_documents", query: @query, limit: 15),
+        milestone_award: MilestoneAwardDestinations.call(context: @context, query: @query)
       }
     end
 

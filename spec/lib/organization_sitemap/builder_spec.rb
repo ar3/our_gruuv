@@ -56,5 +56,12 @@ RSpec.describe OrganizationSitemap::Builder, type: :model do
       labels = results.map(&:label)
       expect(labels).to include("My One Clarity Action")
     end
+
+    it "finds bulk award by its override synonym" do
+      teammate.update!(can_manage_employment: true)
+      results = described_class.new(context: context).search("bulk milestone override")
+      labels = results.map(&:label)
+      expect(labels).to include("Bulk award milestones")
+    end
   end
 end

@@ -467,8 +467,8 @@ module OrganizationSitemap
             icon: "bi-trophy",
             path: ->(ctx) { ctx.celebrate_milestones_organization_path(ctx.organization) },
             policy: ->(ctx) { ctx.policy(ctx.organization).show? },
-            goal: "Celebrate team and individual milestones across the organization.",
-            synonyms: %w[celebrate milestones milestone awards recognition achievements]
+            goal: "See team and individual milestone celebrations. Awarding one person starts from that teammate's Grow by Abilities page or teammate ability page.",
+            synonyms: %w[celebrate milestones recognition achievements]
           ),
           page(
             key: :bulk_award_milestones,
@@ -476,8 +476,8 @@ module OrganizationSitemap
             icon: "bi-trophy",
             path: ->(ctx) { ctx.new_bulk_milestone_award_organization_company_teammate_path(ctx.organization, ctx.teammate) },
             policy: ->(ctx) { ctx.teammate.present? && ctx.policy(TeammateMilestone).create? },
-            goal: "Award milestones to multiple teammates in one flow.",
-            synonyms: %w[bulk award milestones milestone awards batch milestones]
+            goal: "Manager override to award or adjust many milestones at once. Prefer one-time calibration when the teammate has no earned milestones yet, then Grow by Abilities and the teammate ability page.",
+            synonyms: %w[bulk award milestones batch milestones bulk milestone override]
           )
         ]
       }

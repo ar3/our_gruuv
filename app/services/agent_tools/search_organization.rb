@@ -108,15 +108,12 @@ module AgentTools
     private
 
     def summarize_people(context, people)
+      award_context = TeammateAwardContext.new(context)
       Array(people).first(10).filter_map do |person|
         teammate = person.teammates.find_by(organization: context.organization)
         next if teammate.nil?
 
-        {
-          name: person.display_name,
-          email: person.email,
-          path: RecordPaths.teammate_path(context, teammate)
-        }
+        award_context.serialize(teammate)
       end
     end
   end
