@@ -584,44 +584,10 @@ module NavigationHelper
       {
         label: "#{company_label_plural('kudos_point', 'Kudos Point')} Center",
         icon: 'bi-coin',
-        section: 'kudos_center',
-        items: [
-          {
-            label: 'My Balance',
-            icon: 'bi-wallet2',
-            path: kudos_points_organization_company_teammate_path(current_organization, current_company_teammate),
-            policy_check: -> { policy(:kudos).view_dashboard? },
-            coming_soon: false
-          },
-          {
-            label: 'Rewards Catalog',
-            icon: 'bi-gift',
-            path: organization_kudos_rewards_rewards_path(current_organization),
-            policy_check: -> { policy(:kudos).view_dashboard? },
-            coming_soon: false
-          },
-          {
-            label: "#{company_label_plural('kudos_point', 'Kudos Point')} Leader Board",
-            icon: 'bi-trophy',
-            path: organization_kudos_rewards_leaderboard_path(current_organization),
-            policy_check: -> { policy(:kudos).view_dashboard? },
-            coming_soon: false
-          },
-          {
-            label: "#{company_label_plural('kudos_point', 'Kudos Point')} Bank",
-            icon: 'bi-bank',
-            path: organization_kudos_rewards_bank_awards_path(current_organization),
-            policy_check: -> { policy(:kudos).view_dashboard? },
-            coming_soon: false
-          },
-          {
-            label: "#{company_label_plural('kudos_point', 'Kudos Point')} Economy",
-            icon: 'bi-sliders',
-            path: organization_kudos_rewards_economy_path(current_organization),
-            policy_check: -> { policy(:kudos).view_dashboard? },
-            coming_soon: false
-          }
-        ]
+        path: organization_kudos_points_center_path(current_organization),
+        section: nil,
+        policy_check: -> { policy(:kudos).view_dashboard? },
+        active_check: -> { kudos_center_nav_active? }
       },
       {
         label: 'Admin/Explore MAAP(s)',

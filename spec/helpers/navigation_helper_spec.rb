@@ -634,48 +634,28 @@ RSpec.describe NavigationHelper, type: :helper do
       end
     end
 
-    describe 'Kudos Center section' do
-      it 'includes Kudos Points Center section above Admin' do
+    describe 'Kudos Center item' do
+      it 'includes one Kudos Points Center item above Admin' do
         structure = helper.navigation_structure
-        kudos_center = structure.find { |item| item[:label]&.end_with?(' Center') && item[:section] == 'kudos_center' }
+        kudos_center = structure.find { |item| item[:label]&.end_with?(' Center') && item[:path].to_s.include?('kudos_points_center') }
         expect(kudos_center).to be_present
-        expect(kudos_center[:section]).to eq('kudos_center')
+        expect(kudos_center[:section]).to be_nil
         expect(kudos_center[:icon]).to eq('bi-coin')
+        expect(kudos_center[:path]).to eq(helper.organization_kudos_points_center_path(company))
+        expect(kudos_center[:active_check]).to be_present
 
         admin_index = structure.find_index { |item| item[:label] == 'Admin' }
         kudos_index = structure.find_index { |item| item == kudos_center }
         expect(kudos_index).to be < admin_index
       end
 
-      it 'has My Balance, Rewards Catalog, Leader Board, Bank, and Economy items' do
-        structure = helper.navigation_structure
-        kudos_center = structure.find { |item| item[:section] == 'kudos_center' }
-        expect(kudos_center).to be_present
-        labels = kudos_center[:items].map { |item| item[:label] }
-        paths = kudos_center[:items].map { |item| item[:path].to_s }
-        expect(labels).to include('My Balance')
-        expect(labels).to include('Rewards Catalog')
-        expect(labels.any? { |l| l&.include?('Leader Board') }).to be true
-        expect(labels.any? { |l| l&.include?('Bank') }).to be true
-        expect(labels.any? { |l| l&.include?('Economy') }).to be true
-        expect(paths.any? { |p| p.include?('leaderboard') }).to be true
-        expect(paths.any? { |p| p.include?('bank_awards') }).to be true
-        expect(paths.any? { |p| p.include?('economy') }).to be true
-      end
-
-      it 'shows all five Kudos Center items in visible navigation for teammate with view_dashboard?' do
+      it 'shows the Center item in visible navigation for teammate with view_dashboard?' do
         # Use real policy so KudosPolicy#view_dashboard? runs with current_company_teammate (any CompanyTeammate passes)
         allow(helper).to receive(:policy).and_call_original
         structure = helper.visible_navigation_structure
-        kudos_center = structure.find { |item| item[:section] == 'kudos_center' }
+        kudos_center = structure.find { |item| item[:label]&.end_with?(' Center') && item[:path].to_s.include?('kudos_points_center') }
         expect(kudos_center).to be_present
-        labels = kudos_center[:items].map { |item| item[:label] }
-        expect(labels).to include('My Balance')
-        expect(labels).to include('Rewards Catalog')
-        expect(labels.any? { |l| l&.include?('Leader Board') }).to be true
-        expect(labels.any? { |l| l&.include?('Bank') }).to be true
-        expect(labels.any? { |l| l&.include?('Economy') }).to be true
-        expect(kudos_center[:items].size).to eq(5)
+        expect(kudos_center[:items]).to be_nil
       end
     end
 

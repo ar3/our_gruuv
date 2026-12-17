@@ -47,6 +47,7 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
       allow(helper).to receive(:policy).with(teammate).and_return(double(view_check_ins?: true))
       allow(helper).to receive(:policy).with(an_instance_of(OneOnOneLink)).and_return(double(show?: true))
       allow(helper).to receive(:policy).with(Huddle).and_return(double(show?: true))
+      allow(helper).to receive(:policy).with(:kudos).and_return(double(view_dashboard?: true))
     end
   end
 
@@ -80,6 +81,15 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
       expect(huddles).to be_present
       expect(huddles[:path]).to eq(organization_huddles_path(organization))
       expect(huddles[:active_check]).to be_present
+    end
+
+    it "lands the points Center on Directory" do
+      center = helper.content_first_also_menu_items.find { |item| item[:key] == :kudos_center }
+
+      expect(center).to be_present
+      expect(center[:label]).to eq(helper.kudos_center_series_label)
+      expect(center[:path]).to eq(organization_kudos_points_center_path(organization))
+      expect(center[:active_check]).to be_present
     end
   end
 

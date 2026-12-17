@@ -17,6 +17,9 @@ RSpec.describe 'Kudos Points Mode', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Switch teammate view')
       expect(response.body).to include('Kudos Points')
+      expect(response.body).to include('My Redemptions')
+      expect(response.body).to include(organization_kudos_rewards_redemptions_path(organization))
+      expect(response.body).not_to include('Switch Center page')
     end
 
     it 'renders the kudos_points template' do
@@ -44,8 +47,8 @@ RSpec.describe 'Kudos Points Mode', type: :request do
     it 'shows Kudos Points Mode as an enabled link when viewing own About Me page' do
       get about_me_organization_company_teammate_path(organization, teammate)
       expect(response).to have_http_status(:success)
-      kudos_path = kudos_points_organization_company_teammate_path(organization, teammate)
-      expect(response.body).to include(kudos_path), "View switcher should show enabled Kudos Points link for viewing teammate on own page"
+      expect(response.body).to include("/kudos_points"), "View switcher should show enabled Kudos Points link for viewing teammate on own page"
+      expect(response.body).to include("Kudos Points")
     end
 
     it 'does not show a back link when return_url and return_text are not in query params' do

@@ -1,24 +1,31 @@
-- content_for :title, "Bank Awards"
+- bank_label = "#{company_label_plural('kudos_point', 'Kudos Point')} Bank"
+- content_for :title, bank_label
+- page_help_id = "kudosBankPageHelp"
 
 - content_for :header do
-  .d-flex.align-items-center.justify-content-between
-    %h1.mb-0.me-2
-      %i.bi.bi-bank.me-2
-      Bank Awards
-    .d-flex.align-items-center
-      - if policy(:kudos).award_bank_points?
-        = link_to new_organization_kudos_rewards_bank_award_path(@organization), class: "btn btn-primary" do
-          %i.bi.bi-plus-circle.me-1
-          Award Points
-      - else
-        .btn.btn-primary.disabled{style: "opacity: 0.6; cursor: not-allowed;"}
-          %i.bi.bi-plus-circle.me-1
-          Award Points
-        %i.bi.bi-exclamation-triangle.text-warning.ms-2{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need kudos points management permission to award points"}
+  - bank_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Review bank awards and ledger totals. Click for details."
+    - if policy(:kudos).award_bank_points?
+      = link_to new_organization_kudos_rewards_bank_award_path(@organization), class: "btn btn-primary" do
+        %i.bi.bi-plus-circle.me-1
+        Award Points
+    - else
+      .btn.btn-primary.disabled{style: "opacity: 0.6; cursor: not-allowed;"}
+        %i.bi.bi-plus-circle.me-1
+        Award Points
+      %i.bi.bi-exclamation-triangle.text-warning.ms-2{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need kudos points management permission to award points"}
+  = render "shared/kudos_center_series_header/switchers",
+           organization: @organization,
+           current_key: :bank,
+           trailing: bank_trailing
 
 - content_for :go_back_link do
-  - kudos_lbl = company_label_plural('kudos_point', 'Kudos Point')
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: kudos_lbl, url: kudos_points_organization_company_teammate_path(@organization, current_company_teammate) }, { label: "Bank awards", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: kudos_center_series_label, url: organization_kudos_points_center_path(@organization) }, { label: bank_label, url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/kudos_rewards/bank_awards/page_help"
 
 / Spotlight: total points in people's ledgers
 .card.border-0.shadow-sm.mb-4

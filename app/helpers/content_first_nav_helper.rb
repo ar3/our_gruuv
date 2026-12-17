@@ -133,6 +133,14 @@ module ContentFirstNavHelper
       active_check: -> { huddle_series_page? })
 
     push_menu_item!(items,
+      key: :kudos_center,
+      label: kudos_center_series_label,
+      icon: "bi-coin",
+      path: organization_kudos_points_center_path(current_organization),
+      allowed: current_company_teammate.present? && policy(:kudos).view_dashboard?,
+      active_check: -> { kudos_center_nav_active? })
+
+    push_menu_item!(items,
       key: :celebrate,
       label: "Celebrate Milestones",
       icon: "bi-trophy",

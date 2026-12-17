@@ -25,6 +25,9 @@ RSpec.describe 'Organizations::KudosRewards::BankAwards', type: :request do
       it 'returns success' do
         get organization_kudos_rewards_bank_awards_path(organization)
         expect(response).to have_http_status(:success)
+        expect(response.body).to include('Kudos Points Center')
+        expect(response.body).to include('kudosBankPageHelp')
+        expect(response.body).to include('Goal of this page')
       end
 
       it 'shows the Award Points button as a link' do

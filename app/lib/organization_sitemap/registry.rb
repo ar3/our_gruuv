@@ -684,6 +684,9 @@ module OrganizationSitemap
         label: ->(ctx) { "#{ctx.company_label_plural('kudos_point', 'Kudos Point')} Center" },
         icon: "bi-coin",
         pages: [
+          kudos_page(:kudos_center_directory, "Directory", "bi-coin", :organization_kudos_points_center_path,
+            goal: "Open the list of points Center pages: balance, catalog, standings, bank, and economy.",
+            synonyms: %w[kudos center kudos points center directory points center]),
           kudos_page(:kudos_balance, "My Balance", "bi-wallet2", :kudos_points_organization_company_teammate_path,
             goal: "See your kudos point balance and recent activity.",
             synonyms: %w[kudos balance my balance points balance wallet]),

@@ -312,6 +312,9 @@ Rails.application.routes.draw do
     resource :huddles,
              only: [:show],
              controller: "organizations/huddles"
+    resource :kudos_points_center,
+             only: [:show],
+             controller: "organizations/kudos_points_center"
     resource :coach_inbox,
              only: [:show],
              controller: "organizations/coach_inbox"

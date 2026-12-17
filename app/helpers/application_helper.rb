@@ -6,6 +6,7 @@ module ApplicationHelper
   include TeammateModalityHeaderHelper
   include InboxSeriesHeaderHelper
   include HuddleSeriesHeaderHelper
+  include KudosCenterSeriesHeaderHelper
   include CheckInHelper
   include CheckInsListHelper
   include CompanyLabelHelper

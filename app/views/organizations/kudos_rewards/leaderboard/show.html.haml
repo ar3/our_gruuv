@@ -1,14 +1,22 @@
-- content_for :title, "#{company_label_plural('kudos_point', 'Kudos Point')} Leader Board"
+- leaderboard_label = "#{company_label_plural('kudos_point', 'Kudos Point')} Leader Board"
+- content_for :title, leaderboard_label
+- page_help_id = "kudosLeaderboardPageHelp"
 
 - content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2
-      %i.bi.bi-trophy.me-2
-      #{company_label_plural('kudos_point', 'Kudos Point')} Leader Board
+  - leaderboard_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "See who has given and received the most points. Click for details."
+  = render "shared/kudos_center_series_header/switchers",
+           organization: @organization,
+           current_key: :leaderboard,
+           trailing: leaderboard_trailing
 
 - content_for :go_back_link do
-  - kudos_lbl = company_label_plural('kudos_point', 'Kudos Point')
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: kudos_lbl, url: kudos_points_organization_company_teammate_path(@organization, current_company_teammate) }, { label: "Leaderboard", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: kudos_center_series_label, url: organization_kudos_points_center_path(@organization) }, { label: leaderboard_label, url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/kudos_rewards/leaderboard/page_help"
 
 / Timeframe selector
 .mb-4

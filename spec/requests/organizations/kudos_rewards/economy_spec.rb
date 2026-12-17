@@ -45,6 +45,9 @@ RSpec.describe 'Organizations::KudosRewards::Economy', type: :request do
       it 'returns success' do
         get edit_organization_kudos_rewards_economy_path(organization)
         expect(response).to have_http_status(:success)
+        expect(response.body).to include('Kudos Points Center')
+        expect(response.body).to include('kudosEconomyPageHelp')
+        expect(response.body).to include('Goal of this page')
       end
 
       it 'renders the edit template' do

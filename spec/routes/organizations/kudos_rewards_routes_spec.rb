@@ -19,6 +19,16 @@ RSpec.describe 'Organizations::KudosRewards routes', type: :routing do
     end
   end
 
+  describe 'points Center directory' do
+    it 'routes GET kudos_points_center to kudos_points_center#show' do
+      expect(get: "/organizations/#{organization_id}/kudos_points_center").to route_to(
+        controller: 'organizations/kudos_points_center',
+        action: 'show',
+        organization_id: organization_id
+      )
+    end
+  end
+
   describe 'admin routes (points and rewards)' do
     it 'routes GET kudos_rewards/bank_awards to bank_awards#index' do
       expect(get: "/organizations/#{organization_id}/kudos_rewards/bank_awards").to route_to(
