@@ -107,8 +107,7 @@ class RequiredAssignmentGaps
   def acknowledge_known_for_now!(assignments:, revisit_on:, acknowledged_by:)
     raise ArgumentError, "Position is required" if position.blank?
 
-    date = revisit_on.presence || RequiredAssignmentKnownForNow.default_revisit_on
-    date = Date.parse(date.to_s) unless date.is_a?(Date)
+    date = parse_revisit_on(revisit_on)
 
     Array(assignments).each do |assignment|
       record = RequiredAssignmentKnownForNow.find_or_initialize_by(
@@ -122,7 +121,28 @@ class RequiredAssignmentGaps
     end
   end
 
+  # Teammate-level write: one date for every currently missing required Assignment.
+  def set_known_for_now_for_missing!(revisit_on:, acknowledged_by:)
+    prune!
+    raise ArgumentError, "Position is required" if position.blank?
+
+    assignments = missing_assignments
+    raise ArgumentError, "No missing required Assignments" if assignments.empty?
+
+    acknowledge_known_for_now!(
+      assignments: assignments,
+      revisit_on: revisit_on,
+      acknowledged_by: acknowledged_by
+    )
+    reset_memos!
+  end
+
   private
 
   attr_reader :teammate, :organization
+
+  def parse_revisit_on(revisit_on)
+    date = revisit_on.presence || RequiredAssignmentKnownForNow.default_revisit_on
+    date.is_a?(Date) ? date : Date.parse(date.to_s)
+  end
 end

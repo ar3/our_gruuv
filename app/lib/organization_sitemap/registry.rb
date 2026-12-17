@@ -116,8 +116,8 @@ module OrganizationSitemap
             icon: "bi-clipboard2-check",
             path: ->(ctx) { ctx.organization_maap_cleanup_inbox_path(ctx.organization) },
             policy: ->(ctx) { ctx.policy(ctx.organization).maap_cleanup_inbox? },
-            goal: "See org-wide MAAP cleanup items — starting with active tenures whose seat does not include the position title.",
-            synonyms: %w[maap cleanup inbox seat position mismatch tenure alignment clean maap]
+            goal: "See MAAP cleanup items still open — seat/position mismatches, submitted proposals, and required Assignments a teammate is not holding.",
+            synonyms: %w[maap cleanup inbox seat position mismatch tenure alignment clean maap required assignment missing]
           ),
           page(
             key: :milestone_integrity_inbox,

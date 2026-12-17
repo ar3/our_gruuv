@@ -57,6 +57,16 @@ RSpec.describe 'Position Assignments Management', type: :request do
       expect(response.body).to include(return_to)
     end
 
+    it 'returns to MAAP Cleanup Inbox when return_to is that page' do
+      return_to = organization_maap_cleanup_inbox_path(company, expand: ["missing_required_assignments"])
+
+      get manage_assignments_organization_position_path(company, position, return_to: return_to)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Back to MAAP Cleanup Inbox')
+      expect(response.body).to include(organization_maap_cleanup_inbox_path(company))
+    end
+
     it 'requires MAAP permission' do
       teammate.update(can_manage_maap: false)
       

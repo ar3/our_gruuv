@@ -331,7 +331,7 @@ class Organizations::PositionsController < ApplicationController
 
     if (return_to = safe_manage_assignments_return_to)
       @return_url = return_to
-      @return_text = "Back to required Assignment check"
+      @return_text = manage_assignments_return_text(return_to)
     else
       @return_url = organization_position_path(@organization, @position)
       @return_text = "Back to Position"
@@ -576,11 +576,29 @@ class Organizations::PositionsController < ApplicationController
 
     uri = URI.parse(raw)
     return if uri.host.present?
-    return unless uri.path.match?(%r{\A/organizations/#{Regexp.escape(@organization.to_param)}/company_teammates/[^/]+/required_assignment_gap_curiosity\z})
 
-    uri.path
+    org_param = Regexp.escape(@organization.to_param)
+    if uri.path.match?(%r{\A/organizations/#{org_param}/company_teammates/[^/]+/required_assignment_gap_curiosity\z})
+      return uri.path
+    end
+
+    if uri.path.match?(%r{\A/organizations/#{org_param}/maap_cleanup_inbox\z})
+      expand = Rack::Utils.parse_query(uri.query.to_s)["expand"]
+      expand_keys = Array(expand).map(&:to_s).select { |key| key.match?(/\A[a-z0-9_]+\z/) }
+      return uri.path if expand_keys.empty?
+
+      return "#{uri.path}?#{expand_keys.map { |key| "expand[]=#{key}" }.join("&")}"
+    end
+
+    nil
   rescue URI::InvalidURIError
     nil
+  end
+
+  def manage_assignments_return_text(return_to)
+    return "Back to MAAP Cleanup Inbox" if return_to.include?("/maap_cleanup_inbox")
+
+    "Back to required Assignment check"
   end
 
   def calculate_minimum_mileage_from_assignments

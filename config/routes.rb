@@ -317,7 +317,9 @@ Rails.application.routes.draw do
              controller: "organizations/coach_inbox"
     resource :maap_cleanup_inbox,
              only: [:show],
-             controller: "organizations/maap_cleanup_inbox"
+             controller: "organizations/maap_cleanup_inbox" do
+      patch :acknowledge_required_assignments
+    end
     resource :milestone_integrity_inbox,
              only: [:show],
              controller: "organizations/milestone_integrity_inbox"

@@ -10,9 +10,11 @@
     - section.subtypes.each_with_index do |subtype, index|
       .border-top.px-3.py-2{class: (index.zero? ? "border-top-0" : nil)}
         .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
-          .d-flex.align-items-center.gap-2
+          .d-flex.align-items-center.flex-wrap.gap-2
             %span= subtype.label
             %span.badge.text-bg-light= subtype.count
+            - Array(subtype.badges).each do |badge|
+              %span.badge.text-bg-light #{badge.label} #{badge.count}
           = link_to maap_cleanup_inbox_toggle_expand_path(organization: organization, subtype_key: subtype.key, expanded_keys: expanded_keys),
                     class: "btn btn-sm btn-outline-primary" do
             - if subtype.expanded
@@ -41,6 +43,11 @@
                         %td
                           %div= item.title
                           %small.text-muted= item.subtitle
+                          - Array(item.lines).each do |line|
+                            - if line.include?("known for now until")
+                              %small.d-block.text-muted= line
+                            - else
+                              %small.d-block= line
                         %td.text-end
                           - if item.actions.any?
                             .d-flex.flex-column.gap-1.align-items-end
@@ -53,4 +60,17 @@
                                             class: "btn btn-link btn-sm link-primary text-decoration-underline p-0 text-end" do
                                     = action.label
                                     %i.bi.bi-box-arrow-up-right.ms-1{aria: {hidden: true}}
-
+                          - write = item.known_for_now_write
+                          - if write
+                            - if write.allowed
+                              = form_with url: acknowledge_required_assignments_organization_maap_cleanup_inbox_path(organization), method: :patch, local: true, class: "mt-2 text-end" do
+                                = hidden_field_tag :teammate_id, write.teammate_id
+                                - expanded_keys.each do |key|
+                                  = hidden_field_tag "expand[]", key
+                                .d-inline-flex.flex-column.align-items-end.gap-1
+                                  = label_tag "revisit_on_#{write.teammate_id}", "Revisit on", class: "form-label small mb-0"
+                                  = date_field_tag :revisit_on, write.default_revisit_on, id: "revisit_on_#{write.teammate_id}", class: "form-control form-control-sm", min: Date.current, required: true
+                                  = submit_tag write.submit_label, class: "btn btn-sm btn-outline-primary"
+                            - else
+                              %span.btn.btn-link.btn-sm.p-0.text-muted.text-end.disabled.mt-2{title: write.disabled_reason, data: { bs_toggle: "tooltip" }, aria: { disabled: true }}
+                                = write.submit_label

@@ -16,14 +16,27 @@ module MaapCleanupInbox
       :person_name,
       :title,
       :subtitle,
-      :actions
-    )
-    SubtypeSummary = Data.define(:key, :label, :count, :items, :expanded)
+      :actions,
+      :lines,
+      :known_for_now_write
+    ) do
+      def initialize(id:, subtype_key:, teammate_id:, person_name:, title:, subtitle:, actions:, lines: [], known_for_now_write: nil)
+        super
+      end
+    end
+    KnownForNowWrite = Data.define(:teammate_id, :default_revisit_on, :submit_label, :allowed, :disabled_reason)
+    Badge = Data.define(:label, :count)
+    SubtypeSummary = Data.define(:key, :label, :count, :items, :expanded, :badges) do
+      def initialize(key:, label:, count:, items:, expanded:, badges: [])
+        super
+      end
+    end
     Section = Data.define(:key, :label, :subtypes)
 
     SECTION_DEFS = [
       { key: :submitted_maap_proposals, label: "Submitted MAAP proposals" },
-      { key: :seat_position_alignment, label: "Seat ↔ Position Alignment" }
+      { key: :seat_position_alignment, label: "Seat ↔ Position Alignment" },
+      { key: :required_assignment_alignment, label: "Required Assignments" }
     ].freeze
 
     def self.call(organization:, viewing_teammate: nil, expanded_subtype_keys: [], routes: Rails.application.routes.url_helpers)
@@ -58,7 +71,7 @@ module MaapCleanupInbox
       )
     end
 
-    def subtype_summary(key, label, items:, count: nil)
+    def subtype_summary(key, label, items:, count: nil, badges: [])
       key = key.to_sym
       is_expanded = expanded.include?(key.to_s)
       SubtypeSummary.new(
@@ -66,7 +79,8 @@ module MaapCleanupInbox
         label: label,
         count: count.nil? ? items.size : count,
         items: is_expanded ? items : [],
-        expanded: is_expanded
+        expanded: is_expanded,
+        badges: badges
       )
     end
 
@@ -189,6 +203,147 @@ module MaapCleanupInbox
       ]
     end
 
+    def required_assignment_alignment_subtypes
+      rows = required_assignment_gap_rows
+      uncovered_count = rows.count { |row| row[:uncovered].any? }
+      known_count = rows.count { |row| row[:known_for_now].any? }
+      items = if expanded.include?("missing_required_assignments")
+        rows.map { |row| required_assignment_gap_item(row) }
+      else
+        []
+      end
+
+      [
+        subtype_summary(
+          :missing_required_assignments,
+          "Teammates whose current Position requires Assignments they do not hold",
+          items: items,
+          count: rows.size,
+          badges: [
+            Badge.new(label: "Uncovered", count: uncovered_count),
+            Badge.new(label: "Known for now", count: known_count)
+          ]
+        )
+      ]
+    end
+
+    def required_assignment_gap_rows
+      @required_assignment_gap_rows ||= begin
+        tenures = EmploymentTenure.active
+          .where(company: organization)
+          .includes(:position, company_teammate: :person, position: { position_assignments: :assignment })
+          .to_a
+        teammate_ids = tenures.map(&:teammate_id)
+        held_ids_by_teammate = AssignmentTenure.active
+          .where(teammate_id: teammate_ids)
+          .pluck(:teammate_id, :assignment_id)
+          .each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(teammate_id, assignment_id), memo|
+            memo[teammate_id] << assignment_id
+          end
+        known_by_teammate = RequiredAssignmentKnownForNow.active
+          .where(teammate_id: teammate_ids)
+          .includes(:assignment)
+          .group_by(&:teammate_id)
+
+        tenures.filter_map do |tenure|
+          teammate = tenure.company_teammate
+          next unless day_to_day_allowed?(teammate)
+
+          position = tenure.position
+          next if position.blank?
+
+          required_assignments = position.position_assignments.select(&:required?).map(&:assignment).compact
+          next if required_assignments.empty?
+
+          held_ids = held_ids_by_teammate[teammate.id]
+          missing = required_assignments.reject { |assignment| held_ids.include?(assignment.id) }
+          next if missing.empty?
+
+          known_records = Array(known_by_teammate[teammate.id]).select { |record| record.position_id == position.id }
+          known_by_assignment_id = known_records.index_by(&:assignment_id)
+          uncovered = missing.reject { |assignment| known_by_assignment_id.key?(assignment.id) }
+          known_for_now = missing.filter_map do |assignment|
+            record = known_by_assignment_id[assignment.id]
+            next unless record
+
+            { assignment: assignment, revisit_on: record.revisit_on }
+          end
+          next if uncovered.empty? && known_for_now.empty?
+
+          {
+            tenure: tenure,
+            teammate: teammate,
+            position: position,
+            uncovered: uncovered,
+            known_for_now: known_for_now
+          }
+        end.sort_by { |row| person_name_for(row[:teammate]).downcase }
+      end
+    end
+
+    def required_assignment_gap_item(row)
+      teammate = row[:teammate]
+      position = row[:position]
+      uncovered = row[:uncovered]
+      known_for_now = row[:known_for_now]
+      casual = casual_name_for(teammate)
+      lines = uncovered.map { |assignment| assignment.title }
+      lines.concat(
+        known_for_now.map do |entry|
+          "#{entry[:assignment].title} — known for now until #{entry[:revisit_on].strftime('%B %d, %Y')}"
+        end
+      )
+      default_date = known_for_now.map { |entry| entry[:revisit_on] }.min || RequiredAssignmentKnownForNow.default_revisit_on
+
+      Item.new(
+        id: "missing-required-assignments-#{teammate.id}",
+        subtype_key: :missing_required_assignments,
+        teammate_id: teammate.id,
+        person_name: person_name_for(teammate),
+        title: position.display_name,
+        subtitle: missing_required_subtitle(uncovered.size, known_for_now.size),
+        lines: lines,
+        actions: [
+          gated_action(
+            label: "Set #{casual}'s Day-to-Day Assignments",
+            url: routes.assignment_tenure_check_in_bypass_organization_company_teammate_path(organization, teammate),
+            allowed: day_to_day_allowed?(teammate),
+            disabled_reason: "You cannot set Day-to-Day Assignments for this person."
+          ),
+          gated_action(
+            label: "Keep required Assignments aligned",
+            url: routes.required_assignment_gap_curiosity_organization_company_teammate_path(organization, teammate),
+            allowed: uncovered.any? && day_to_day_allowed?(teammate),
+            disabled_reason: uncovered.empty? ? "Known-for-now gaps stay quiet until the revisit date." : "You cannot open this required Assignment check."
+          ),
+          gated_action(
+            label: "Edit #{position.display_name} Assignments",
+            url: routes.manage_assignments_organization_position_path(
+              organization,
+              position,
+              return_to: routes.organization_maap_cleanup_inbox_path(organization, expand: ["missing_required_assignments"])
+            ),
+            allowed: position_assignments_allowed?(position),
+            disabled_reason: "You need MAAP manage permission to edit Position Assignments."
+          )
+        ],
+        known_for_now_write: KnownForNowWrite.new(
+          teammate_id: teammate.id,
+          default_revisit_on: default_date,
+          submit_label: uncovered.any? ? "Known for now" : "Update revisit date",
+          allowed: day_to_day_allowed?(teammate),
+          disabled_reason: "You cannot mark known-for-now for this person."
+        )
+      )
+    end
+
+    def missing_required_subtitle(uncovered_count, known_count)
+      parts = []
+      parts << "#{uncovered_count} uncovered required #{'Assignment'.pluralize(uncovered_count)}" if uncovered_count.positive?
+      parts << "#{known_count} known for now" if known_count.positive?
+      parts.join(" · ")
+    end
+
     def mismatched_seat_position_tenures
       @mismatched_seat_position_tenures ||= begin
         EmploymentTenure.active
@@ -263,6 +418,25 @@ module MaapCleanupInbox
       return true if @viewing_teammate.blank?
 
       SeatPolicy.new(pundit_user, seat).update?
+    end
+
+    def day_to_day_allowed?(teammate)
+      return true if @viewing_teammate.blank?
+      return false if teammate.blank?
+
+      has_manage_employment = OrganizationPolicy.new(pundit_user, organization).manage_employment?
+      if @viewing_teammate == teammate
+        has_manage_employment
+      else
+        @viewing_teammate.in_managerial_hierarchy_of?(teammate) || has_manage_employment
+      end
+    end
+
+    def position_assignments_allowed?(position)
+      return true if @viewing_teammate.blank?
+      return false if position.blank?
+
+      PositionPolicy.new(pundit_user, position).manage_assignments?
     end
 
     def person_name_for(teammate)

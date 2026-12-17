@@ -10,7 +10,7 @@ class RequiredAssignmentKnownForNow < ApplicationRecord
 
   validates :revisit_on, presence: true
   validates :assignment_id, uniqueness: { scope: [:teammate_id, :position_id] }
-  validate :revisit_on_is_today_or_later, on: :create
+  validate :revisit_on_is_today_or_later, on: [:create, :update]
 
   scope :active, -> { where("revisit_on >= ?", Date.current) }
   scope :due, -> { where("revisit_on < ?", Date.current) }

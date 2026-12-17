@@ -28,13 +28,30 @@ RSpec.describe MaapCleanupInbox::Builder do
     sections.find { |section| section.key == :submitted_maap_proposals }
   end
 
+  def required_assignment_section(sections)
+    sections.find { |section| section.key == :required_assignment_alignment }
+  end
+
+  def create_missing_required_gap!(for_teammate: teammate, manager: nil, assignment_title: "Backend Development")
+    tenure = create(
+      :employment_tenure,
+      company: organization,
+      company_teammate: for_teammate,
+      started_at: 1.month.ago,
+      manager_teammate: manager
+    )
+    assignment = create(:assignment, company: organization, title: assignment_title)
+    create(:position_assignment, position: tenure.position, assignment: assignment, assignment_type: "required")
+    [tenure, assignment]
+  end
+
   it "returns submitted proposals and seat ↔ position sections collapsed by default" do
     create_mismatched_tenure!
 
     sections = described_class.call(organization: organization)
     subtype = seat_section(sections).subtypes.first
 
-    expect(sections.map(&:key)).to eq(%i[submitted_maap_proposals seat_position_alignment])
+    expect(sections.map(&:key)).to eq(%i[submitted_maap_proposals seat_position_alignment required_assignment_alignment])
     expect(subtype.key).to eq(:mismatched_seat_position)
     expect(subtype.count).to eq(1)
     expect(subtype.expanded).to be(false)
@@ -202,5 +219,56 @@ RSpec.describe MaapCleanupInbox::Builder do
 
     sections = described_class.call(organization: organization)
     expect(seat_section(sections).subtypes.first.count).to eq(0)
+  end
+
+  it "lists missing required Assignment rows for people the viewer can set Day-to-Day for" do
+    manager = create(:teammate, :assigned_employee, organization: organization)
+    report = create(:teammate, :assigned_employee, organization: organization)
+    outsider = create(:teammate, :assigned_employee, organization: organization)
+    create_missing_required_gap!(for_teammate: report, manager: manager, assignment_title: "Report Gap")
+    create_missing_required_gap!(for_teammate: outsider, assignment_title: "Outsider Gap")
+
+    sections = described_class.call(
+      organization: organization,
+      viewing_teammate: manager,
+      expanded_subtype_keys: [:missing_required_assignments]
+    )
+    subtype = required_assignment_section(sections).subtypes.first
+
+    expect(subtype.count).to eq(1)
+    expect(subtype.badges.map { |badge| [badge.label, badge.count] }).to eq([["Uncovered", 1], ["Known for now", 0]])
+    expect(subtype.items.map(&:person_name)).to eq([report.person.display_name])
+    expect(subtype.items.first.lines).to include("Report Gap")
+    expect(subtype.items.first.actions.map(&:label)).to include(
+      "Set #{report.person.casual_name}'s Day-to-Day Assignments",
+      "Keep required Assignments aligned"
+    )
+  end
+
+  it "keeps known-for-now teammates on the row and counts them separately" do
+    manager = create(:teammate, :assigned_employee, organization: organization)
+    report = create(:teammate, :assigned_employee, organization: organization)
+    tenure, assignment = create_missing_required_gap!(for_teammate: report, manager: manager)
+    revisit_on = Date.current + 12.days
+    create(:required_assignment_known_for_now,
+      teammate: report,
+      position: tenure.position,
+      assignment: assignment,
+      revisit_on: revisit_on)
+
+    sections = described_class.call(
+      organization: organization,
+      viewing_teammate: manager,
+      expanded_subtype_keys: [:missing_required_assignments]
+    )
+    subtype = required_assignment_section(sections).subtypes.first
+    item = subtype.items.first
+
+    expect(subtype.count).to eq(1)
+    expect(subtype.badges.map { |badge| [badge.label, badge.count] }).to eq([["Uncovered", 0], ["Known for now", 1]])
+    expect(item.lines.join).to include("known for now until #{revisit_on.strftime('%B %d, %Y')}")
+    curiosity = item.actions.find { |action| action.label == "Keep required Assignments aligned" }
+    expect(curiosity.disabled).to be(true)
+    expect(item.known_for_now_write.submit_label).to eq("Update revisit date")
   end
 end

@@ -1,18 +1,34 @@
 .alert.alert-light.border
   %h3.fw-semibold.mb-2 Goal of this page
   %p.mb-3
-    Give everyone one place to see what still needs cleaning so MAAPs stay accurate — seat, position, and related alignment work without hunting through individual profiles.
+    Give everyone one place to see what still needs cleaning so MAAPs stay accurate — seat, position, required Assignments, and related alignment work without hunting through individual profiles.
 
   %h3.fw-semibold.mb-2 Context
   = render "shared/maap/definition"
   %p.mb-3
-    This Beta inbox is org-wide. More cleanup sections can land here over time; start with seat ↔ position mismatches that used to be blocked by validation.
+    This Beta inbox collects cleanup that is still open. Seat ↔ Position mismatches and submitted MAAP proposals are org-wide. Required Assignment gaps are limited to people you can already set Day-to-Day Assignments for.
 
   %h3.fw-semibold.mb-2 Specifics of this page
   %ul.mb-2
     %li
+      %strong Submitted MAAP proposals
+      — proposals waiting to be applied or rejected.
+    %li
       %strong Seat ↔ Position Alignment
       — active employment tenures whose seat does not include the position's title (primary or associated titles).
+    %li
+      %strong Required Assignments
+      — one row per teammate whose current Position requires Assignments they do not hold. Uncovered gaps and known-for-now gaps can share that row.
+    %li
+      Two badges count teammates:
+      %span.badge.text-bg-light Uncovered
+      for anyone with at least one uncovered required Assignment, and
+      %span.badge.text-bg-light Known for now
+      for anyone with an active revisit date. A mixed teammate counts in both.
+    %li
+      Known-for-now lines are quieter and show the revisit date. After that date, those Assignments count as uncovered again.
+    %li
+      From a required-Assignment row you can open Day-to-Day, open the alignment check when uncovered work remains, edit Position Assignments when you can manage MAAP, and mark or move known-for-now with one date for that teammate.
   %p.mb-0
     Use
     %em Show
@@ -21,4 +37,4 @@
     on each sub-section to open item rows. Actions are thin verb+noun links stacked when there is more than one — e.g.
     %em Change {name}'s Seat
     or
-    %em Add Positions to {seat}.
+    %em Set {name}'s Day-to-Day Assignments.

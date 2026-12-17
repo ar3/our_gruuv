@@ -48,7 +48,7 @@ module InboxSeriesHeaderHelper
       get_shit_done: "Pending items that need your attention.",
       something_interesting: "Notable activity since you last visited.",
       coach_inbox: "People in your scope who still need encouragement.",
-      maap_cleanup_inbox: "Seat, position, and MAAP cleanup that is still open.",
+      maap_cleanup_inbox: "Seat, position, required Assignment, and MAAP cleanup that is still open.",
       milestone_integrity: "Awards skipped without co-sign, and awards still awaiting a co-signer.",
       expectations_compliance: "Who has signed their true job description, and who is due."
     }.fetch(key.to_sym, "Open this inbox.")

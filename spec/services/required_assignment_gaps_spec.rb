@@ -79,4 +79,22 @@ RSpec.describe RequiredAssignmentGaps do
 
     expect(RequiredAssignmentKnownForNow.exists?(record.id)).to eq(false)
   end
+
+  it "writes one teammate-level date across missing required Assignments" do
+    other = create(:assignment, company: organization, title: "On Call")
+    create(:position_assignment, position: position, assignment: other, assignment_type: "required")
+    existing = create(:required_assignment_known_for_now,
+      teammate: teammate,
+      position: position,
+      assignment: assignment,
+      revisit_on: Date.current + 5.days)
+    revisit_on = Date.current + 40.days
+
+    gaps = described_class.for(teammate: teammate, organization: organization)
+    gaps.set_known_for_now_for_missing!(revisit_on: revisit_on, acknowledged_by: teammate)
+
+    expect(existing.reload.revisit_on).to eq(revisit_on)
+    expect(RequiredAssignmentKnownForNow.find_by(teammate: teammate, assignment: other).revisit_on).to eq(revisit_on)
+    expect(gaps.uncovered_assignments).to be_empty
+  end
 end
