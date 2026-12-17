@@ -247,5 +247,23 @@ RSpec.describe Title, type: :model do
         expect(title.exit_position).to eq(exit_pos)
       end
     end
+
+    describe '#active_teammate_count' do
+      it 'counts unique teammates with an active tenure on any position of this title' do
+        level_one = create(:position_level, position_major_level: position_major_level, level: '2.1')
+        level_two = create(:position_level, position_major_level: position_major_level, level: '2.2')
+        junior = create(:position, title: title, position_level: level_one)
+        senior = create(:position, title: title, position_level: level_two)
+        first_teammate = CompanyTeammate.find(create(:company_teammate, organization: company).id)
+        second_teammate = CompanyTeammate.find(create(:company_teammate, organization: company).id)
+        ended_teammate = CompanyTeammate.find(create(:company_teammate, organization: company).id)
+
+        create(:employment_tenure, teammate: first_teammate, company: company, started_at: 1.month.ago).update!(position: junior)
+        create(:employment_tenure, teammate: second_teammate, company: company, started_at: 1.month.ago).update!(position: senior)
+        create(:employment_tenure, teammate: ended_teammate, company: company, started_at: 2.months.ago, ended_at: 1.day.ago).update!(position: junior)
+
+        expect(title.active_teammate_count).to eq(2)
+      end
+    end
   end
 end

@@ -95,7 +95,8 @@
                     assignment_data: @assignment_data,
                     teammate: @teammate,
                     energy_select_data: energy_select_data,
-                    required_assignment_ids: @required_assignment_ids
+                    required_assignment_ids: @required_assignment_ids,
+                    known_for_now_by_assignment_id: @known_for_now_by_assignment_id
         - else
           .alert.alert-info.mb-0
             %i.bi.bi-info-circle.me-2
@@ -137,6 +138,7 @@
                         teammate: @teammate,
                         energy_select_data: energy_select_data,
                         required_assignment_ids: @required_assignment_ids,
+                        known_for_now_by_assignment_id: @known_for_now_by_assignment_id,
                         filterable: true
           - else
             .alert.alert-info.mb-0

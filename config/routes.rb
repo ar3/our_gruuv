@@ -691,6 +691,8 @@ Rails.application.routes.draw do
         post :update_assignments
         get :assignment_tenure_check_in_bypass
         patch :update_assignment_tenure_check_in_bypass
+        get :required_assignment_gap_curiosity
+        patch :resolve_required_assignment_gap_curiosity
         post :set_default_assignments
         get :kudos_points
         get 'ogos', to: 'company_teammates/ogos#about', as: :ogos

@@ -5,6 +5,7 @@
 - active_tenure = latest_tenure&.ended_at.nil? ? latest_tenure : nil
 - initial_forecast = active_tenure&.anticipated_energy_percentage
 - required = Array(required_assignment_ids).include?(assignment.id)
+- known_for_now = local_assigns[:known_for_now_by_assignment_id]&.[](assignment.id)
 
 %tr{
   class: row_class,
@@ -51,3 +52,6 @@
     - if required
       %span.badge.bg-primary{class: ("ms-1" if active_tenure || latest_tenure)}
         Required
+    - if required && active_tenure.nil? && known_for_now
+      %span.badge.bg-secondary.ms-1
+        Known for now until #{known_for_now.revisit_on.strftime("%b %d, %Y")}

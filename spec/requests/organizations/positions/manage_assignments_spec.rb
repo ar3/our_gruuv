@@ -46,6 +46,17 @@ RSpec.describe 'Position Assignments Management', type: :request do
       expect(response.body).not_to include('id="addPositionAssignments" class="collapse show"')
     end
 
+    it 'returns to the required Assignment check when return_to is that page' do
+      employee = create(:company_teammate, organization: company)
+      return_to = required_assignment_gap_curiosity_organization_company_teammate_path(company, employee)
+
+      get manage_assignments_organization_position_path(company, position, return_to: return_to)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Back to required Assignment check')
+      expect(response.body).to include(return_to)
+    end
+
     it 'requires MAAP permission' do
       teammate.update(can_manage_maap: false)
       

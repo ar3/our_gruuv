@@ -12,6 +12,8 @@ class AssignmentTenure < ApplicationRecord
             allow_nil: true
   validate :no_overlapping_active_tenures_for_same_teammate_and_assignment
 
+  after_commit :clear_required_assignment_known_for_now_when_held, on: [:create, :update]
+
   scope :active, -> { where(ended_at: nil) }
   scope :active_and_given_energy, -> { where(ended_at: nil).where('anticipated_energy_percentage > ?', 0) }
   scope :inactive, -> { where.not(ended_at: nil) }
@@ -34,6 +36,13 @@ class AssignmentTenure < ApplicationRecord
   end
 
   private
+
+  def clear_required_assignment_known_for_now_when_held
+    return unless ended_at.nil?
+
+    RequiredAssignmentGaps.clear_held!(teammate: company_teammate, assignment: assignment)
+  end
+
 
   def no_overlapping_active_tenures_for_same_teammate_and_assignment
     return unless teammate_id && assignment_id && started_at

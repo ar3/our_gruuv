@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_16_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -2138,6 +2138,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_16_120000) do
     t.index ["og_consultation_id"], name: "index_protect_flow_nudge_results_on_og_consultation_id", unique: true
   end
 
+  create_table "required_assignment_known_for_nows", force: :cascade do |t|
+    t.bigint "teammate_id", null: false
+    t.bigint "position_id", null: false
+    t.bigint "assignment_id", null: false
+    t.date "revisit_on", null: false
+    t.bigint "acknowledged_by_teammate_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["acknowledged_by_teammate_id"], name: "idx_on_acknowledged_by_teammate_id_d9684e3c58"
+    t.index ["assignment_id"], name: "index_required_assignment_known_for_nows_on_assignment_id"
+    t.index ["position_id"], name: "index_required_assignment_known_for_nows_on_position_id"
+    t.index ["teammate_id", "position_id", "assignment_id"], name: "index_required_assignment_known_for_nows_uniqueness", unique: true
+    t.index ["teammate_id"], name: "index_required_assignment_known_for_nows_on_teammate_id"
+  end
+
   create_table "search_query_logs", force: :cascade do |t|
     t.bigint "organization_id", null: false
     t.bigint "company_teammate_id", null: false
@@ -2927,6 +2942,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_16_120000) do
   add_foreign_key "prompts", "prompt_templates"
   add_foreign_key "prompts", "teammates", column: "company_teammate_id"
   add_foreign_key "protect_flow_nudge_results", "og_consultations"
+  add_foreign_key "required_assignment_known_for_nows", "assignments"
+  add_foreign_key "required_assignment_known_for_nows", "positions"
+  add_foreign_key "required_assignment_known_for_nows", "teammates"
+  add_foreign_key "required_assignment_known_for_nows", "teammates", column: "acknowledged_by_teammate_id"
   add_foreign_key "search_query_logs", "organizations"
   add_foreign_key "search_query_logs", "teammates", column: "company_teammate_id"
   add_foreign_key "seat_titles", "seats"

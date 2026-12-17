@@ -12,6 +12,7 @@ class CompanyTeammate < ApplicationRecord
   has_many :assignment_check_ins, foreign_key: 'teammate_id', dependent: :nullify
   has_many :aspiration_check_ins, foreign_key: 'teammate_id', dependent: :nullify
   has_many :assignment_tenures, foreign_key: 'teammate_id', dependent: :nullify
+  has_many :required_assignment_known_for_nows, foreign_key: :teammate_id, dependent: :destroy
   has_many :assignments, through: :assignment_tenures
   has_many :employment_tenures, foreign_key: 'teammate_id', dependent: :nullify
   has_many :job_description_acknowledgements, foreign_key: :company_teammate_id, dependent: :destroy

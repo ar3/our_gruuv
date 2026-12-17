@@ -25,7 +25,7 @@ module TeammateModalityHeaderHelper
   end
 
   def people_current_modality_key
-    return :set_assignments if controller_name == "company_teammates" && action_name == "assignment_tenure_check_in_bypass"
+    return :set_assignments if controller_name == "company_teammates" && %w[assignment_tenure_check_in_bypass required_assignment_gap_curiosity resolve_required_assignment_gap_curiosity].include?(action_name)
     return :clarity_check_ins if clarity_check_ins_view_active?
     return :ogos if controller_name == "ogos" && %w[about from feedback_requests source_from_slack].include?(action_name)
     return :one_thing if controller_name == "one_on_one_links" && %w[show detailed overview work_to_meet].include?(action_name)
@@ -271,7 +271,7 @@ module TeammateModalityHeaderHelper
   end
 
   def set_assignments_modality_item(organization, teammate)
-    active = controller_name == "company_teammates" && action_name == "assignment_tenure_check_in_bypass"
+    active = controller_name == "company_teammates" && %w[assignment_tenure_check_in_bypass required_assignment_gap_curiosity resolve_required_assignment_gap_curiosity].include?(action_name)
     allowed = can_set_assignments_for_teammate?(teammate)
     teammate_modality_item(
       key: :set_assignments,

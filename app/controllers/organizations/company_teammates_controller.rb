@@ -670,6 +670,9 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     current_id_set = (active_assignment_ids + @required_assignment_ids).uniq.to_set
     @current_assignments = @assignments.select { |assignment| current_id_set.include?(assignment.id) }
     @available_assignments = @assignments.reject { |assignment| current_id_set.include?(assignment.id) }
+    gaps = required_assignment_gaps
+    gaps.prune!
+    @known_for_now_by_assignment_id = gaps.known_for_now_by_assignment_id
 
     @assignment_energy_allocation = CheckIns::TenureBypassAssignmentEnergyAllocationSummary.for_tenure_bypass(
       teammate: @teammate,
@@ -778,6 +781,19 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     
     if changes_made
       EngagementHealth.schedule_refresh_for(@teammate.id)
+    end
+
+    gaps = required_assignment_gaps
+    gaps.prune!
+    if gaps.uncovered_assignments.any?
+      notice = if changes_made
+        "Day-to-Day Assignments saved. Next, keep #{@teammate.person.casual_name}'s Position requirements aligned."
+      else
+        "Day-to-Day Assignments are unchanged. Next, keep #{@teammate.person.casual_name}'s Position requirements aligned."
+      end
+      redirect_to required_assignment_gap_curiosity_organization_company_teammate_path(organization, @teammate),
+                  notice: notice
+    elsif changes_made
       redirect_to complete_picture_organization_company_teammate_path(organization, @teammate),
                   notice: 'Assignment tenures updated successfully.'
     else
@@ -929,6 +945,63 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     @teammate.person.errors.add(:base, 'An unexpected error occurred while updating your profile. Please try again.')
     setup_show_instance_variables
     render :show, status: :unprocessable_entity
+  end
+
+  def required_assignment_gap_curiosity
+    authorize_day_to_day_assignments!
+    assign_viewable_teammates_context!(selected_teammate: @teammate)
+    @current_organization = organization
+
+    gaps = required_assignment_gaps
+    gaps.prune!
+    @position = gaps.position
+    @uncovered_assignments = gaps.uncovered_assignments
+    @default_revisit_on = RequiredAssignmentKnownForNow.default_revisit_on
+    @can_manage_position_assignments = @position.present? && policy(@position).manage_assignments?
+    @title_teammate_count = @position&.title&.active_teammate_count.to_i
+
+    if @uncovered_assignments.empty?
+      redirect_to complete_picture_organization_company_teammate_path(organization, @teammate),
+                  notice: "Required Assignments are aligned for #{@teammate.person.casual_name}."
+    end
+  end
+
+  def resolve_required_assignment_gap_curiosity
+    authorize_day_to_day_assignments!
+
+    gaps = required_assignment_gaps
+    gaps.prune!
+    uncovered = gaps.uncovered_assignments
+    if uncovered.empty?
+      redirect_to complete_picture_organization_company_teammate_path(organization, @teammate),
+                  notice: "Required Assignments are aligned for #{@teammate.person.casual_name}."
+      return
+    end
+
+    choice = params[:curiosity_choice].to_s
+    case choice
+    when "known_for_now"
+      revisit_on = parse_revisit_on(params[:revisit_on])
+      if revisit_on.nil? || revisit_on < Date.current
+        redirect_to required_assignment_gap_curiosity_organization_company_teammate_path(organization, @teammate),
+                    alert: "Choose a revisit date that is today or later."
+        return
+      end
+
+      gaps.acknowledge_known_for_now!(
+        assignments: uncovered,
+        revisit_on: revisit_on,
+        acknowledged_by: current_company_teammate
+      )
+      redirect_to complete_picture_organization_company_teammate_path(organization, @teammate),
+                  notice: "Known for now: #{@teammate.person.casual_name} is not taking on all required Assignments. OG will revisit on #{revisit_on.strftime('%B %d, %Y')}."
+    when "later", "ask_maap_manager"
+      redirect_to complete_picture_organization_company_teammate_path(organization, @teammate),
+                  notice: "#{@teammate.person.casual_name} is not taking on all required Assignments. That gap stays open for now."
+    else
+      redirect_to required_assignment_gap_curiosity_organization_company_teammate_path(organization, @teammate),
+                  alert: "Choose how to handle the required Assignment gap."
+    end
   end
 
   private
@@ -2423,6 +2496,42 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     return nil unless check_in
 
     check_in.official_rating.presence || check_in.manager_rating.presence || check_in.employee_rating.presence
+  end
+
+  def required_assignment_gaps
+    RequiredAssignmentGaps.for(teammate: @teammate, organization: organization)
+  end
+
+  def parse_revisit_on(raw)
+    return RequiredAssignmentKnownForNow.default_revisit_on if raw.blank?
+
+    Date.parse(raw.to_s)
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  def authorize_day_to_day_assignments!
+    is_manager = current_company_teammate&.in_managerial_hierarchy_of?(@teammate) || false
+    has_manage_employment = policy(organization).manage_employment?
+    viewing_self = current_company_teammate == @teammate
+
+    if viewing_self
+      unless has_manage_employment
+        skip_authorization
+        raise Pundit::NotAuthorizedError
+      end
+    else
+      unless is_manager || has_manage_employment
+        skip_authorization
+        raise Pundit::NotAuthorizedError
+      end
+    end
+
+    if has_manage_employment
+      skip_authorization
+    else
+      authorize @teammate, :manager?, policy_class: CompanyTeammatePolicy
+    end
   end
 
 end

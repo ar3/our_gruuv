@@ -119,6 +119,11 @@ class Title < ApplicationRecord
     JobDescriptionHrText.for(organization: company, title: self)
   end
 
+  # Unique teammates with an active employment tenure on any position of this title.
+  def active_teammate_count
+    EmploymentTenure.active.joins(:position).where(positions: { title_id: id }).distinct.count(:teammate_id)
+  end
+
   # MAAP Maturity methods
   def maap_maturity_phase
     TitleMaturityService.calculate_phase(self)

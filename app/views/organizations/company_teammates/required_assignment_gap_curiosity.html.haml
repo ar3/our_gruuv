@@ -1,0 +1,110 @@
+- casual_name = @teammate.person.casual_name
+- page_help_id = "requiredAssignmentGapCuriosityPageHelp"
+- day_to_day_title = set_day_to_day_assignments_title
+- curiosity_title = "Keep required Assignments aligned"
+- content_for :title, teammate_context_page_title(@teammate, curiosity_title)
+
+- content_for :header do
+  .d-flex.flex-column.gap-1
+    - trailing = capture do
+      = render "shared/page_help/header_info_button",
+               collapse_id: page_help_id,
+               tooltip: "Day-to-Day Assignments are saved. This page keeps Position requirements aligned. Click for details."
+    = render "shared/teammate_modality_header/switchers",
+             organization: @current_organization,
+             selected_teammate: @selected_teammate,
+             viewable_teammate_groups: @viewable_teammate_groups,
+             path_for_teammate: ->(tm) { assignment_tenure_check_in_bypass_organization_company_teammate_path(@current_organization, tm) },
+             switch_aria_label: "Switch teammate for required Assignment alignment",
+             trailing: trailing
+    %p.text-muted.mb-0 Day-to-Day Assignments are saved. OG is checking whether this Position should change too.
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @current_organization, crumbs: [{ label: day_to_day_title, url: assignment_tenure_check_in_bypass_organization_company_teammate_path(@current_organization, @teammate) }, { label: curiosity_title, url: nil }])
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/company_teammates/required_assignment_gap_curiosity_page_help",
+           teammate: @teammate,
+           position: @position,
+           title_teammate_count: @title_teammate_count
+
+
+.row.justify-content-center
+  .col-lg-10
+    .alert.alert-success
+      %i.bi.bi-check-circle.me-2
+      Day-to-Day Assignments for #{casual_name} are saved. What #{casual_name} came here to do is done.
+
+    .card.mb-4
+      .card-header
+        %h5.mb-0
+          %i.bi.bi-question-circle.me-2
+          Is the Position changing too?
+      .card-body
+        %p
+          #{casual_name} is not taking on every Assignment required by
+          - if @position
+            %strong= @position.display_name
+          - else
+            their current Position
+          \.
+        %p.mb-3
+          OG is curious whether those Position requirements should change, or whether this gap is known for now.
+
+        %ul.list-group.mb-4
+          - @uncovered_assignments.each do |assignment|
+            %li.list-group-item.d-flex.justify-content-between.align-items-center
+              %span
+                %strong= assignment.title
+              %span.badge.bg-primary Required, not currently held
+
+        - if @can_manage_position_assignments
+          .mb-4
+            %h6.fw-semibold Yes, the Position requirements are changing
+            %p.text-muted.small
+              Edit the Position now, or leave this gap open and change the Position later.
+            = render "organizations/company_teammates/required_assignment_gap_position_scope",
+                     position: @position,
+                     title_teammate_count: @title_teammate_count,
+                     organization: @current_organization
+            .d-flex.flex-wrap.gap-2
+              = link_to manage_assignments_organization_position_path(@current_organization, @position, return_to: required_assignment_gap_curiosity_organization_company_teammate_path(@current_organization, @teammate)),
+                        class: "btn btn-primary" do
+                %i.bi.bi-pencil-square.me-1
+                Edit #{@position.display_name} Assignments now
+              = button_to "Change the Position later",
+                          resolve_required_assignment_gap_curiosity_organization_company_teammate_path(@current_organization, @teammate),
+                          method: :patch,
+                          params: { curiosity_choice: "later" },
+                          class: "btn btn-outline-secondary"
+        - else
+          .mb-4
+            %h6.fw-semibold Yes, the Position requirements should change
+            %p.text-muted.small
+              Changing Position Assignments needs a MAAP manager. You can leave this gap open and ask them.
+            = render "organizations/company_teammates/required_assignment_gap_position_scope",
+                     position: @position,
+                     title_teammate_count: @title_teammate_count,
+                     organization: @current_organization
+            = button_to "Ask a MAAP manager to change the Position",
+                        resolve_required_assignment_gap_curiosity_organization_company_teammate_path(@current_organization, @teammate),
+                        method: :patch,
+                        params: { curiosity_choice: "ask_maap_manager" },
+                        class: "btn btn-outline-primary"
+
+        .d-flex.align-items-center.my-4
+          %hr.flex-grow-1
+          %span.mx-3.text-muted OR
+          %hr.flex-grow-1
+
+
+        = form_with url: resolve_required_assignment_gap_curiosity_organization_company_teammate_path(@current_organization, @teammate), method: :patch, local: true do
+          = hidden_field_tag :curiosity_choice, "known_for_now"
+          %h6.fw-semibold This teammate is not taking on all required Assignments, and that is known for now
+          %p.text-muted.small
+            OG will stay quiet about these missing required Assignments until the revisit date.
+          .mb-3
+            = label_tag :revisit_on, "Revisit on", class: "form-label"
+            = date_field_tag :revisit_on, @default_revisit_on, class: "form-control", min: Date.current, required: true
+            %small.text-muted.d-block.mt-1 Default is 90 days from today. You can change the date.
+          = submit_tag "Known for now", class: "btn btn-outline-primary"

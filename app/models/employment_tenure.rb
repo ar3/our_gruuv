@@ -33,6 +33,7 @@ class EmploymentTenure < ApplicationRecord
 
   # Callbacks
   after_create :update_seat_state_to_filled
+  after_create :end_required_assignment_known_for_now_on_position_change
   after_update :update_seat_state_on_employment_end, if: :saved_change_to_ended_at?
 
   scope :active, -> { where(ended_at: nil) }
@@ -88,6 +89,15 @@ class EmploymentTenure < ApplicationRecord
     return unless seat&.open?
 
     seat.apply_derived_state!(:filled)
+  end
+
+  def end_required_assignment_known_for_now_on_position_change
+    return unless ended_at.nil?
+
+    RequiredAssignmentGaps.end_for_position_change!(
+      teammate: company_teammate,
+      current_position: position
+    )
   end
 
   def update_seat_state_on_employment_end

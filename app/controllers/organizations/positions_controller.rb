@@ -329,8 +329,13 @@ class Organizations::PositionsController < ApplicationController
       PositionAssignments::Diff.call(source: sp, destination: @position)
     end
 
-    @return_url = organization_position_path(@organization, @position)
-    @return_text = "Back to Position"
+    if (return_to = safe_manage_assignments_return_to)
+      @return_url = return_to
+      @return_text = "Back to required Assignment check"
+    else
+      @return_url = organization_position_path(@organization, @position)
+      @return_text = "Back to Position"
+    end
 
     render layout: 'overlay'
   end
@@ -365,7 +370,7 @@ class Organizations::PositionsController < ApplicationController
     @position.position_assignments.where.not(assignment_id: assignment_ids_to_keep).destroy_all
 
     if errors.any?
-      redirect_to manage_assignments_organization_position_path(@organization, @position), alert: "Some assignments could not be saved: #{errors.join('; ')}"
+      redirect_to manage_assignments_redirect_path, alert: "Some assignments could not be saved: #{errors.join('; ')}"
       return
     end
 
@@ -375,7 +380,7 @@ class Organizations::PositionsController < ApplicationController
     if params[:copy_action].present?
       perform_copy_action!(params[:copy_action])
     else
-      redirect_to manage_assignments_organization_position_path(@organization, @position), notice: 'Assignments updated successfully.'
+      redirect_to manage_assignments_redirect_path, notice: 'Assignments updated successfully.'
     end
   end
 
@@ -521,14 +526,14 @@ class Organizations::PositionsController < ApplicationController
     sibling_id = sibling_id_str.to_i
 
     unless %w[to from].include?(direction) && sibling_id.positive?
-      redirect_to manage_assignments_organization_position_path(@organization, @position),
+      redirect_to manage_assignments_redirect_path,
                   alert: 'Invalid copy action.'
       return
     end
 
     sibling = @position.title.positions.unarchived.where.not(id: @position.id).find_by(id: sibling_id)
     unless sibling
-      redirect_to manage_assignments_organization_position_path(@organization, @position),
+      redirect_to manage_assignments_redirect_path,
                   alert: 'Could not find a sibling position with that id for this title.'
       return
     end
@@ -550,13 +555,32 @@ class Organizations::PositionsController < ApplicationController
     )
 
     notice = "Saved current configuration and copied assignments from #{source.display_name} into #{destination.display_name}."
-    redirect_to manage_assignments_organization_position_path(@organization, @position), notice: notice
+    redirect_to manage_assignments_redirect_path, notice: notice
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to manage_assignments_organization_position_path(@organization, @position),
+    redirect_to manage_assignments_redirect_path,
                 alert: "Copy failed: #{e.record.errors.full_messages.join('; ')}"
   rescue ArgumentError => e
-    redirect_to manage_assignments_organization_position_path(@organization, @position),
+    redirect_to manage_assignments_redirect_path,
                 alert: "Copy failed: #{e.message}"
+  end
+
+  def manage_assignments_redirect_path
+    extras = {}
+    extras[:return_to] = safe_manage_assignments_return_to if safe_manage_assignments_return_to.present?
+    manage_assignments_organization_position_path(@organization, @position, extras)
+  end
+
+  def safe_manage_assignments_return_to
+    raw = params[:return_to].to_s
+    return if raw.blank?
+
+    uri = URI.parse(raw)
+    return if uri.host.present?
+    return unless uri.path.match?(%r{\A/organizations/#{Regexp.escape(@organization.to_param)}/company_teammates/[^/]+/required_assignment_gap_curiosity\z})
+
+    uri.path
+  rescue URI::InvalidURIError
+    nil
   end
 
   def calculate_minimum_mileage_from_assignments

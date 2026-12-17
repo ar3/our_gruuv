@@ -156,7 +156,7 @@ module PeopleHelper
   def people_current_view_name
     return profile_settings_label unless action_name
     
-    if controller_name == 'company_teammates' && action_name == 'assignment_tenure_check_in_bypass'
+    if controller_name == 'company_teammates' && %w[assignment_tenure_check_in_bypass required_assignment_gap_curiosity resolve_required_assignment_gap_curiosity].include?(action_name)
       return set_assignments_view_label
     end
 

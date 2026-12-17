@@ -1,0 +1,29 @@
+- teammate = local_assigns.fetch(:teammate)
+- position = local_assigns[:position]
+- title_teammate_count = local_assigns[:title_teammate_count].to_i
+- casual_name = teammate.person.casual_name
+
+.alert.alert-light.border.mb-0
+  %h3.fw-semibold.mb-2 Goal of this page
+  %p.mb-3
+    Confirm that Day-to-Day Assignments for #{casual_name} are already saved, then decide whether missing required Assignments mean the Position should change or that the gap is known for now.
+
+  %h3.fw-semibold.mb-2 Context
+  = render "shared/maap/definition"
+
+  %h3.fw-semibold.mb-2 Specifics of this page
+  %ul.mb-0
+    %li The Day-to-Day save already happened. This page is only about keeping Position requirements aligned.
+    %li Each listed Assignment is required on #{position&.display_name || "the current Position"} and is not currently held.
+    - if position.present? && title_teammate_count > 1
+      %li Editing the Position changes required Assignments for everyone currently on it, including the #{title_teammate_count} people with #{position.title.display_name}.
+    %li The two choices are exclusive: change the Position, or mark the gap known for now.
+    %li
+      %strong Edit now
+      opens Manage Assignments for that Position. Coming back here asks again if those Assignments are still required and still missing.
+    %li
+      %strong Later
+      or asking a MAAP manager leaves the gap open. True JD and later cleanup can still see it.
+    %li
+      %strong Known for now
+      records a revisit date, default 90 days, and Day-to-Day stays quiet about those Assignments until then.

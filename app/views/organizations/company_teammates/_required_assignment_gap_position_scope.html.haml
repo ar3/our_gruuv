@@ -1,0 +1,10 @@
+- position = local_assigns.fetch(:position)
+- title_teammate_count = local_assigns.fetch(:title_teammate_count).to_i
+- organization = local_assigns.fetch(:organization)
+- if position.present? && title_teammate_count > 1
+  %p.text-muted.small
+    Editing this Position changes required Assignments for everyone currently on
+    %strong #{position.display_name}
+    , including the #{title_teammate_count} people with
+    = link_to position.title.display_name, organization_title_path(organization, position.title)
+    \.
