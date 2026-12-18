@@ -67,9 +67,10 @@ All show pages MUST use these three content_for sections:
 - Actions should be right-aligned in the header row
 
 #### 2. `content_for :header_action`
-- Contains the mode switcher partial and other header actions
+- Contains the mode switcher partial and other header actions for object show/edit pages
 - Mode switcher should be included for show/edit page pairs
 - Other header-specific actions can be included here
+- Person-scoped pages put their switcher and trailing actions inside `content_for :header` instead (see [Person-scoped headers](#person-scoped-headers-teammate-pages))
 
 #### 3. `content_for :go_back_link`
 - Contains single back link to the index page
@@ -86,10 +87,35 @@ All show pages MUST use these three content_for sections:
 - **Authorization**: Edit buttons must check policy and show tooltip when disabled
 - **Mode switcher**: Required for show/edit page pairs, shows current mode and available modes
 
+## Person-scoped headers (teammate pages)
+
+Pages scoped to one teammate (True Job Description manager and teammate views, About, Growth, Check-ins, OGOs) do not use `shared/_header` or a plain `header_action` mode switcher. They use the teammate modality header:
+
+```haml
+- content_for :header do
+  - trailing = capture do
+    = render 'shared/page_help/header_info_button', collapse_id: page_help_id, tooltip: "..."
+    = link_to "Primary action", path, class: "btn btn-primary"
+  = render "shared/teammate_modality_header/switchers",
+           organization: organization,
+           selected_teammate: @selected_teammate,
+           viewable_teammate_groups: @viewable_teammate_groups,
+           path_for_teammate: ->(tm) { some_path(organization, tm) },
+           switch_aria_label: "Switch teammate for #{view_label}",
+           trailing: trailing
+```
+
+- The switcher shows the teammate dropdown, a `·`, then the modality dropdown.
+- `trailing` holds the page-help info icon first, then the primary action (`capture { }`).
+- Lens and modality rules for these headers are in `docs/UX/object-lens-header-actions.md` (teammate parallel) and `docs/UX/object-lens-header-switchers-rollout-plan.md`.
+- Still use `content_for :go_back_link` and the muted back link below the header, as above.
+
 ## Reusable Header Partial
 
-### Global Header Partial (`app/views/shared/_header.html.haml`)
-For consistent header implementation across all show pages, use the shared header partial:
+### Global Header Partial (`app/views/shared/_header.html.haml`) — legacy
+Only one view still renders this partial. Do not use it for new pages. Object show pages use the header structure above; person-scoped pages use the teammate modality header.
+
+For reference, the legacy partial is used like this:
 
 ```haml
 = render 'shared/header', 
@@ -211,7 +237,7 @@ The spotlight section should contain:
 ## Mode Switchers
 
 ### Standard Mode Switcher Pattern
-For show/edit page pairs, use a mode switcher partial that follows this pattern:
+For object show/edit page pairs, use a mode switcher partial that follows this pattern. For teammate-scoped pages, use the teammate modality header instead (see [Person-scoped headers](#person-scoped-headers-teammate-pages)).
 
 ```haml
 .dropdown

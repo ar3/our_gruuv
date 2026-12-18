@@ -1,0 +1,19 @@
+- milestone = certificate.milestone
+- fields = [["Name", certificate.certificate_name], ["Issuing organization", certificate.issuer_name], ["Issue date", milestone.attained_at.strftime('%B %Y')], ["Credential ID", certificate.credential_id], ["Credential URL", milestone_certificate_public_url(milestone)]]
+
+.collapse.mt-3{id: "milestoneCertificateLinkedinProfile", class: ("show" if expanded)}
+  .card.card-body.text-start.mx-auto{style: "max-width: 36rem;"}
+    %h2.h6.mb-2 Add to your LinkedIn profile
+    %p.small.text-muted.mb-3
+      LinkedIn no longer fills these in for you. Open the form, then copy each field into it.
+    = link_to milestone_certificate_linkedin_profile_url(certificate), class: "btn btn-primary btn-sm mb-3 align-self-start", target: "_blank", rel: "noopener" do
+      %i.bi.bi-linkedin.me-2{"aria-hidden" => "true"}
+      Open LinkedIn's certification form
+      %i.bi.bi-box-arrow-up-right.ms-1{"aria-hidden" => "true"}
+    %dl.mb-0
+      - fields.each do |label, value|
+        .d-flex.align-items-start.gap-2.mb-2{data: { controller: "clipboard", clipboard_idle_label_value: "Copy" }}
+          .flex-grow-1.min-w-0
+            %dt.small.text-muted.fw-normal= label
+            %dd.mb-0.text-break{data: { clipboard_target: "source" }}= value
+          %button.btn.btn-outline-secondary.btn-sm{type: "button", "aria-label" => "Copy #{label}", data: { clipboard_target: "button", action: "clipboard#copy" }} Copy

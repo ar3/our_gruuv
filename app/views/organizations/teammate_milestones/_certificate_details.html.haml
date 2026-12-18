@@ -1,0 +1,52 @@
+- milestone = certificate.milestone
+- ability = certificate.ability
+- cosigner = certificate.cosigner_person
+- milestone_description = ability.milestone_description(milestone.milestone_level)
+
+.collapse.mt-3#milestoneCertificateDetails
+  .card.card-body.text-start
+    = render "organizations/teammate_milestones/certificate_style_switcher", certificate: certificate
+
+    %hr.my-4
+    %h2.h6.fw-semibold.mb-2 What was certified
+    - if milestone.certifying_teammate
+      = render "organizations/teammate_milestones/certifier_agreement", milestone: milestone
+    - if cosigner
+      %p.mt-3.mb-0
+        I,
+        %strong= cosigner.casual_name
+        , agree with
+        %strong= milestone.certifying_teammate&.person&.casual_name
+        that
+        %strong= certificate.recipient_person.casual_name
+        has demonstrated
+        %strong= "#{milestone_adjective_with_level(milestone.milestone_level, ability.name.downcase)}."
+        - if certificate.cosigned_at
+          %span.small.text-muted (co-signed #{certificate.cosigned_at.strftime('%B %-d, %Y')})
+
+    - unless certificate.public_view?
+      - if milestone.certification_note.present? || certificate.cosigner_reason.present?
+        %hr.my-4
+        %h2.h6.fw-semibold.mb-2 Notes
+        %p.small.text-muted.mb-2 Notes stay on the internal certificate and never appear publicly.
+        - if milestone.certification_note.present?
+          .mb-2
+            .small.text-muted Certifier's note
+            = simple_format(milestone.certification_note, class: "mb-0")
+        - if certificate.cosigner_reason.present?
+          .mb-0
+            .small.text-muted Co-signer's note
+            = simple_format(certificate.cosigner_reason, class: "mb-0")
+
+    %hr.my-4
+    %h2.h6.fw-semibold.mb-2 What #{milestone.milestone_level_display} in #{ability.name} means
+    - if milestone_description.present?
+      .markdown-content--bordered.mb-3= render_markdown(milestone_description)
+    - else
+      %p.text-muted.mb-3 This Milestone has not been defined.
+    - if ability.description.present?
+      %h3.small.fw-semibold.text-muted.mb-1 About #{ability.name}
+      .markdown-content--bordered.mb-3= render_markdown(ability.description)
+    = link_to organization_public_maap_ability_path(ability.company, ability), class: "small" do
+      View the public #{ability.name} page
+      %i.bi.bi-arrow-right-short{"aria-hidden" => "true"}

@@ -1,0 +1,17 @@
+- higher = certificate.higher_milestone
+- if higher
+  - casual = certificate.recipient_person.casual_name
+  .alert.alert-info.d-flex.flex-wrap.align-items-center.gap-2.mb-4{role: "status"}
+    %i.bi.bi-arrow-up-circle{"aria-hidden" => "true"}
+    %span
+      #{casual} has since earned
+      %strong #{higher.milestone_level_display}
+      in #{certificate.ability.name}.
+    - if certificate.public_view?
+      - if certificate.higher_milestone_public?
+        = link_to "View the #{higher.milestone_level_display} certificate", person_milestone_certificate_path(certificate.recipient_person, higher), class: "alert-link"
+      - if current_company_teammate && certificate.higher_milestone_visible?
+        = link_to "#{higher.milestone_level_display} details", organization_teammate_milestone_path(higher.teammate.organization, higher), class: "alert-link"
+    - elsif certificate.higher_milestone_visible?
+      = link_to "View the #{higher.milestone_level_display} certificate", certificate_organization_teammate_milestone_path(higher.teammate.organization, higher), class: "alert-link"
+      = link_to "#{higher.milestone_level_display} details", organization_teammate_milestone_path(higher.teammate.organization, higher), class: "alert-link"

@@ -1,0 +1,63 @@
+- milestone = certificate.milestone
+- casual = certificate.recipient_person.casual_name
+- is_public = milestone.public_profile_published?
+- confirm_modal_id = "milestoneCertificateMakePublicModal"
+- share_enabled = can_share && (is_public || can_make_public)
+
+.d-flex.flex-wrap.justify-content-center.align-items-center.gap-2{role: "group", "aria-label" => "Certificate actions"}
+  - if share_enabled
+    .dropdown
+      %button.btn.btn-primary.dropdown-toggle#milestoneCertificateShareMenu{type: "button", "data-bs-toggle" => "dropdown", "aria-expanded" => "false"}
+        %i.bi.bi-share.me-2{"aria-hidden" => "true"}
+        Share / Add to LinkedIn
+      %ul.dropdown-menu{"aria-labelledby" => "milestoneCertificateShareMenu"}
+        - if is_public
+          %li
+            = link_to milestone_certificate_linkedin_post_url(milestone), class: "dropdown-item", target: "_blank", rel: "noopener" do
+              %i.bi.bi-linkedin.me-2{"aria-hidden" => "true"}
+              Post on LinkedIn
+          %li
+            %button.dropdown-item{type: "button", "data-bs-toggle" => "collapse", "data-bs-target" => "#milestoneCertificateLinkedinProfile", "aria-controls" => "milestoneCertificateLinkedinProfile"}
+              %i.bi.bi-person-badge.me-2{"aria-hidden" => "true"}
+              Add to LinkedIn profile
+          %li.d-none{data: { milestone_certificate_target: "nativeShare" }}
+            %button.dropdown-item{type: "button", data: { action: "milestone-certificate#share" }}
+              %i.bi.bi-box-arrow-up.me-2{"aria-hidden" => "true"}
+              Share from this device…
+        - else
+          - [["linkedin_post", "bi-linkedin", "Post on LinkedIn"], ["linkedin_profile", "bi-person-badge", "Add to LinkedIn profile"]].each do |then_action, icon, label|
+            %li
+              %button.dropdown-item{type: "button", "data-bs-toggle" => "modal", "data-bs-target" => "##{confirm_modal_id}", data: { then: then_action, confirm_label: milestone_certificate_share_label(then_action) }}
+                %i.bi.me-2{class: icon, "aria-hidden" => "true"}
+                = label
+          %li.d-none{data: { milestone_certificate_target: "nativeShare" }}
+            %button.dropdown-item{type: "button", "data-bs-toggle" => "modal", "data-bs-target" => "##{confirm_modal_id}", data: { then: "device_share", confirm_label: milestone_certificate_share_label("device_share") }}
+              %i.bi.bi-box-arrow-up.me-2{"aria-hidden" => "true"}
+              Share from this device…
+  - else
+    .d-flex.align-items-center
+      %button.btn.btn-outline-secondary{type: "button", disabled: true, style: "opacity: 0.6; cursor: not-allowed;"}
+        %i.bi.bi-share.me-2{"aria-hidden" => "true"}
+        Share / Add to LinkedIn
+      %i.bi.bi-exclamation-triangle.text-warning.ms-2{tabindex: "0", "aria-label" => "Only #{casual} can share this certificate", "data-bs-toggle" => "tooltip", "data-bs-title" => "Only #{casual} can share this certificate"}
+
+  - if is_public
+    %button.btn.btn-outline-primary{type: "button", data: { action: "milestone-certificate#copy" }}
+      %i.bi.bi-link-45deg.me-2{"aria-hidden" => "true"}
+      %span{data: { milestone_certificate_target: "copyLabel" }} Copy Public URL
+  - elsif can_make_public
+    %button.btn.btn-outline-primary{type: "button", "data-bs-toggle" => "modal", "data-bs-target" => "##{confirm_modal_id}", data: { then: "copy", confirm_label: milestone_certificate_share_label("copy") }}
+      %i.bi.bi-link-45deg.me-2{"aria-hidden" => "true"}
+      Copy Public URL
+  - else
+    .d-flex.align-items-center
+      %button.btn.btn-outline-secondary{type: "button", disabled: true, style: "opacity: 0.6; cursor: not-allowed;"}
+        %i.bi.bi-link-45deg.me-2{"aria-hidden" => "true"}
+        Copy Public URL
+      %i.bi.bi-exclamation-triangle.text-warning.ms-2{tabindex: "0", "aria-label" => "Only #{casual} can make this certificate public", "data-bs-toggle" => "tooltip", "data-bs-title" => "Only #{casual} can make this certificate public"}
+
+- if is_public && can_share
+  = render "organizations/teammate_milestones/certificate_linkedin_profile", certificate: certificate, expanded: local_assigns[:ready_action] == "linkedin_profile"
+
+- if !is_public && can_make_public
+  = render "organizations/teammate_milestones/certificate_make_public_modal", certificate: certificate, modal_id: confirm_modal_id

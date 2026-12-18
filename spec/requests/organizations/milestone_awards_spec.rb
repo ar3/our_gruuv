@@ -112,8 +112,12 @@ RSpec.describe "Milestone awards cosign", type: :request do
       reason: "Yes — strong evidence"
     }
 
-    expect(response).to redirect_to(organization_teammate_milestone_path(organization, award.reload.primary_teammate_milestone))
+    expect(response).to redirect_to(certificate_organization_teammate_milestone_path(organization, award.reload.primary_teammate_milestone))
     expect(award.reload.cosigned?).to eq(true)
+    follow_redirect!
+    expect(response.body).to include("Milestone Certificate")
+    expect(response.body).to include(cosigner.person.display_name)
+    expect(response.body).to include("Co-signed by")
   end
 
   it "shows co-sign responses to the awarder after a yes, including leftover conversion" do

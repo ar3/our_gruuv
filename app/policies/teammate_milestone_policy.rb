@@ -64,6 +64,26 @@ class TeammateMilestonePolicy < ApplicationPolicy
     viewing_teammate == record.teammate
   end
 
+  def unpublish_from_public_profile?
+    publish_to_public_profile?
+  end
+
+  def certificate?
+    show?
+  end
+
+  # Recipients keep sharing their own certificate across orgs and after they leave.
+  def share_certificate?
+    return false unless viewing_teammate && record
+
+    viewing_teammate.person_id == record.teammate.person_id
+  end
+
+  # Anyone (including signed-out visitors) may view a certificate the recipient made public.
+  def public_certificate?
+    record.public_profile_published? && record.effective?
+  end
+
   class Scope < ApplicationPolicy::Scope
     def resolve
       return scope.none unless viewing_teammate

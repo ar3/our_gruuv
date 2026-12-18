@@ -1,0 +1,51 @@
+- milestone = @teammate_milestone
+- recipient = @certificate.recipient_person
+- policy_record = policy(milestone)
+- page_title = "#{recipient.display_name} earned #{@certificate.certificate_name}"
+- description = "Certified by #{milestone.certifying_teammate&.person&.display_name} at #{@certificate.issuer_name} on #{milestone.attained_at.strftime('%B %-d, %Y')}."
+- content_for :title, page_title
+
+- content_for :head do
+  %meta{property: "og:type", content: "website"}
+  %meta{property: "og:title", content: page_title}
+  %meta{property: "og:description", content: description}
+  %meta{property: "og:url", content: milestone_certificate_public_url(milestone)}
+  %meta{property: "og:image", content: "#{request.base_url}/android-chrome-512x512.png"}
+  %meta{property: "og:site_name", content: "OurGruuv"}
+  %meta{name: "description", content: description}
+  %meta{name: "twitter:card", content: "summary"}
+  %link{rel: "canonical", href: milestone_certificate_public_url(milestone)}
+
+.container.mt-4.mb-5{data: { controller: "milestone-certificate",
+  milestone_certificate_url_value: milestone_certificate_public_url(milestone),
+  milestone_certificate_share_title_value: @certificate.certificate_name,
+  milestone_certificate_share_text_value: "I earned #{@certificate.certificate_name} at #{@certificate.issuer_name}.",
+  milestone_certificate_seen_key_value: "milestone-certificate-public-seen-#{milestone.id}" }}
+  .row.justify-content-center
+    .col-lg-8
+      %h1.h4.mb-4 Milestone Certificate
+
+      = render "organizations/teammate_milestones/certificate_higher_banner", certificate: @certificate
+
+      = render "organizations/teammate_milestones/certificate_card", certificate: @certificate
+
+      .mt-4
+        = render "organizations/teammate_milestones/certificate_actions", certificate: @certificate, can_share: policy_record.share_certificate?, can_make_public: false
+
+      .mt-4
+        = render "organizations/teammate_milestones/certificate_also_earned", certificate: @certificate
+
+      %p.small.text-muted.text-center.mt-3.mb-0
+        = link_to "See #{recipient.casual_name}'s public profile", public_person_path(recipient), class: "link-secondary"
+        - if @can_view_details
+          %span.mx-1{"aria-hidden" => "true"} ·
+          = link_to "Milestone details", organization_teammate_milestone_path(milestone.teammate.organization, milestone), class: "link-secondary"
+          — company and public visibility, integrity, and history live there.
+        %span.mx-1{"aria-hidden" => "true"} ·
+        = render "organizations/teammate_milestones/certificate_details_toggle"
+
+      = render "organizations/teammate_milestones/certificate_details", certificate: @certificate
+
+      %p.small.text-muted.text-center.mt-4.mb-0
+        Powered by
+        = link_to "OurGruuv", root_path, class: "link-secondary"

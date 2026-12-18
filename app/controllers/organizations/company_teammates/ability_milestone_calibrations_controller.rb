@@ -122,6 +122,9 @@ class Organizations::CompanyTeammates::AbilityMilestoneCalibrationsController < 
                       organization, award.teammate, award.ability, award
                     ),
                     notice: 'Co-sign requested. Calibration milestones stay pending until a co-signer signs.'
+      elsif (primary = award&.primary_teammate_milestone)
+        redirect_to certificate_organization_teammate_milestone_path(organization, primary, from: 'calibration'),
+                    notice: award_notice(item.ability, level.to_i)
       else
         redirect_to ability_milestone_calibration_organization_company_teammate_path(
                       organization, @teammate, anchor: "calibration-history-#{item.id}"

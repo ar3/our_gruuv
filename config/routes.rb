@@ -277,6 +277,8 @@ Rails.application.routes.draw do
         patch :publish
         patch :unpublish
         patch :publish_to_public_profile
+        patch :unpublish_from_public_profile
+        get :certificate
       end
       collection do
         get :select_teammate
@@ -1410,6 +1412,7 @@ Rails.application.routes.draw do
       get :public
     end
     resources :assignments, only: [:show], module: :people
+    resources :milestone_certificates, only: [:show], module: :people, path: 'milestones'
   end
 
   # Organization access permissions - moved to organization namespace

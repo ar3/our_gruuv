@@ -28,8 +28,14 @@ This document defines the standard button patterns used throughout the OurGruuv 
 ### Disabled Button Styling
 - **Disabled button styling**: Use `btn-outline-secondary` class for disabled buttons to clearly indicate they're not actionable
 - **Secondary action styling**: Use `btn-outline-primary` for secondary actions and navigation links to distinguish from disabled buttons
-- **Button layout**: Use `.flex-grow-1` wrapper with `.w-100` on disabled buttons to maintain full-width appearance minus warning icon space
-- **Tooltip implementation**: Use Bootstrap tooltips with `data-bs-toggle="tooltip"` and `data-bs-title` for permission messages
+- **Button layout (inline, most common)**: Wrap the disabled button and its warning icon in `.d-inline-flex.align-items-center`, with the icon after the button (`ms-1`). Example: Manager Actions row in `organizations/company_teammates/internal.html.haml`.
+- **Button layout (full width)**: Put `.w-100` on the disabled button and place the warning icon in a sibling flex row. Examples: `organizations/goals/show.html.haml`, `clarity_documents/_actions_card.html.haml`.
+- **Disabled attribute variants in use**: Views use two forms. `disabled: true` on a `<button>` is the common form (about 200 occurrences in views). Links use `aria-disabled="true"` with `tabindex="-1"` (about 20 occurrences, e.g. `goals/show.html.haml`). Neither form is documented as the standard yet; see Known exceptions below.
+- **Tooltip implementation**: Use Bootstrap tooltips with `data-bs-toggle="tooltip"` and `data-bs-title` for permission messages. Put the tooltip on the warning icon, not on the disabled button. Disabled elements do not fire hover events in most browsers, so a tooltip on the button itself will not show.
+
+### Known exceptions (to migrate, not patterns to copy)
+- **My Growth card action footer** (`organizations/company_teammates/my_growth/_my_growth_catalog_card_action_footer.html.haml`): the read-only goal action puts `bi-exclamation-triangle` inside the disabled cell instead of beside it. Used on the True Job Description manager view and My Growth pages.
+- **Keyboard and touch access**: the warning icon in the inline pattern is not focusable, so keyboard-only users cannot reach the permission explanation. Tooltips also do not appear on touch devices. Fixing this (focusable icon, `aria-disabled="true"`) is a proposed change, not yet the written standard.
 
 ### Index Page Header with Create Button
 For index pages, use this header structure with conditional create button:

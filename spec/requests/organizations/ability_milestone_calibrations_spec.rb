@@ -172,11 +172,14 @@ RSpec.describe 'Ability milestone calibration', type: :request do
              }
       end.to change { employee_teammate.teammate_milestones.where(ability: ability).count }.by(2)
 
+      official = employee_teammate.teammate_milestones.find_by!(ability: ability, milestone_level: 2)
       expect(response).to redirect_to(
-        ability_milestone_calibration_organization_company_teammate_path(
-          organization, employee_teammate, anchor: "calibration-history-#{item.id}"
-        )
+        certificate_organization_teammate_milestone_path(organization, official, from: 'calibration')
       )
+      follow_redirect!
+      expect(response.body).to include('Milestone Certificate')
+      expect(response.body).to include('Back to milestone calibration')
+      expect(response.body).to include('Also earned in')
 
       expect(employee_teammate.teammate_milestones.where(ability: ability, milestone_level: 2).pick(:certification_note))
         .to eq('Baseline from calibration talk')

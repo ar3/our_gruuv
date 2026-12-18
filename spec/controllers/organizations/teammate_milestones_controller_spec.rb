@@ -220,32 +220,39 @@ RSpec.describe Organizations::TeammateMilestonesController, type: :controller do
           organization_id: organization.id,
           teammate_id: other_teammate.id,
           ability_id: ability.id,
-          milestone_level: 1
+          milestone_level: 1,
+          awarder_typed_name: person.all_names_display_name,
+          skip_cosign: '1'
         }
       }.to change(TeammateMilestone, :count).by(1)
     end
 
-    it 'creates an observable moment' do
+    it 'creates an observable moment for a company-visible award' do
       expect {
         post :create, params: {
           organization_id: organization.id,
           teammate_id: other_teammate.id,
           ability_id: ability.id,
-          milestone_level: 1
+          milestone_level: 1,
+          awarder_typed_name: person.all_names_display_name,
+          skip_cosign: '1',
+          privacy_level: 'company'
         }
       }.to change(ObservableMoment, :count).by(1)
     end
 
-    it 'redirects to the show page on success' do
+    it 'redirects to the certificate page on success' do
       post :create, params: {
         organization_id: organization.id,
         teammate_id: other_teammate.id,
         ability_id: ability.id,
-        milestone_level: 1
+        milestone_level: 1,
+        awarder_typed_name: person.all_names_display_name,
+        skip_cosign: '1'
       }
       
       milestone = TeammateMilestone.last
-      expect(response).to redirect_to(organization_teammate_milestone_path(organization, milestone))
+      expect(response).to redirect_to(certificate_organization_teammate_milestone_path(organization, milestone))
       expect(flash[:notice]).to be_present
     end
 
@@ -259,7 +266,9 @@ RSpec.describe Organizations::TeammateMilestonesController, type: :controller do
           organization_id: organization.id,
           teammate_id: other_teammate.id,
           ability_id: ability.id,
-          milestone_level: 1
+          milestone_level: 1,
+          awarder_typed_name: person.all_names_display_name,
+          skip_cosign: '1'
         }
       }.not_to change(TeammateMilestone, :count)
       

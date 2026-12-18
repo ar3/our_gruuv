@@ -23,10 +23,8 @@
         %strong Co-sign required.
         A moderator required a co-sign; this award does not count until co-signed.
         = link_to "View award", organization_teammate_ability_milestone_award_path_for(organization, award), class: "alert-link"
-    - elsif award&.cosigned?
-      .alert.alert-success.mb-4
-        Co-signed by #{award.cosigning_teammate.person.display_name}.
-        = link_to "View co-sign details", organization_teammate_ability_milestone_award_path_for(organization, award), class: "alert-link"
+
+    = render "organizations/teammate_milestones/certificate_preview", milestone: @teammate_milestone
 
     .card.mb-4
       .card-body
@@ -108,6 +106,22 @@
               %strong Certification Note:
             .col-md-8
               = simple_format(@teammate_milestone.certification_note)
+
+        - if award&.cosigned?
+          .row.mb-3
+            .col-md-4
+              %strong Co-signed By:
+            .col-md-8
+              = award.cosigning_teammate.person.display_name
+              %small.text-muted.ms-2 on #{award.cosigner_signed_at.strftime('%B %d, %Y')}
+              = link_to "Co-sign details", organization_teammate_ability_milestone_award_path_for(organization, award), class: "small ms-2"
+
+          - if award.cosigner_reason.present?
+            .row.mb-3
+              .col-md-4
+                %strong Co-sign Note:
+              .col-md-8
+                = simple_format(award.cosigner_reason)
         
         - if @teammate_milestone.published?
           .row.mb-3
@@ -128,7 +142,20 @@
               %span.badge.bg-info Published to Public Profile
               %small.text-muted.ms-2
                 on #{@teammate_milestone.public_profile_published_at.strftime('%B %d, %Y')}
+              = link_to "Public certificate", person_milestone_certificate_path(@teammate_milestone.teammate.person, @teammate_milestone), class: "small ms-2"
         
+        - if @other_ability_milestones.present?
+          .row.mb-3
+            .col-md-4
+              %strong Other Milestones for this Ability:
+            .col-md-8
+              .d-flex.flex-wrap.gap-2
+                - @other_ability_milestones.each do |other|
+                  = link_to organization_teammate_milestone_path(organization, other), class: "badge bg-light text-dark border text-decoration-none" do
+                    = other.milestone_level_display
+                    - if other.public_profile_published?
+                      %i.bi.bi-globe.ms-1{"aria-label" => "Public"}
+
         - if @observable_moment
           .row.mb-3
             .col-md-4
@@ -143,33 +170,7 @@
           .col-12
             .card.card-body.bg-light
               %h6.mb-3 What the certifier agreed to
-              - level = @teammate_milestone.milestone_level
-              - ability_name = @teammate_milestone.ability.name
-              - casual = @teammate_milestone.teammate.person.casual_name
-              %p.mb-2
-                I,
-                %strong= @teammate_milestone.certifying_teammate.person.casual_name
-                hereby certify that
-                %strong= casual
-                has demonstrated the criteria associated with
-                %strong= "#{milestone_adjective_with_level(level, ability_name.downcase)}."
-                And they have done so...
-              %ul.mb-0
-                %li
-                  %strong Consciously:
-                  = " meaning #{casual} has devoted intentional effort to #{milestone_adjective_with_level(level, ability_name)}"
-                %li
-                  %strong Comfortably:
-                  = " meaning #{casual} has demonstrated #{milestone_adjective_with_level(level, ability_name)} without being overly stretched"
-                %li
-                  %strong Continuously:
-                  = " meaning #{casual} has demonstrated #{milestone_adjective_with_level(level, ability_name)} for a reasonable period of time"
-                %li
-                  %strong Consistently:
-                  = " meaning #{casual} has reliably and evenly demonstrated #{milestone_adjective_with_level(level, ability_name)}"
-                %li
-                  %strong Competently:
-                  = " meaning #{casual} has met the criteria that is deserving of #{milestone_adjective_with_level(level, ability_name)}"
+              = render "organizations/teammate_milestones/certifier_agreement", milestone: @teammate_milestone
         
         .row.mt-4
           .col-12
@@ -190,7 +191,14 @@
                     Publish to Company
               
               - if policy(@teammate_milestone).publish_to_public_profile?
-                - unless @teammate_milestone.public_profile_published?
+                - if @teammate_milestone.public_profile_published?
+                  = button_to unpublish_from_public_profile_organization_teammate_milestone_path(organization, @teammate_milestone),
+                              method: :patch,
+                              class: "btn btn-outline-warning",
+                              form: { data: { turbo_confirm: "Make this milestone private? Its public certificate link will stop working and it will leave your public profile." } } do
+                    %i.bi.bi-lock.me-2
+                    Make private
+                - else
                   = button_to publish_to_public_profile_organization_teammate_milestone_path(organization, @teammate_milestone),
                               method: :patch,
                               class: "btn btn-info" do

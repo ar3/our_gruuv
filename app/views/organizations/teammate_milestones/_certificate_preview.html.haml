@@ -1,0 +1,14 @@
+- certificate_path = certificate_organization_teammate_milestone_path(milestone.teammate.organization, milestone)
+
+.og-academy-certificate.og-academy-certificate--earned.milestone-certificate-preview.mb-4.position-relative
+  .row.align-items-center.g-3
+    .col-sm-8.text-sm-start
+      .og-academy-certificate__eyebrow.mb-1 🎉 Official Ability Milestone 🎉
+      .fw-bold.fs-5= milestone.teammate.person.display_name
+      .text-muted
+        #{milestone.ability.name} · #{milestone.milestone_level_display} — #{milestone_level_display(milestone.milestone_level)}
+      .small.text-muted.mt-1 Shareable on LinkedIn under Licenses & certifications.
+    .col-sm-4.text-sm-end
+      = link_to certificate_path, class: "btn btn-primary stretched-link" do
+        %i.bi.bi-award.me-2{"aria-hidden" => "true"}
+        View certificate

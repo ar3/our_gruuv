@@ -1,7 +1,7 @@
 class Organizations::TeammateMilestonesController < Organizations::OrganizationNamespaceBaseController
   before_action :set_teammate, only: [:new, :create]
   before_action :set_ability, only: [:new, :create]
-  before_action :set_teammate_milestone, only: [:show, :publish, :unpublish, :publish_to_public_profile]
+  before_action :set_teammate_milestone, only: [:show, :certificate, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile]
   after_action :verify_authorized
 
   def new
@@ -122,8 +122,21 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
     end
 
     teammate_milestone = award.primary_teammate_milestone
-    redirect_to organization_teammate_milestone_path(organization, teammate_milestone),
+    redirect_to certificate_organization_teammate_milestone_path(organization, teammate_milestone),
                 notice: award.skipped_cosign? ? 'Milestone awarded without co-sign (flagged for moderation).' : 'Milestone awarded successfully!'
+  end
+
+  def certificate
+    authorize @teammate_milestone, :certificate?
+
+    @certificate = MilestoneCertificates::Context.new(
+      milestone: @teammate_milestone,
+      public_view: false,
+      visible_to: ->(m) { policy(m).show? }
+    )
+    @ready_action = params[:then].presence_in(MilestoneCertificates::Context::SHARE_THENS)
+    @ready_action = nil unless @teammate_milestone.public_profile_published?
+    @return_to_calibration = params[:from] == 'calibration'
   end
 
   def show
@@ -190,6 +203,12 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
     end
     @timeline_entries = timeline_entries.sort_by { |e| e[:date] }
 
+    @other_ability_milestones = TeammateMilestone.effective
+      .where(teammate_id: @teammate_milestone.teammate_id, ability_id: @teammate_milestone.ability_id)
+      .where.not(id: @teammate_milestone.id)
+      .order(:milestone_level)
+      .select { |m| policy(m).show? }
+
     preload_rateables_for_observations(observations_about_teammate)
   end
 
@@ -222,10 +241,25 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
     
     @teammate_milestone.update!(
       public_profile_published_at: Time.current
-    )
-    
+    ) unless @teammate_milestone.public_profile_published?
+
+    if params[:return_to] == 'certificate'
+      then_action = params[:then].presence_in(MilestoneCertificates::Context::SHARE_THENS)
+      redirect_to certificate_organization_teammate_milestone_path(organization, @teammate_milestone, then: then_action),
+                  notice: 'Your certificate is public. One more click finishes sharing.'
+    else
+      redirect_to organization_teammate_milestone_path(organization, @teammate_milestone),
+                  notice: 'Milestone published to your public profile!'
+    end
+  end
+
+  def unpublish_from_public_profile
+    authorize @teammate_milestone, :unpublish_from_public_profile?
+
+    @teammate_milestone.update!(public_profile_published_at: nil)
+
     redirect_to organization_teammate_milestone_path(organization, @teammate_milestone),
-                notice: 'Milestone published to your public profile!'
+                notice: 'Milestone is private again. Its public certificate link no longer works.'
   end
 
   def customize_view

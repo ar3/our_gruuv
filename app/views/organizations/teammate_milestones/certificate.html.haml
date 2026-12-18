@@ -1,0 +1,76 @@
+- milestone = @teammate_milestone
+- org = milestone.teammate.organization
+- recipient = @certificate.recipient_person
+- policy_record = policy(milestone)
+- can_share = policy_record.share_certificate?
+- can_make_public = policy_record.publish_to_public_profile?
+- content_for :title, "#{recipient.display_name} — #{@certificate.certificate_name} certificate"
+
+- content_for :go_back_link do
+  - if @return_to_calibration
+    = link_to ability_milestone_calibration_organization_company_teammate_path(org, milestone.teammate), class: "text-muted text-decoration-none" do
+      %i.bi.bi-arrow-left.me-2{"aria-hidden" => "true"}
+      Back to milestone calibration
+  - else
+    = nav_hierarchy_with_previous(organization: org, crumbs: [{ label: "Celebrate milestones", url: celebrate_milestones_organization_path(org) }, { label: "Milestone certificate", url: nil }])
+
+- page_help_id = "milestoneCertificatePageHelp"
+
+- content_for :header do
+  .d-flex.align-items-center.gap-2
+    %h1.mb-0
+      %i.bi.bi-award.me-2{"aria-hidden" => "true"}
+      Milestone Certificate
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Celebrate and share this official milestone. Click for details."
+
+.collapse.mt-3{id: page_help_id}
+  = render "organizations/teammate_milestones/certificate_page_help"
+
+.row.justify-content-center.mt-4{data: { controller: "milestone-certificate",
+  milestone_certificate_url_value: (milestone.public_profile_published? ? milestone_certificate_public_url(milestone) : ""),
+  milestone_certificate_share_title_value: @certificate.certificate_name,
+  milestone_certificate_share_text_value: "I earned #{@certificate.certificate_name} at #{@certificate.issuer_name}.",
+  milestone_certificate_seen_key_value: "milestone-certificate-seen-#{milestone.id}" }}
+  .col-lg-8
+    - if @ready_action
+      .alert.alert-success.text-center.mb-4{role: "status"}
+        %p.mb-2
+          %strong Your certificate is public.
+          - if @ready_action == "linkedin_profile"
+            Open LinkedIn's form below and copy each field in.
+          - else
+            One more click finishes sharing:
+        - case @ready_action
+        - when "copy"
+          %button.btn.btn-success{type: "button", data: { action: "milestone-certificate#copy" }}
+            %i.bi.bi-link-45deg.me-2{"aria-hidden" => "true"}
+            %span{data: { milestone_certificate_target: "copyLabel" }} Copy Public URL
+        - when "linkedin_post"
+          = link_to milestone_certificate_linkedin_post_url(milestone), class: "btn btn-success", target: "_blank", rel: "noopener" do
+            %i.bi.bi-linkedin.me-2{"aria-hidden" => "true"}
+            Post on LinkedIn
+        - when "device_share"
+          %button.btn.btn-success{type: "button", data: { action: "milestone-certificate#share" }}
+            %i.bi.bi-box-arrow-up.me-2{"aria-hidden" => "true"}
+            Share from this device…
+
+    = render "organizations/teammate_milestones/certificate_higher_banner", certificate: @certificate
+
+    = render "organizations/teammate_milestones/certificate_card", certificate: @certificate
+
+    .mt-4
+      = render "organizations/teammate_milestones/certificate_actions", certificate: @certificate, can_share: can_share, can_make_public: can_make_public, ready_action: @ready_action
+
+    .mt-4
+      = render "organizations/teammate_milestones/certificate_also_earned", certificate: @certificate
+
+    %p.small.text-muted.text-center.mt-3.mb-0
+      = link_to organization_teammate_milestone_path(org, milestone), class: "link-secondary" do
+        Milestone details
+      — company and public visibility, integrity, and history live there.
+      %span.mx-1{"aria-hidden" => "true"} ·
+      = render "organizations/teammate_milestones/certificate_details_toggle"
+
+    = render "organizations/teammate_milestones/certificate_details", certificate: @certificate

@@ -1,0 +1,22 @@
+- milestone = certificate.milestone
+- organization = milestone.teammate.organization
+
+.modal.fade{id: modal_id, tabindex: "-1", "aria-labelledby" => "#{modal_id}Label", "aria-hidden" => "true", data: { action: "show.bs.modal->milestone-certificate#prepareConfirm" }}
+  .modal-dialog
+    .modal-content
+      = form_with url: publish_to_public_profile_organization_teammate_milestone_path(organization, milestone), method: :patch, local: true do
+        = hidden_field_tag :return_to, "certificate", id: nil
+        = hidden_field_tag :then, "", id: nil, data: { milestone_certificate_target: "confirmThen" }
+        .modal-header
+          %h2.modal-title.h5{id: "#{modal_id}Label"} Make this certificate public first?
+          %button.btn-close{type: "button", "data-bs-dismiss" => "modal", "aria-label" => "Keep private"}
+        .modal-body
+          %p
+            Sharing needs a public link. Making it public lets anyone with the link see your
+            %strong #{certificate.ability.name} #{milestone.milestone_level_display}
+            certificate: your name, who certified it, and the date. It will also appear on your public profile.
+          %p.small.text-muted.mb-0
+            You can make it private again anytime from Milestone details.
+        .modal-footer
+          %button.btn.btn-outline-secondary{type: "button", "data-bs-dismiss" => "modal"} Keep private
+          %button.btn.btn-primary{type: "submit", data: { milestone_certificate_target: "confirmSubmit" }} Make public and share

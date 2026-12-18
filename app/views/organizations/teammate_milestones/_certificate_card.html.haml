@@ -1,0 +1,55 @@
+- milestone = certificate.milestone
+- recipient = certificate.recipient_person
+- cosigner = certificate.cosigner_person
+- level_name = milestone_level_display(milestone.milestone_level)
+
+.og-academy-certificate.og-academy-certificate--earned.milestone-certificate{id: "milestone-certificate-#{milestone.id}", data: { certificate_style: MilestoneCertificates::Context::DEFAULT_STYLE, milestone_certificate_target: "card" }}
+  .og-academy-certificate__confetti.milestone-certificate__confetti.d-none{"aria-hidden" => "true", data: { milestone_certificate_target: "confetti" }}
+    - 12.times do |i|
+      %span.og-academy-certificate__confetti-piece{class: "og-academy-certificate__confetti-piece--#{i + 1}"}
+
+  .milestone-certificate__only.milestone-certificate__only--arcade.milestone-certificate__arcade-banner{"aria-hidden" => "true"}
+    ★ LEVEL UP! ★
+  .milestone-certificate__only.milestone-certificate__only--sticker.milestone-certificate__sticker-burst{"aria-hidden" => "true"}
+    🌟 🏆 🌟
+
+  .og-academy-certificate__eyebrow 🎉 Official Ability Milestone 🎉
+
+  .milestone-certificate__only.milestone-certificate__only--badge.milestone-certificate__medal{"aria-hidden" => "true"}
+    %i.bi.bi-patch-check-fill
+    .milestone-certificate__medal-level M#{milestone.milestone_level}
+    .milestone-certificate__medal-name= level_name
+
+  - if certificate.photo_allowed?
+    .milestone-certificate__only.milestone-certificate__only--photo.milestone-certificate__photo
+      = person_profile_image(recipient, size: 96)
+
+  %p.milestone-certificate__lead.milestone-certificate__hide-in-badge.mb-1 This certifies that
+  %h2.milestone-certificate__recipient.mb-1= recipient.display_name
+  %p.milestone-certificate__lead.milestone-certificate__hide-in-badge.mb-2 has earned
+  %h3.og-academy-certificate__ability.mb-1= certificate.ability.name
+  %p.og-academy-certificate__milestone.mb-3
+    #{milestone.milestone_level_display} — #{level_name}
+  .milestone-certificate__only.milestone-certificate__only--sticker.milestone-certificate__sticker-cheer.mb-3 Nailed it!
+  %p.og-academy-certificate__trust.mb-4
+    Awarded #{milestone.attained_at.strftime('%B %-d, %Y')} at #{certificate.issuer_name}.
+
+  .milestone-certificate__signatures.milestone-certificate__hide-in-badge.d-flex.flex-wrap.justify-content-center.gap-4.mb-3
+    - if milestone.certifying_teammate
+      .milestone-certificate__signature
+        .milestone-certificate__ink= milestone.certifying_teammate.person.display_name
+        .milestone-certificate__signature-label.small.text-muted Certified by
+    - if cosigner
+      .milestone-certificate__signature
+        .milestone-certificate__ink= cosigner.display_name
+        .milestone-certificate__signature-label.small.text-muted Co-signed by
+    .milestone-certificate__only.milestone-certificate__only--diploma.milestone-certificate__seal{"aria-hidden" => "true"}
+      %span M#{milestone.milestone_level}
+
+  - if certificate.skipped_cosign? && !certificate.public_view?
+    %p.small.text-muted.mb-3
+      %i.bi.bi-shield-exclamation.me-1{"aria-hidden" => "true"}
+      Awarded without a co-sign.
+
+  .og-academy-certificate__footer.small.text-muted
+    Issued by #{certificate.issuer_name} · Credential ID #{certificate.credential_id}

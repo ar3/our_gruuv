@@ -27,7 +27,8 @@ class Organizations::Teammates::Abilities::MilestoneAwardsController < Organizat
     if result.ok?
       primary = result.value.primary_teammate_milestone
       if primary
-        redirect_to organization_teammate_milestone_path(organization, primary),
+        from = result.value.source == "calibration" ? "calibration" : nil
+        redirect_to certificate_organization_teammate_milestone_path(organization, primary, from: from),
                     notice: "Co-signed. Milestone award is complete."
       else
         redirect_to award_path(result.value), notice: "Co-signed."

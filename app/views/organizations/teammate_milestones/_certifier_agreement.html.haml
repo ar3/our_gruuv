@@ -1,0 +1,27 @@
+- level = milestone.milestone_level
+- ability_name = milestone.ability.name
+- casual = milestone.teammate.person.casual_name
+%p.mb-2
+  I,
+  %strong= milestone.certifying_teammate.person.casual_name
+  hereby certify that
+  %strong= casual
+  has demonstrated the criteria associated with
+  %strong= "#{milestone_adjective_with_level(level, ability_name.downcase)}."
+  And they have done so...
+%ul.mb-0
+  %li
+    %strong Consciously:
+    = " meaning #{casual} has devoted intentional effort to #{milestone_adjective_with_level(level, ability_name)}"
+  %li
+    %strong Comfortably:
+    = " meaning #{casual} has demonstrated #{milestone_adjective_with_level(level, ability_name)} without being overly stretched"
+  %li
+    %strong Continuously:
+    = " meaning #{casual} has demonstrated #{milestone_adjective_with_level(level, ability_name)} for a reasonable period of time"
+  %li
+    %strong Consistently:
+    = " meaning #{casual} has reliably and evenly demonstrated #{milestone_adjective_with_level(level, ability_name)}"
+  %li
+    %strong Competently:
+    = " meaning #{casual} has met the criteria that is deserving of #{milestone_adjective_with_level(level, ability_name)}"

@@ -1,0 +1,9 @@
+- siblings = certificate.listed_siblings
+- if siblings.any?
+  %p.small.text-muted.text-center.mb-0{"aria-label" => "Other #{certificate.ability.name} milestones"}
+    Also earned in #{certificate.ability.name}:
+    - siblings.each_with_index do |sibling, index|
+      - path = certificate.public_view? ? person_milestone_certificate_path(certificate.recipient_person, sibling) : certificate_organization_teammate_milestone_path(sibling.teammate.organization, sibling)
+      = link_to sibling.milestone_level_display, path, class: "link-secondary"
+      - unless index == siblings.length - 1
+        %span{"aria-hidden" => "true"} ·

@@ -3293,6 +3293,237 @@ $likert-colors: (
   }
 }
 
+// Official Ability Milestone certificate (internal + public pages)
+.milestone-certificate {
+  padding: 2rem 1.5rem;
+
+  &__confetti .og-academy-certificate__confetti-piece {
+    animation-iteration-count: 2;
+    animation-fill-mode: forwards;
+  }
+
+  &__lead {
+    font-size: 0.9rem;
+    color: var(--bs-secondary-color);
+  }
+
+  &__recipient {
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+
+  &__signature {
+    min-width: 12rem;
+  }
+
+  &__signature-label {
+    border-top: 1px solid var(--bs-border-color);
+    padding-top: 0.25rem;
+  }
+
+  &__ink {
+    font-family: "Great Vibes", cursive;
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  // Style-specific extras stay hidden until their style is active.
+  &__only {
+    display: none;
+  }
+
+  @each $style in photo, badge, diploma, arcade, sticker {
+    &[data-certificate-style="#{$style}"] &__only--#{$style} {
+      display: block;
+    }
+  }
+
+  &__photo {
+    margin-bottom: 0.75rem;
+
+    img, .rounded-circle {
+      box-shadow: 0 0 0 4px var(--bs-body-bg), 0 0 0 6px var(--bs-success);
+    }
+  }
+
+  &__medal {
+    width: 9rem;
+    height: 9rem;
+    margin: 0.5rem auto 1rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffe08a, #f0ad00 70%, #b07d00);
+    color: #3d2a00;
+    box-shadow: 0 0 0 6px rgba(var(--bs-success-rgb), 0.25), 0 6px 18px rgba(0, 0, 0, 0.15);
+    padding-top: 1.4rem;
+
+    .bi {
+      font-size: 1.4rem;
+    }
+  }
+
+  &__medal-level {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  &__medal-name {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  &__seal {
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    align-self: center;
+    background: radial-gradient(circle, #c9302c 55%, #9e1f1b);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 0 3px #e8c36a;
+
+    span {
+      display: inline-block;
+      margin-top: 1.4rem;
+    }
+  }
+
+  &__arcade-banner {
+    font-family: "Courier New", ui-monospace, monospace;
+    font-weight: 700;
+    font-size: 1.4rem;
+    letter-spacing: 0.2em;
+    color: #ffe600;
+    text-shadow: 0 0 8px rgba(255, 230, 0, 0.7);
+    margin-bottom: 0.75rem;
+  }
+
+  &__sticker-burst {
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+  }
+
+  &__sticker-cheer {
+    display: none;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: #d63384;
+    transform: rotate(-3deg);
+  }
+
+  &[data-certificate-style="sticker"] &__sticker-cheer {
+    display: block;
+  }
+
+  // Badge: a compact medallion
+  &[data-certificate-style="badge"] {
+    max-width: 24rem;
+    margin-left: auto;
+    margin-right: auto;
+    border-radius: 1.5rem;
+
+    .milestone-certificate__hide-in-badge {
+      display: none !important;
+    }
+
+    .milestone-certificate__recipient {
+      font-size: 1.3rem;
+    }
+  }
+
+  // Diploma: parchment, serif, double rule
+  &[data-certificate-style="diploma"] {
+    border: 6px double #b08d3c;
+    background: linear-gradient(180deg, #fbf6e6, #f3e9cc);
+    color: #3b2f1a;
+    font-family: Georgia, "Times New Roman", serif;
+    box-shadow: inset 0 0 0 6px #fbf6e6, inset 0 0 0 7px #d9c48a;
+
+    .og-academy-certificate__eyebrow,
+    .og-academy-certificate__trust,
+    .milestone-certificate__lead,
+    .og-academy-certificate__footer,
+    .text-muted {
+      color: #6b5a36 !important;
+    }
+
+    .milestone-certificate__recipient {
+      font-size: 2.1rem;
+      font-style: italic;
+    }
+  }
+
+  // Minimal: quiet, left-aligned, accent rule
+  &[data-certificate-style="minimal"] {
+    text-align: left;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-left: 6px solid var(--bs-success);
+    box-shadow: none;
+
+    .og-academy-certificate__trust {
+      margin-left: 0;
+    }
+
+    .milestone-certificate__signatures {
+      justify-content: flex-start !important;
+    }
+  }
+
+  // Level Up: arcade cabinet
+  &[data-certificate-style="arcade"] {
+    background: radial-gradient(ellipse at top, #2b1055, #0b0320 70%);
+    border: 3px solid #ff2fd6;
+    color: #e9f6ff;
+    font-family: "Courier New", ui-monospace, monospace;
+    box-shadow: 0 0 18px rgba(255, 47, 214, 0.45), inset 0 0 24px rgba(0, 229, 255, 0.25);
+
+    .og-academy-certificate__ability,
+    .milestone-certificate__recipient {
+      color: #00e5ff;
+      text-shadow: 0 0 6px rgba(0, 229, 255, 0.6);
+    }
+
+    .og-academy-certificate__eyebrow,
+    .og-academy-certificate__trust,
+    .milestone-certificate__lead,
+    .og-academy-certificate__footer,
+    .text-muted {
+      color: #c7b8ff !important;
+    }
+
+    .milestone-certificate__ink {
+      color: #ffe600;
+    }
+
+    .og-academy-certificate__footer,
+    .milestone-certificate__signature-label {
+      border-color: rgba(255, 47, 214, 0.5);
+    }
+  }
+
+  // Sticker: bright, chunky, a little tilted
+  &[data-certificate-style="sticker"] {
+    background: linear-gradient(135deg, #fff3b0, #ffd6e8 55%, #c9f2ff);
+    border: 4px solid #212529;
+    border-radius: 2rem;
+    box-shadow: 8px 8px 0 #212529;
+    transform: rotate(-0.6deg);
+
+    .milestone-certificate__recipient {
+      font-size: 2rem;
+      font-weight: 900;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-certificate[data-certificate-style="sticker"] {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .og-academy-certificate__confetti-piece {
     animation: none;
