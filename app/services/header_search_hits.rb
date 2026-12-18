@@ -96,15 +96,14 @@ class HeaderSearchHits
       hits << hit(observation.story.to_s.truncate(80), "Observation", organization_observation_path(@organization, observation))
     end
     Array(results[:albums]).each do |album|
-      hits << hit(album.name, "Clarity album", organization_clarity_album_path(@organization, album), album: true)
+      hits << hit(album.name, "Clarity album", organization_clarity_album_path(@organization, album))
     end
     hits
   end
 
-  def hit(title, type, url, completed: false, album: false)
+  def hit(title, type, url, completed: false)
     rank = SearchMatchRank.score(@query, title)
     rank += 0.5 if completed
-    rank += 10 if album
     {
       title: title.to_s,
       title_html: SearchHighlight.html(title.to_s, @query).to_s,

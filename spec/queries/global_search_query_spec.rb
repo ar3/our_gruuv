@@ -532,5 +532,45 @@ RSpec.describe GlobalSearchQuery, type: :query do
         expect(results[:documents]).not_to include(draft_only_title_document)
       end
     end
+
+    context 'group ordering' do
+      it 'uses the configured default group priority when match scores tie' do
+        expect(GlobalSearchQuery::DEFAULT_GROUP_ORDER).to eq(
+          %i[
+            people
+            assignments
+            abilities
+            titles
+            teams
+            aspirations
+            documents
+            albums
+            go_to
+            goals
+            observations
+            departments
+            seats
+            positions
+            organizations
+          ]
+        )
+
+        teammate.update!(first_employed_at: 1.year.ago)
+        create(:assignment, company: organization, title: 'TieOrderToken')
+        create(:clarity_album, organization: organization, name: 'TieOrderToken')
+        create(:goal, :active, :everyone_in_company, creator: teammate, owner: teammate, title: 'TieOrderToken')
+        create(:department, company: organization, name: 'TieOrderToken')
+        PgSearch::Multisearch.rebuild(Assignment)
+        PgSearch::Multisearch.rebuild(Department)
+
+        results = GlobalSearchQuery.new(
+          query: 'TieOrderToken',
+          current_organization: organization,
+          current_teammate: teammate
+        ).call
+
+        expect(results[:group_order]).to eq(%i[assignments albums goals departments])
+      end
+    end
   end
 end

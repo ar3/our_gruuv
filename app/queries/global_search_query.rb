@@ -1,4 +1,22 @@
 class GlobalSearchQuery
+  DEFAULT_GROUP_ORDER = %i[
+    people
+    assignments
+    abilities
+    titles
+    teams
+    aspirations
+    documents
+    albums
+    go_to
+    goals
+    observations
+    departments
+    seats
+    positions
+    organizations
+  ].freeze
+
   def initialize(query:, current_organization:, current_teammate:, impersonating_teammate: nil)
     @query = query.to_s.strip
     @current_organization = current_organization
@@ -170,8 +188,6 @@ class GlobalSearchQuery
   end
 
   def rank_results!(results)
-    default_order = %i[people goals organizations assignments abilities titles positions seats teams departments aspirations documents go_to observations albums]
-
     results[:people] = sort_named(results[:people]) { |person| person.display_name }
     results[:goals] = results[:goals].sort_by { |goal|
       score = SearchMatchRank.score(@query, goal.title)
@@ -196,9 +212,8 @@ class GlobalSearchQuery
       [[label_score, synonym_score].min, entry.label.to_s.downcase]
     }
 
-    ranked = default_order.reject { |key| key == :albums || Array(results[key]).empty? }
-    ranked.sort_by! { |key| [best_group_score(results, key), default_order.index(key)] }
-    ranked << :albums if results[:albums].any?
+    ranked = DEFAULT_GROUP_ORDER.reject { |key| Array(results[key]).empty? }
+    ranked.sort_by! { |key| [best_group_score(results, key), DEFAULT_GROUP_ORDER.index(key)] }
     results[:group_order] = ranked
   end
 
@@ -229,6 +244,7 @@ class GlobalSearchQuery
     when :departments then SearchMatchRank.score(@query, record.display_name)
     when :aspirations then SearchMatchRank.score(@query, record.name)
     when :documents then SearchMatchRank.score(@query, record.title)
+    when :albums then SearchMatchRank.score(@query, record.name)
     when :observations then SearchMatchRank.score(@query, record.story.to_s)
     when :go_to
       label_score = SearchMatchRank.score(@query, record.label)

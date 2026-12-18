@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Organizations::SearchHelper
-  SEARCH_GROUP_DEFAULT_ORDER = %i[people goals organizations assignments abilities titles positions seats teams departments aspirations documents go_to observations albums].freeze
+  SEARCH_GROUP_DEFAULT_ORDER = GlobalSearchQuery::DEFAULT_GROUP_ORDER
 
   def highlight_search_match(text)
     SearchHighlight.html(text, @query)
