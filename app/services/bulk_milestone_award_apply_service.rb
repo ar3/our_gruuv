@@ -113,8 +113,6 @@ class BulkMilestoneAwardApplyService
       published_by_teammate_id: published_by_teammate_id
     )
 
-    return unless company_visible
-
     om_result = ObservableMoments::CreateAbilityMilestoneMomentService.call(
       teammate_milestone: teammate_milestone,
       created_by: @created_by_person

@@ -17,6 +17,9 @@ class TeammateMilestonePolicy < ApplicationPolicy
     
     # Teammate who was awarded can view
     return true if viewing_teammate == record.teammate
+
+    # The certifier already knows, and has to see it to announce it
+    return true if viewing_teammate == record.certifying_teammate
     
     # Managers of the teammate (people above them) can view
     return true if viewing_teammate.in_managerial_hierarchy_of?(record.teammate)
@@ -77,6 +80,32 @@ class TeammateMilestonePolicy < ApplicationPolicy
     return false unless viewing_teammate && record
 
     viewing_teammate.person_id == record.teammate.person_id
+  end
+
+  # The certifier, or anyone above the certifier, makes sure the recipient hears about it.
+  def announce?
+    return false unless viewing_teammate && record&.certifying_teammate
+    return false if viewing_teammate.terminated?
+    return true if admin_bypass?
+    return true if viewing_teammate == record.certifying_teammate
+
+    viewing_teammate.in_managerial_hierarchy_of?(record.certifying_teammate)
+  end
+
+  def notify_recipient?
+    announce?
+  end
+
+  def mark_told_in_person?
+    announce? && !record.told_in_person?
+  end
+
+  def start_announcing_observation?
+    announce?
+  end
+
+  def post_to_hall?
+    announce? && record.hall_post_notification.blank?
   end
 
   # Anyone (including signed-out visitors) may view a certificate the recipient made public.

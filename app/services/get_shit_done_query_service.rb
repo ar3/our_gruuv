@@ -52,7 +52,20 @@ class GetShitDoneQueryService
   def observable_moments
     return ObservableMoment.none unless teammate
     
-    ObservableMoment.for_observer(teammate).recent
+    # Milestone moments are handled by Silent Milestones, so they are not listed twice.
+    ObservableMoment.for_observer(teammate).where.not(moment_type: 'ability_milestone').recent
+  end
+
+  def silent_milestones
+    return TeammateMilestone.none unless teammate
+
+    TeammateMilestone
+      .effective
+      .where(certifying_teammate_id: teammate.id)
+      .latest_per_ability
+      .unannounced
+      .includes(:ability, company_teammate: :person)
+      .order(attained_at: :desc, id: :desc)
   end
 
   def maap_snapshots
@@ -172,6 +185,7 @@ class GetShitDoneQueryService
       feedback_requests_awaiting_response.count +
       milestone_cosign_invites_awaiting_response.count +
       milestone_awards_pending_for_awarder.count +
+      silent_milestones.count +
       goals_needing_check_in.count +
       check_ins_awaiting_input.size
   end
@@ -189,6 +203,7 @@ class GetShitDoneQueryService
       feedback_requests_awaiting_response: feedback_requests_awaiting_response,
       milestone_cosign_invites_awaiting_response: milestone_cosign_invites_awaiting_response,
       milestone_awards_pending_for_awarder: milestone_awards_pending_for_awarder,
+      silent_milestones: silent_milestones,
       goals_needing_check_in: goals_needing_check_in,
       check_ins_awaiting_input: check_ins_awaiting_input,
       total_pending: total_pending_count
@@ -210,7 +225,8 @@ class GetShitDoneQueryService
       { count: feedback_expectation_mismatches.count, label: "Feedback to clean up" },
       { count: feedback_requests_awaiting_response.count, label: "Feedback Requests" },
       { count: milestone_cosign_invites_awaiting_response.count, label: "Milestone co-sign requests" },
-      { count: milestone_awards_pending_for_awarder.count, label: "Milestone awards awaiting co-sign" }
+      { count: milestone_awards_pending_for_awarder.count, label: "Milestone awards awaiting co-sign" },
+      { count: silent_milestones.count, label: "Silent Milestones" }
     ].select { |row| row[:count].positive? }
   end
 

@@ -1,0 +1,60 @@
+- silent_count = @silent_milestones.size
+- section_id = 'silentMilestonesSection'
+- section_open = gsd_open_section?(section_id)
+= render 'shared/section_header',
+         title: 'Silent Milestones',
+         icon: 'bi-megaphone',
+         description: 'Milestones you certified that have not been announced yet. Notify them, tell them in person, publish an OGO, or post to the Milestone Attainment Hall from Milestone Details.',
+         collapsible: true,
+         collapse_target: section_id,
+         aria_expanded: gsd_section_aria_expanded(section_id),
+         status_indicator: :warning
+
+%div{class: "alert mb-4 collapse-summary #{status_indicator_alert_class(:warning)}#{' hidden' if section_open}", "data-bs-toggle" => "collapse", "data-bs-target" => "##{section_id}", "aria-expanded" => gsd_section_aria_expanded(section_id), "aria-controls" => section_id, style: "cursor: pointer;"}
+  %p.mb-0
+    %i{class: "#{status_indicator_icon(:warning)} #{status_indicator_badge_class(:warning)} me-2"}
+    = pluralize(silent_count, 'silent milestone') + ' — certified, but not announced yet'
+
+%div{class: gsd_collapse_class(section_id), id: section_id}
+  .card.mb-4
+    .card-body{data: { controller: "bulk-select", bulk_select_confirm_template_value: "Mark {count} milestone(s) as told in person? They will leave this list." }}
+      = form_with url: bulk_mark_told_in_person_organization_teammate_milestones_path(organization),
+                  method: :post,
+                  local: true,
+                  data: { bulk_select_target: "form" } do
+        .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+          .form-check.mb-0
+            %input.form-check-input#silentMilestonesSelectAll{type: "checkbox", data: { bulk_select_target: "all", action: "bulk-select#toggleAll" }}
+            %label.form-check-label.small{for: "silentMilestonesSelectAll"} Select all
+          %button.btn.btn-outline-primary.btn-sm{type: "submit", disabled: true, data: { bulk_select_target: "submit" }}
+            %i.bi.bi-chat-heart.me-1{"aria-hidden" => "true"}
+            Mark as told in person
+        .table-responsive
+          %table.table.table-hover.align-middle
+            %thead
+              %tr
+                %th{style: "width: 2.5rem;"}
+                  %span.visually-hidden Select
+                %th Recipient
+                %th Ability
+                %th Level
+                %th Certified
+                %th
+                  %span.visually-hidden Actions
+            %tbody
+              - @silent_milestones.each do |milestone|
+                - checkbox_id = "silentMilestone#{milestone.id}"
+                %tr
+                  %td
+                    %input.form-check-input{type: "checkbox", id: checkbox_id, name: "teammate_milestone_ids[]", value: milestone.id, data: { bulk_select_target: "item", action: "bulk-select#update" }}
+                  %td
+                    %label.mb-0{for: checkbox_id}= milestone.teammate.person.display_name
+                  %td= milestone.ability.name
+                  %td
+                    %span.badge.bg-primary= milestone.milestone_level_display
+                  %td
+                    %small= milestone.attained_at&.strftime('%b %d, %Y')
+                  %td.text-end
+                    = link_to "Milestone Details",
+                              organization_teammate_milestone_path(organization, milestone, anchor: 'milestone-announcements'),
+                              class: "btn btn-primary btn-sm"

@@ -73,11 +73,14 @@ class Organizations::Slack::ChannelsController < Organizations::OrganizationName
   end
 
   def update_company
-    attrs = params.require(:organization).permit(:huddle_review_channel_id, :maap_object_comment_channel_id, :kudos_channel_id)
+    attrs = params.require(:organization).permit(:huddle_review_channel_id, :maap_object_comment_channel_id, :kudos_channel_id, :milestone_attainment_hall_channel_id)
 
     @target_organization.huddle_review_notification_channel_id = attrs[:huddle_review_channel_id].presence if attrs.key?(:huddle_review_channel_id)
     @target_organization.maap_object_comment_channel_id = attrs[:maap_object_comment_channel_id].presence if attrs.key?(:maap_object_comment_channel_id)
     @target_organization.kudos_channel_id = attrs[:kudos_channel_id].presence if attrs.key?(:kudos_channel_id)
+    if attrs.key?(:milestone_attainment_hall_channel_id)
+      @target_organization.milestone_attainment_hall_channel_id = attrs[:milestone_attainment_hall_channel_id].presence
+    end
     @target_organization.save!
 
     redirect_to channels_organization_slack_path(@organization), notice: 'Company-only channels updated successfully.'

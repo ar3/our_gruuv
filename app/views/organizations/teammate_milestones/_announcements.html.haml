@@ -1,0 +1,143 @@
+- casual = milestone.teammate.person.casual_name
+- latest = milestone.latest_for_ability
+- is_latest = latest.nil? || latest.id == milestone.id
+- milestone_policy = policy(milestone)
+- can_announce = milestone_policy.announce?
+- certifier_casual = milestone.certifying_teammate&.person&.casual_name || "the certifier"
+- cannot_announce_reason = "Only #{certifier_casual} or their managers can do this"
+- dm = milestone.recipient_dm_notification
+- hall = milestone.hall_post_notification
+- ogo = milestone.announcing_observation
+- hall_channel_id = milestone.teammate.organization.milestone_attainment_hall_channel_id
+- announced = dm.present? || hall.present? || milestone.told_in_person? || ogo.present?
+- sent_by = ->(notification) { CompanyTeammate.find_by(id: notification.metadata&.dig("sent_by_teammate_id"))&.person&.display_name }
+- hall_modal_id = "milestoneHallPublishModal"
+
+.card.mb-4#milestone-announcements{data: { page_section: "milestone-announcements" }}
+  .card-body
+    .d-flex.flex-wrap.align-items-center.justify-content-between.gap-2.mb-1
+      %h5.mb-0
+        %i.bi.bi-megaphone.me-2{"aria-hidden" => "true"}
+        Let #{casual} know
+      - if announced
+        %span.badge.bg-success
+          %i.bi.bi-check-circle.me-1{"aria-hidden" => "true"}
+          Announced
+      - elsif is_latest
+        %span.badge.bg-warning.text-dark
+          %i.bi.bi-bell-slash.me-1{"aria-hidden" => "true"}
+          Silent
+    - if is_latest
+      %p.text-muted.small.mb-3
+        Any one of these counts. Until one is done, this milestone stays on #{certifier_casual}'s Get Shit Done list.
+    - else
+      %p.small.mb-3
+        %i.bi.bi-arrow-up-circle.me-1{"aria-hidden" => "true"}
+        = link_to "#{latest.milestone_level_display} is the one that needs announcing", organization_teammate_milestone_path(organization, latest)
+        %span.text-muted — #{casual} has since earned a higher milestone in #{milestone.ability.name}.
+
+    %ul.list-group.list-group-flush
+      / 1. Slack DM to the recipient
+      %li.list-group-item.px-0.d-flex.flex-wrap.align-items-center.justify-content-between.gap-2
+        .d-flex.align-items-start
+          %i.bi.me-2.mt-1{class: dm ? "bi-check-circle-fill text-success" : "bi-circle text-muted", "aria-label" => dm ? "Done" : "Not done"}
+          %div
+            %div Notify #{casual}
+            - if dm
+              %small.text-muted Slack message sent by #{sent_by.call(dm) || "a teammate"} on #{dm.created_at.strftime('%B %d, %Y')}
+            - else
+              %small.text-muted A Slack message to #{casual} with a link to their certificate
+        - unless dm
+          - if !can_announce
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-slack", label: "Notify #{casual}", reason: cannot_announce_reason
+          - elsif milestone.teammate.slack_user_id.blank?
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-slack", label: "Notify #{casual}", reason: "#{casual} has not connected Slack"
+          - else
+            = button_to notify_recipient_organization_teammate_milestone_path(organization, milestone), method: :post, class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-slack.me-1{"aria-hidden" => "true"}
+              Notify #{casual}
+
+      / 2. Told in person
+      %li.list-group-item.px-0.d-flex.flex-wrap.align-items-center.justify-content-between.gap-2
+        .d-flex.align-items-start
+          %i.bi.me-2.mt-1{class: milestone.told_in_person? ? "bi-check-circle-fill text-success" : "bi-circle text-muted", "aria-label" => milestone.told_in_person? ? "Done" : "Not done"}
+          %div
+            %div I told them in person
+            - if milestone.told_in_person?
+              %small.text-muted Told by #{milestone.told_in_person_by_teammate&.person&.display_name || "a teammate"} on #{milestone.told_in_person_at.strftime('%B %d, %Y')}
+            - else
+              %small.text-muted Record that #{casual} already heard it from you
+        - unless milestone.told_in_person?
+          - if can_announce
+            = button_to mark_told_in_person_organization_teammate_milestone_path(organization, milestone), method: :patch, class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-chat-heart.me-1{"aria-hidden" => "true"}
+              I told them in person
+          - else
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-chat-heart", label: "I told them in person", reason: cannot_announce_reason
+
+      / 3. Published OGO tied to this milestone
+      %li.list-group-item.px-0.d-flex.flex-wrap.align-items-center.justify-content-between.gap-2
+        .d-flex.align-items-start
+          %i.bi.me-2.mt-1{class: ogo ? "bi-check-circle-fill text-success" : "bi-circle text-muted", "aria-label" => ogo ? "Done" : "Not done"}
+          %div
+            %div Publish an OGO
+            - if ogo
+              %small.text-muted
+                Published by #{ogo.observer&.display_name || "a teammate"} on #{ogo.published_at.strftime('%B %d, %Y')}
+                - if policy(ogo).show?
+                  ·
+                  = link_to "View observation", organization_observation_path(organization, ogo)
+            - else
+              %small.text-muted An observation about this milestone, with a kudos award if your company uses them
+        - unless ogo
+          - if can_announce
+            = button_to start_announcing_observation_organization_teammate_milestone_path(organization, milestone), method: :post, class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-eye.me-1{"aria-hidden" => "true"}
+              Publish an OGO
+          - else
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-eye", label: "Publish an OGO", reason: cannot_announce_reason
+
+      / 4. Milestone Attainment Hall
+      %li.list-group-item.px-0.d-flex.flex-wrap.align-items-center.justify-content-between.gap-2
+        .d-flex.align-items-start
+          %i.bi.me-2.mt-1{class: hall ? "bi-check-circle-fill text-success" : "bi-circle text-muted", "aria-label" => hall ? "Done" : "Not done"}
+          %div
+            %div Post to Milestone Attainment Hall
+            - if hall
+              %small.text-muted
+                Posted by #{sent_by.call(hall) || "a teammate"} on #{hall.created_at.strftime('%B %d, %Y')}
+                - if hall.slack_url.present?
+                  ·
+                  = link_to "View in Slack", hall.slack_url, target: "_blank", rel: "noopener"
+            - else
+              %small.text-muted A company Slack post that mentions #{casual} and links to the certificate
+        - unless hall
+          - if !can_announce
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-trophy", label: "Post to Hall", reason: cannot_announce_reason
+          - elsif hall_channel_id.blank?
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-trophy", label: "Post to Hall", reason: "No Milestone Attainment Hall channel is set up in Slack settings"
+          - elsif milestone.published?
+            = button_to post_to_hall_organization_teammate_milestone_path(organization, milestone), method: :post, class: "btn btn-sm btn-outline-primary" do
+              %i.bi.bi-trophy.me-1{"aria-hidden" => "true"}
+              Post to Hall
+          - elsif milestone_policy.publish?
+            %button.btn.btn-sm.btn-outline-primary{type: "button", "data-bs-toggle" => "modal", "data-bs-target" => "##{hall_modal_id}"}
+              %i.bi.bi-trophy.me-1{"aria-hidden" => "true"}
+              Post to Hall
+          - else
+            = render "organizations/teammate_milestones/announce_disabled_button", icon: "bi-trophy", label: "Post to Hall", reason: "This milestone is private. #{certifier_casual} or #{casual} can publish it to the company first."
+
+- if !hall && can_announce && hall_channel_id.present? && !milestone.published? && milestone_policy.publish?
+  .modal.fade{id: hall_modal_id, tabindex: "-1", "aria-labelledby" => "#{hall_modal_id}Label", "aria-hidden" => "true"}
+    .modal-dialog
+      .modal-content
+        .modal-header
+          %h5.modal-title{id: "#{hall_modal_id}Label"} Publish to the company?
+          %button.btn-close{type: "button", "data-bs-dismiss" => "modal", "aria-label" => "Close"}
+        .modal-body
+          %p.mb-0
+            This milestone is private. Posting to the Milestone Attainment Hall publishes it to the company so everyone can open the certificate.
+        .modal-footer
+          %button.btn.btn-outline-secondary{type: "button", "data-bs-dismiss" => "modal"} Keep private
+          = button_to post_to_hall_organization_teammate_milestone_path(organization, milestone, publish_to_company: 1), method: :post, class: "btn btn-primary" do
+            Publish to company and post

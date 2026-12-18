@@ -72,6 +72,11 @@
 - else
   - completed_categories << { title: 'Milestone awards awaiting co-sign', icon: 'bi-hourglass-split', description: 'Awards you started that still need a co-signer' }
 
+- if @silent_milestones.any?
+  = render partial: 'organizations/get_shit_done/silent_milestones_section'
+- else
+  - completed_categories << { title: 'Silent Milestones', icon: 'bi-megaphone', description: 'Milestones you certified that the recipient may not know about yet' }
+
 - if completed_categories.any?
   .row.mt-5.pt-4
     .col-12

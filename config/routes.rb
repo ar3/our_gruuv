@@ -279,8 +279,13 @@ Rails.application.routes.draw do
         patch :publish_to_public_profile
         patch :unpublish_from_public_profile
         get :certificate
+        post :notify_recipient
+        patch :mark_told_in_person
+        post :start_announcing_observation
+        post :post_to_hall
       end
       collection do
+        post :bulk_mark_told_in_person
         get :select_teammate
         get :select_ability
         get :customize_view

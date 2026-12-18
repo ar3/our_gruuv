@@ -72,6 +72,14 @@ class Organization < ApplicationRecord
           through: :maap_object_comment_channel_association,
           source: :third_party_object
 
+  has_one :milestone_attainment_hall_channel_association,
+          -> { where(association_type: 'milestone_attainment_hall_channel') },
+          class_name: 'ThirdPartyObjectAssociation',
+          as: :associatable
+  has_one :milestone_attainment_hall_channel,
+          through: :milestone_attainment_hall_channel_association,
+          source: :third_party_object
+
   has_many :company_label_preferences, foreign_key: 'company_id', dependent: :destroy
   has_many :og_scorecard_metric_thresholds, foreign_key: 'company_id', dependent: :destroy
 
@@ -362,6 +370,25 @@ class Organization < ApplicationRecord
       end
     else
       maap_object_comment_channel_association&.destroy
+    end
+  end
+
+  def milestone_attainment_hall_channel_id
+    milestone_attainment_hall_channel&.third_party_id
+  end
+
+  def milestone_attainment_hall_channel_id=(channel_id)
+    if channel_id.present?
+      channel = third_party_objects.slack_channels.find_by(third_party_id: channel_id)
+      if channel
+        milestone_attainment_hall_channel_association&.destroy
+        third_party_object_associations.create!(
+          third_party_object: channel,
+          association_type: 'milestone_attainment_hall_channel'
+        )
+      end
+    else
+      milestone_attainment_hall_channel_association&.destroy
     end
   end
 

@@ -10,6 +10,7 @@ module GetShitDoneHelper
     feedbackRequestsSection
     milestoneCosignRequestsSection
     milestoneAwardsPendingSection
+    silentMilestonesSection
   ].freeze
 
   def self.sanitize_open_section(value)

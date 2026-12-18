@@ -75,6 +75,15 @@
             %small.form-text.text-muted
               Channel where kudos messages will be posted
 
+          .mb-4
+            = form.label :milestone_attainment_hall_channel_id, "Milestone Attainment Hall", class: "form-label"
+            = form.select :milestone_attainment_hall_channel_id,
+                          options_from_collection_for_select(@slack_channels, :third_party_id, :display_name, org.milestone_attainment_hall_channel_id),
+                          { prompt: 'Select channel', include_blank: 'None' },
+                          { class: 'form-select', disabled: !can_manage_slack }
+            %small.form-text.text-muted
+              Channel where certifiers celebrate earned Ability milestones, with a link to each certificate
+
           .d-flex.justify-content-between.mt-4
             = link_to 'Cancel', channels_organization_slack_path(@organization), class: 'btn btn-outline-secondary'
             - if can_manage_slack

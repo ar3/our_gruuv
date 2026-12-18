@@ -109,6 +109,24 @@
                       %span.badge.bg-success
                         %i.bi.bi-check-circle.me-1
                         Configured
+              .mb-3
+                .row.align-items-center
+                  .col-md-8
+                    %label.form-label Milestone Attainment Hall
+                    - hall_channel_id = @organization.milestone_attainment_hall_channel_id
+                    - if hall_channel_id.present?
+                      - channel = @slack_channels.find { |c| c.third_party_id == hall_channel_id }
+                      %p.mb-1
+                        = channel&.display_name || hall_channel_id
+                    - else
+                      %p.mb-1.text-muted None
+                    %small.form-text.text-muted
+                      Channel where certifiers celebrate earned Ability milestones, with a link to each certificate
+                  .col-md-4.text-end
+                    - if hall_channel_id.present?
+                      %span.badge.bg-success
+                        %i.bi.bi-check-circle.me-1
+                        Configured
 
           / Section 2: Department-Related Channels (Kudos & Slack Group per department)
           .card.mb-4

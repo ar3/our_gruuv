@@ -19,6 +19,19 @@ RSpec.describe 'Organizations::Slack::Channels (edit-company page)', type: :requ
     allow(SlackService).to receive(:new).with(kind_of(Organization)).and_return(instance_double(SlackService))
   end
 
+  describe 'GET /organizations/:organization_id/slack/channels' do
+    it 'shows the Milestone Attainment Hall setting with the configured channel' do
+      channel = create(:third_party_object, :slack_channel, organization: organization, third_party_id: 'CHALL', display_name: 'milestone-hall')
+      organization.milestone_attainment_hall_channel_id = channel.third_party_id
+
+      get channels_organization_slack_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Milestone Attainment Hall')
+      expect(response.body).to include('milestone-hall')
+    end
+  end
+
   describe 'GET /organizations/:organization_id/slack/channels/:target_organization_id/edit-company' do
     let(:path) do
       edit_company_channel_organization_slack_path(
@@ -38,6 +51,7 @@ RSpec.describe 'Organizations::Slack::Channels (edit-company page)', type: :requ
       expect(response.body).to include('Huddle Review Channel')
       expect(response.body).to include('Comment Channel')
       expect(response.body).to include('Kudos Channel')
+      expect(response.body).to include('Milestone Attainment Hall')
       expect(response.body).to include(organization.name)
       expect(response.body).to include('Save Settings')
       expect(response.body).to include('Cancel')
@@ -141,6 +155,15 @@ RSpec.describe 'Organizations::Slack::Channels (edit-company page)', type: :requ
       }
       expect(response).to have_http_status(:redirect)
       expect(organization.reload.kudos_channel_id).to eq(slack_channel.third_party_id)
+    end
+
+    it 'updates and clears the Milestone Attainment Hall channel' do
+      patch path, params: { organization: { milestone_attainment_hall_channel_id: slack_channel.third_party_id } }
+      expect(response).to redirect_to(channels_organization_slack_path(organization))
+      expect(organization.reload.milestone_attainment_hall_channel_id).to eq(slack_channel.third_party_id)
+
+      patch path, params: { organization: { milestone_attainment_hall_channel_id: '' } }
+      expect(organization.reload.milestone_attainment_hall_channel_id).to be_nil
     end
 
     context 'when target_organization_id is a department' do

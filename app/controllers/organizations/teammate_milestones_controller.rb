@@ -1,7 +1,10 @@
 class Organizations::TeammateMilestonesController < Organizations::OrganizationNamespaceBaseController
   before_action :set_teammate, only: [:new, :create]
   before_action :set_ability, only: [:new, :create]
-  before_action :set_teammate_milestone, only: [:show, :certificate, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile]
+  before_action :set_teammate_milestone, only: [
+    :show, :certificate, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile,
+    :notify_recipient, :mark_told_in_person, :start_announcing_observation, :post_to_hall
+  ]
   after_action :verify_authorized
 
   def new
@@ -262,6 +265,80 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
                 notice: 'Milestone is private again. Its public certificate link no longer works.'
   end
 
+  def notify_recipient
+    authorize @teammate_milestone, :notify_recipient?
+
+    result = MilestoneAnnouncements::NotifyRecipientService.call(
+      teammate_milestone: @teammate_milestone,
+      sent_by: current_company_teammate
+    )
+    casual = @teammate_milestone.teammate.person.casual_name
+    redirect_to_announcements result.ok? ? { notice: "#{casual} got a Slack message with their certificate." } : { alert: "Could not notify #{casual}: #{result.error}" }
+  end
+
+  def mark_told_in_person
+    authorize @teammate_milestone, :mark_told_in_person?
+
+    MilestoneAnnouncements::MarkToldInPersonService.call(
+      teammate_milestone: @teammate_milestone,
+      told_by: current_company_teammate
+    )
+    redirect_to_announcements notice: 'Marked as told in person.'
+  end
+
+  def start_announcing_observation
+    authorize @teammate_milestone, :start_announcing_observation?
+
+    moment = @teammate_milestone.observable_moment
+    unless moment
+      result = ObservableMoments::CreateAbilityMilestoneMomentService.call(
+        teammate_milestone: @teammate_milestone,
+        created_by: current_person
+      )
+      unless result.ok?
+        redirect_to_announcements alert: "Could not start an observation: #{result.error}"
+        return
+      end
+      moment = result.value
+    end
+
+    redirect_to new_organization_observation_path(organization, observable_moment_id: moment.id)
+  end
+
+  def post_to_hall
+    authorize @teammate_milestone, :post_to_hall?
+
+    publish_to_company = ActiveModel::Type::Boolean.new.cast(params[:publish_to_company])
+    if publish_to_company && !@teammate_milestone.published?
+      authorize @teammate_milestone, :publish?
+    end
+
+    result = MilestoneAnnouncements::PostToHallService.call(
+      teammate_milestone: @teammate_milestone,
+      posted_by: current_company_teammate,
+      publish_to_company: publish_to_company
+    )
+    redirect_to_announcements result.ok? ? { notice: 'Posted to the Milestone Attainment Hall.' } : { alert: "Could not post to the Milestone Attainment Hall: #{result.error}" }
+  end
+
+  def bulk_mark_told_in_person
+    authorize TeammateMilestone, :new?
+
+    ids = Array(params[:teammate_milestone_ids]).map(&:to_i)
+    count = 0
+    TeammateMilestone.where(id: ids).find_each do |milestone|
+      next unless policy(milestone).mark_told_in_person?
+
+      count += 1 if MilestoneAnnouncements::MarkToldInPersonService.call(
+        teammate_milestone: milestone,
+        told_by: current_company_teammate
+      ).ok?
+    end
+
+    notice = count.zero? ? 'No milestones were marked.' : "Marked #{count} #{'milestone'.pluralize(count)} as told in person."
+    redirect_to organization_get_shit_done_path(organization, open: 'silentMilestonesSection'), notice: notice
+  end
+
   def customize_view
     authorize TeammateMilestone, :new?
 
@@ -305,6 +382,11 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
 
   def set_teammate_milestone
     @teammate_milestone = TeammateMilestone.find(params[:id])
+  end
+
+  def redirect_to_announcements(flash_options)
+    redirect_to organization_teammate_milestone_path(organization, @teammate_milestone, anchor: 'milestone-announcements'),
+                **flash_options
   end
 
   def load_eligible_teammates

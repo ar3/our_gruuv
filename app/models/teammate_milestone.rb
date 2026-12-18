@@ -1,4 +1,10 @@
 class TeammateMilestone < ApplicationRecord
+  include Notifiable
+
+  RECIPIENT_DM_NOTIFICATION = 'milestone_recipient_dm'
+  HALL_POST_NOTIFICATION = 'milestone_hall_post'
+  HALL_THREAD_NOTIFICATION = 'milestone_hall_thread'
+
   # Associations
   belongs_to :company_teammate, class_name: 'CompanyTeammate', foreign_key: 'teammate_id'
   alias_method :teammate, :company_teammate
@@ -7,6 +13,7 @@ class TeammateMilestone < ApplicationRecord
   belongs_to :certifying_teammate, class_name: 'CompanyTeammate', optional: true
   belongs_to :published_by_teammate, class_name: 'CompanyTeammate', optional: true
   belongs_to :milestone_award, optional: true
+  belongs_to :told_in_person_by_teammate, class_name: 'CompanyTeammate', optional: true
   has_one :observable_moment, as: :momentable, dependent: :destroy
 
   # Validations
@@ -43,7 +50,64 @@ class TeammateMilestone < ApplicationRecord
     )
   }
 
+  # The highest milestone a teammate holds for each ability; only these need announcing.
+  scope :latest_per_ability, lambda {
+    where(<<~SQL.squish)
+      teammate_milestones.milestone_level = (
+        SELECT MAX(tm_latest.milestone_level) FROM teammate_milestones tm_latest
+        WHERE tm_latest.teammate_id = teammate_milestones.teammate_id
+          AND tm_latest.ability_id = teammate_milestones.ability_id
+      )
+    SQL
+  }
+
+  # Not covered by any of the four announcement ways (DM, in person, OGO, Hall).
+  scope :unannounced, lambda {
+    announced_by_slack = Notification.successful
+      .where(notifiable_type: 'TeammateMilestone', notification_type: [RECIPIENT_DM_NOTIFICATION, HALL_POST_NOTIFICATION])
+      .select(:notifiable_id)
+    announced_by_ogo = ObservableMoment
+      .where(momentable_type: 'TeammateMilestone')
+      .joins(:observations)
+      .merge(Observation.published.not_journal.not_soft_deleted)
+      .select(:momentable_id)
+
+    where(told_in_person_at: nil)
+      .where.not(id: announced_by_slack)
+      .where.not(id: announced_by_ogo)
+  }
+
   # Instance methods
+  def recipient_dm_notification
+    last_successful_notification(sub_type: RECIPIENT_DM_NOTIFICATION)
+  end
+
+  def hall_post_notification
+    last_successful_notification(sub_type: HALL_POST_NOTIFICATION)
+  end
+
+  def told_in_person?
+    told_in_person_at.present?
+  end
+
+  def announcing_observation
+    return nil unless observable_moment
+
+    observable_moment.observations.published.not_journal.not_soft_deleted.order(:published_at).first
+  end
+
+  def announced?
+    recipient_dm_notification.present? || hall_post_notification.present? || told_in_person? || announcing_observation.present?
+  end
+
+  def latest_for_ability
+    TeammateMilestone.where(teammate_id: teammate_id, ability_id: ability_id).order(milestone_level: :desc).first
+  end
+
+  def latest_for_ability?
+    latest_for_ability&.id == id
+  end
+
   def milestone_level_display
     "Milestone #{milestone_level}"
   end
