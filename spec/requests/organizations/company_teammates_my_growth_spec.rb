@@ -84,6 +84,15 @@ RSpec.describe 'Company teammate My Growth', type: :request do
           )
         end
 
+        it 'links each active assignment card to its check-in page through the title only' do
+          get my_growth_experiences_organization_company_teammate_path(organization, employee_teammate)
+
+          expect(response).to have_http_status(:success)
+          expect(response.body).not_to include('Check-in & evidence')
+          expect(response.body).to include('my-growth-title-link')
+          expect(response.body).to include(organization_teammate_assignment_path(organization, employee_teammate, assignment_one))
+        end
+
         it 'shows success summary and chart containers at 100% energy' do
           get my_growth_experiences_organization_company_teammate_path(organization, employee_teammate)
 
@@ -365,7 +374,14 @@ RSpec.describe 'Company teammate My Growth', type: :request do
           expect(response.body).to include('data-bs-toggle="popover"')
           expect(response.body).to include('Miles are a way to allow people to go after expertise')
           expect(response.body).to include('border-warning')
-          expect(response.body).to include("Need (M2) for #{current_position.display_name}")
+          expect(response.body).to include("Need M2 for current")
+          expect(response.body).not_to include("for #{current_position.display_name}")
+          expect(response.body).to include("my-growth-title-link")
+          expect(response.body).to include("my-growth-destination-link")
+          expect(response.body).to include("DirectAbility + #{employee.max_two_initials.upcase}")
+          expect(response.body).to include("Prepare to award")
+          expect(response.body).to include("teammate_id=#{employee_teammate.id}")
+          expect(response.body).to include("ability_id=#{ability_direct.id}")
           expect(response.body).to include('my-growth-abilities-mileage-totals-rule')
           expect(response.body).to include('Miles earned')
           expect(response.body).to include('Miles needed')
@@ -377,12 +393,22 @@ RSpec.describe 'Company teammate My Growth', type: :request do
           expect(response.body).not_to include('my-growth-abilities-pre-calibration-banner')
         end
 
+        it 'hides Prepare to award when the teammate views their own Grow by Abilities' do
+          sign_in_as_teammate_for_request(employee, organization)
+
+          get my_growth_abilities_organization_company_teammate_path(organization, employee_teammate)
+
+          expect(response).to have_http_status(:success)
+          expect(response.body).to include('DirectAbility')
+          expect(response.body).not_to include('Prepare to award')
+        end
+
         it 'shows target-threshold pill when current is met but target is not' do
           create(:teammate_milestone, company_teammate: employee_teammate, ability: ability_direct, milestone_level: 2)
 
           get my_growth_abilities_organization_company_teammate_path(organization, employee_teammate)
 
-          expect(response.body).to include("Need (M3) for #{target_position.display_name}")
+          expect(response.body).to include("Need M3 for target")
           expect(response.body).to include('bg-info-subtle')
         end
 
@@ -393,7 +419,7 @@ RSpec.describe 'Company teammate My Growth', type: :request do
 
           get my_growth_abilities_organization_company_teammate_path(organization, employee_teammate)
 
-          expect(response.body).to include("Need (M4) for #{current_position.display_name} + #{target_position.display_name}")
+          expect(response.body).to include("Need M4 for current + target")
         end
 
         it 'shows no-target alert when next goal position is blank' do

@@ -89,6 +89,22 @@ RSpec.describe MyGrowthAbilitiesHelper, type: :helper do
     end
   end
 
+  describe '#my_growth_title_with_teammate_initials' do
+    it 'appends the teammate initials to the object name' do
+      person = instance_double(Person, max_two_initials: 'ar', casual_name: 'AR3')
+      teammate = instance_double(CompanyTeammate, person: person)
+
+      expect(helper.my_growth_title_with_teammate_initials('Coaching', teammate)).to eq('Coaching + AR')
+    end
+
+    it 'falls back to the casual name when the person has no initials' do
+      person = instance_double(Person, max_two_initials: '', casual_name: 'Sam')
+      teammate = instance_double(CompanyTeammate, person: person)
+
+      expect(helper.my_growth_title_with_teammate_initials('Coaching', teammate)).to eq('Coaching + Sam')
+    end
+  end
+
   describe '#my_growth_ability_row_threshold_pill' do
     let(:current_pos) { instance_double(Position, display_name: 'Current Position') }
     let(:target_pos) { instance_double(Position, present?: true, display_name: 'Target Position') }
@@ -102,7 +118,7 @@ RSpec.describe MyGrowthAbilitiesHelper, type: :helper do
         tar: { minimum_milestone_level: 4 }
       )
 
-      expect(result[:text]).to eq('Need (M2) for Current Position')
+      expect(result[:text]).to eq('Need M2 for current')
       expect(result[:classes]).to include('bg-warning-subtle')
     end
 
@@ -115,7 +131,7 @@ RSpec.describe MyGrowthAbilitiesHelper, type: :helper do
         tar: { minimum_milestone_level: 4 }
       )
 
-      expect(result[:text]).to eq('Need (M4) for Target Position')
+      expect(result[:text]).to eq('Need M4 for target')
       expect(result[:classes]).to include('bg-info-subtle')
     end
 
@@ -128,7 +144,7 @@ RSpec.describe MyGrowthAbilitiesHelper, type: :helper do
         tar: { minimum_milestone_level: 3 }
       )
 
-      expect(result[:text]).to eq('Need (M3) for Current Position + Target Position')
+      expect(result[:text]).to eq('Need M3 for current + target')
       expect(result[:classes]).to include('bg-warning-subtle')
     end
 

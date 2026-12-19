@@ -21,18 +21,25 @@
         .row.g-1.flex-grow-1.align-items-start
           .col-11.d-flex.flex-column
             %h6.mb-2
-              = link_to ability.name, organization_teammate_ability_path(org, teammate, ability), class: 'text-decoration-none'
-            - if earned_levels.any?
-              %p.small.mb-0
-                %span.text-muted Milestones earned:
-                = milestone_levels_sentence(earned_levels)
-                %span.text-muted
-                  (#{milestone_level_display(earned_levels.max)})
-            - else
-              %p.small.text-muted.mb-0 No milestones earned yet
-            - if threshold_pill.present?
-              .mt-2
-                %span{ class: threshold_pill[:classes] }= threshold_pill[:text]
+              = link_to my_growth_title_with_teammate_initials(ability.name, teammate), organization_teammate_ability_path(org, teammate, ability), class: 'my-growth-title-link'
+            .d-flex.flex-wrap.align-items-center.justify-content-between.column-gap-3.row-gap-1.small
+              .d-flex.flex-wrap.align-items-center.gap-2
+                - if earned_levels.any?
+                  %span
+                    %span.text-muted Milestones earned:
+                    = milestone_levels_sentence(earned_levels)
+                    %span.text-muted
+                      (#{milestone_level_display(earned_levels.max)})
+                - else
+                  %span.text-muted No milestones earned yet
+                - if threshold_pill.present?
+                  %span{ class: threshold_pill[:classes] }= threshold_pill[:text]
+              - if local_assigns[:can_award]
+                = link_to new_organization_teammate_milestone_path(org, teammate_id: teammate.id, ability_id: ability.id, return_url: my_growth_abilities_return_url(org, teammate)),
+                          class: 'my-growth-destination-link text-nowrap' do
+                  Prepare to award
+                  %span.visually-hidden= ability.name
+                  %i.bi.bi-arrow-right{"aria-hidden" => "true"}
           .col-1.d-flex.justify-content-end.align-items-start
             = my_growth_ability_miles_trigger_html(total_points: earned_pts, popover_inner_html: earned_pop_html, title: 'Milestone miles earned')
       - ability_counts = goal_counts_by_id[ability.id] || { open_associated_goals_count: 0 }

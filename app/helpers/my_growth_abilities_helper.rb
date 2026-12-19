@@ -6,6 +6,14 @@ module MyGrowthAbilitiesHelper
     "Some positions don't dictate the specific milestones, but instead/also dictate a certain amount of mileage. " \
     'This is powerful because it allows every person to be unique in their growth.'.freeze
 
+  # Card title for a teammate's own ability or assignment: "Coaching + AR", so the link reads as the
+  # teammate + object page. Falls back to the casual name when the person has no initials.
+  def my_growth_title_with_teammate_initials(object_name, teammate)
+    person = teammate.person
+    initials = person.max_two_initials.presence&.upcase || person.casual_name
+    "#{object_name} + #{initials}"
+  end
+
   # Comma-separated caption: "Direct requires M2", assignment title links + " requires M3"
   def my_growth_ability_requirement_caption_html(organization, teammate, sources)
     return ''.html_safe if sources.blank?
@@ -139,19 +147,16 @@ module MyGrowthAbilitiesHelper
     missing_target = target_req.present? && highest < target_req
     return nil unless missing_current || missing_target
 
+    # Column headers already name the positions, so the pill only says which column.
     if missing_current
       shared_requirement = missing_target && current_req == target_req
-      current_position_name = current_position&.display_name.presence || 'current position'
-      target_position_name = target_position&.display_name.presence || 'target position'
-      position_label = shared_requirement ? "#{current_position_name} + #{target_position_name}" : current_position_name
       {
-        text: "Need (M#{current_req}) for #{position_label}",
+        text: "Need M#{current_req} for #{shared_requirement ? 'current + target' : 'current'}",
         classes: 'badge rounded-pill bg-warning-subtle text-warning-emphasis'
       }
     else
-      target_position_name = target_position&.display_name.presence || 'target position'
       {
-        text: "Need (M#{target_req}) for #{target_position_name}",
+        text: "Need M#{target_req} for target",
         classes: 'badge rounded-pill bg-info-subtle text-info-emphasis'
       }
     end

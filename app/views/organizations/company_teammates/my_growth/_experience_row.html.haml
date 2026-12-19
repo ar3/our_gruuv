@@ -12,7 +12,7 @@
         .card-body.d-flex.flex-column.flex-grow-1
           %div
             %h6.mb-1
-              = link_to row[:assignment].title, organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'text-decoration-none'
+              = link_to my_growth_title_with_teammate_initials(row[:assignment].title, teammate), organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'my-growth-title-link'
             - if row[:assignment].tagline.present?
               %p.small.text-muted.mb-0= row[:assignment].tagline
           .mt-auto.pt-2
@@ -41,7 +41,7 @@
           %div
             .d-flex.flex-wrap.align-items-center.gap-2.mb-1
               %h6.mb-0
-                = link_to row[:assignment].title, organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'text-decoration-none'
+                = link_to my_growth_title_with_teammate_initials(row[:assignment].title, teammate), organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'my-growth-title-link'
               - if row[:not_assigned_pill_position_name].present?
                 - pill_classes = row[:col1_kind] == :warning_required ? 'badge text-bg-warning text-wrap text-start' : 'badge bg-warning-subtle text-dark border border-warning-subtle text-wrap text-start'
                 - kind_word = row[:not_assigned_pill_kind] == :required ? 'required' : 'suggested'
@@ -55,7 +55,7 @@
       .card-body
         .d-flex.flex-wrap.align-items-center.gap-2.mb-2
           %h6.mb-0
-            = link_to row[:assignment].title, organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'text-decoration-none'
+            = link_to row[:assignment].title, organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'my-growth-title-link'
           - if row[:current_variant] == :suggested
             %span.badge.text-bg-info= "unique-to-#{row[:casual_name]} suggested assignment"
           - elsif row[:current_variant] == :unique
@@ -72,7 +72,7 @@
         .card-body
           .d-flex.flex-wrap.align-items-center.gap-2.mb-2
             %h6.mb-0
-              = link_to row[:assignment].title, organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'text-decoration-none'
+              = link_to row[:assignment].title, organization_teammate_assignment_path(org, teammate, row[:assignment]), class: 'my-growth-title-link'
             - if row[:target_variant] == :suggested
               %span.badge.text-bg-info= "unique-to-#{row[:casual_name]} suggested assignment"
             - elsif row[:target_variant] == :unique

@@ -1705,6 +1705,17 @@ body:has(.vertical-nav.open) .floating-toggle {
   }
 }
 
+// My Growth — card titles link to the teammate + object page; underline gives a non-color cue on hover/focus
+.my-growth-title-link,
+.my-growth-destination-link {
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
 // My Growth — day-to-day card: footer sits outside .card-body (sibling) so hover hits card edge; overlap body bottom padding
 .my-growth-experience-day-to-day-stack {
   --my-growth-day-to-day-body-padding-bottom: 25px;

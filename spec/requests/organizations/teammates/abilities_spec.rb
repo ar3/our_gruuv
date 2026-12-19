@@ -58,9 +58,23 @@ RSpec.describe "Organizations::Teammates::Abilities", type: :request do
       expect(body).to include(organization_teammate_ability_path(organization, employee_teammate, ability2))
       expect(body).not_to include("Checking-in on")
       expect(body).not_to include("clear on where they stand")
-      expect(body.index("Associated Goals")).to be < body.index("History")
-      expect(body.index("History")).to be < body.index("Prepare to award milestone")
+      expect(body.index("Associated Goals")).to be < body.rindex("History")
+      expect(body.rindex("History")).to be < body.rindex("Prepare to award milestone")
       expect(body).to include("No calibration or award history for this ability yet.")
+    end
+
+    it "puts page help and Prepare to award in the header, and keeps the bottom button" do
+      get ability_show_path
+
+      doc = Nokogiri::HTML(response.body)
+      expect(response.body).to include("teammateAbilityPageHelp")
+      expect(response.body).to include("Goal of this page")
+      header_link = doc.at_css("a#header-award-milestone")
+      expect(header_link).to be_present
+      expect(header_link.text).to include("Prepare to award milestone")
+      expect(header_link["href"]).to include("teammate_milestones/new")
+      expect(doc.css("a").count { |a| a.text.include?("Prepare to award milestone") }).to eq(2)
+      expect(response.body.index("header-award-milestone")).to be < response.body.index("Associated Goals")
     end
 
     it "links current period observations to the observations index with observee and ability (no timeframe)" do
@@ -116,6 +130,8 @@ RSpec.describe "Organizations::Teammates::Abilities", type: :request do
         expect(response).to have_http_status(:success)
         expect(response.body).to include("Prepare to award milestone")
         expect(response.body).to include("award-milestone-reason")
+        expect(response.body).to include("header-award-milestone-reason")
+        expect(response.body).not_to include('id="header-award-milestone"')
         expect(response.body).to include("bi-exclamation-triangle")
         expect(response.body).to include("cannot award a milestone to yourself")
       end

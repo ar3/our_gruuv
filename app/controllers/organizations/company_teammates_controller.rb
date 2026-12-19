@@ -202,6 +202,10 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
     load_my_growth_employment_context
     @position = @current_employment&.position
     load_my_growth_ability_rows
+    @can_award_milestone_to_teammate = TeammateMilestoneRecipientEligibilityQuery.new(
+      awarding_teammate: current_company_teammate,
+      organization: organization
+    ).eligible_to_award?(@teammate)
     @my_growth_mileage_summary = MyGrowthMileageSummary.build(
       teammate: @teammate,
       organization: organization,

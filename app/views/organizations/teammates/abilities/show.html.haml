@@ -1,5 +1,6 @@
 - casual = @teammate.person.casual_name.presence || @teammate.person.display_name
 - content_for :title, "#{casual} + #{@ability.name}"
+- page_help_id = "teammateAbilityPageHelp"
 
 - content_for :head do
   :css
@@ -21,6 +22,22 @@
                switch_aria_label: "Switch teammate for ability milestones"
       %span.text-muted.fw-normal.align-self-center.fs-1= "–"
       = render "shared/teammate_context/ability_title_dropdown"
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Review #{casual}'s evidence for #{@ability.name} and award the next milestone. Click for details."
+    - if @can_award_milestone
+      = link_to @award_milestone_url, class: "btn btn-primary", id: "header-award-milestone" do
+        %i.bi.bi-trophy.me-1{"aria-hidden" => "true"}
+        Prepare to award milestone
+    - else
+      .d-flex.align-items-center
+        %button.btn.btn-outline-secondary{type: "button", disabled: true, style: "opacity: 0.6; cursor: not-allowed;"}
+          %i.bi.bi-trophy.me-1{"aria-hidden" => "true"}
+          Prepare to award milestone
+        %i.bi.bi-exclamation-triangle.text-warning.ms-2#header-award-milestone-reason{tabindex: "0", "aria-label" => @award_milestone_disabled_reason, "data-bs-toggle" => "tooltip", "data-bs-title" => @award_milestone_disabled_reason}
+
+.collapse.mt-3{id: page_help_id}
+  = render "organizations/teammates/abilities/page_help", casual: casual, ability: @ability
 
 .row.justify-content-center
   .col-lg-12
