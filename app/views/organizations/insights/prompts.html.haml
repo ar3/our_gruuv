@@ -2,11 +2,13 @@
 
 - chart_title_period = @chart_title_period
 
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Insights Directory", url: organization_insights_path(@organization) }, { label: "Prompts", url: nil }])
+
 - content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2
-      %i.bi.bi-bar-chart-line.me-2
-      Insights: Prompts
+  = render "shared/insights_series_header/switchers",
+           organization: @organization,
+           current_key: :prompts
 
 = render 'timeframe_selector',
   timeframe: @timeframe,

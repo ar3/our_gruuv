@@ -136,6 +136,15 @@ module OrganizationSitemap
             policy: ->(ctx) { ctx.policy(ctx.organization).expectations_compliance? },
             goal: "See who has signed their true job description and who is overdue for a signature.",
             synonyms: %w[expectations compliance jd sign job description signature true jd hygiene]
+          ),
+          page(
+            key: :acknowledgement_nudges,
+            label: "Acknowledgement nudges",
+            icon: "bi-bell",
+            path: ->(ctx) { ctx.organization_check_ins_acknowledgement_nudges_path(ctx.organization) },
+            policy: ->(ctx) { ctx.policy(ctx.organization).check_ins_health? },
+            goal: "See who still needs to acknowledge finalized check-ins and send Slack nudges.",
+            synonyms: %w[acknowledgement nudges audit nudges maap acknowledgement check-in nudges]
           )
         ]
       }
@@ -551,6 +560,10 @@ module OrganizationSitemap
         label: "Insights",
         icon: "bi-bar-chart-line",
         pages: [
+          insights_page(:insights_directory, "Insights Directory", "bi-bar-chart-line", :organization_insights_path,
+            policy: ->(ctx) { ctx.policy(ctx.company).show? },
+            goal: "Browse organization-wide charts and reports grouped by object.",
+            synonyms: %w[insights directory insights hub reports analytics]),
           insights_page(:og_scorecard, "OG Scorecard", "bi-table", :organization_insights_og_scorecard_path,
             goal: "See organization-wide observation scorecard metrics.",
             synonyms: %w[og scorecard scorecard observation scorecard]),
@@ -663,10 +676,6 @@ module OrganizationSitemap
           insights_page(:insights_huddles, "Huddles", "bi-chat-dots", :huddles_review_organization_path,
             goal: "Review huddle participation insights.",
             synonyms: %w[huddle insights huddles analytics]),
-          insights_page(:acknowledgement_nudges, "Acknowledgement nudges", "bi-bell", :organization_check_ins_acknowledgement_nudges_path,
-            policy: ->(ctx) { ctx.policy(ctx.organization).check_ins_health? },
-            goal: "See who still needs to acknowledge MAAP snapshots and send nudges.",
-            synonyms: %w[acknowledgement nudges audit nudges maap acknowledgement]),
           insights_page(:insights_acknowledgements, "Acknowledgements", "bi-hand-thumbs-up", :organization_insights_acknowledgements_path,
             policy: ->(ctx) { ctx.policy(ctx.company).show? },
             goal: "Review acknowledgement responses on finalized check-ins.",

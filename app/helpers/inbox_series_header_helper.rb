@@ -13,7 +13,7 @@ module InboxSeriesHeaderHelper
 
   def inbox_series_members(organization)
     gsd_label = company_label_for("get_shit_done", "Get Shit Done")
-    [
+    members = [
       { key: :all, label: "All inboxes", path: organization_inboxes_path(organization), icon: "bi-inboxes" },
       { key: :get_shit_done, label: gsd_label, path: organization_get_shit_done_path(organization), icon: "bi-lightning-charge" },
       { key: :something_interesting, label: "Something Interesting", path: something_interesting_organization_get_shit_done_path(organization), icon: "bi-stars" },
@@ -22,6 +22,10 @@ module InboxSeriesHeaderHelper
       { key: :milestone_integrity, label: "Milestone Integrity", path: organization_milestone_integrity_inbox_path(organization), icon: "bi-shield-check" },
       { key: :expectations_compliance, label: "Expectations Compliance", path: organization_expectations_compliance_path(organization), icon: "bi-clipboard-check" }
     ]
+    if policy(organization).check_ins_health?
+      members << { key: :acknowledgement_nudges, label: "Acknowledgement nudges", path: organization_check_ins_acknowledgement_nudges_path(organization), icon: "bi-bell" }
+    end
+    members
   end
 
   def inbox_series_page?
@@ -50,7 +54,8 @@ module InboxSeriesHeaderHelper
       coach_inbox: "People in your scope who still need encouragement.",
       maap_cleanup_inbox: "Seat, position, required Assignment, and MAAP cleanup that is still open.",
       milestone_integrity: "Awards skipped without co-sign, and awards still awaiting a co-signer.",
-      expectations_compliance: "Who has signed their true job description, and who is due."
+      expectations_compliance: "Who has signed their true job description, and who is due.",
+      acknowledgement_nudges: "Teammates with unacknowledged finalized check-ins who can be nudged in Slack."
     }.fetch(key.to_sym, "Open this inbox.")
   end
 
@@ -65,6 +70,7 @@ module InboxSeriesHeaderHelper
     when ["organizations/maap_cleanup_inbox", "show"] then :maap_cleanup_inbox
     when ["organizations/milestone_integrity_inbox", "show"] then :milestone_integrity
     when ["organizations/expectations_compliance", "index"] then :expectations_compliance
+    when ["organizations/check_ins_acknowledgement_nudges", "index"] then :acknowledgement_nudges
     end
   end
 end

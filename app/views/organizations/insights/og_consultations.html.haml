@@ -3,14 +3,18 @@
 - chart_title_period = @chart_title_period
 - status_counts = @og_consultations_status_counts || {}
 
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Insights Directory", url: organization_insights_path(@organization) }, { label: "OG Consultations", url: nil }])
+
 - content_for :header do
-  .d-flex.align-items-center.gap-2.flex-wrap
-    %h1.mb-0
-      %i.bi.bi-robot.me-2
-      Insights: OG Consultations
+  - insights_trailing = capture do
     = render 'shared/page_help/header_info_button',
              collapse_id: page_help_id,
              tooltip: 'See how Consult OG is used across kinds and teammates. Click for details.'
+  = render "shared/insights_series_header/switchers",
+           organization: @organization,
+           current_key: :og_consultations,
+           trailing: insights_trailing
 
 .collapse.mb-4{id: page_help_id}
   .alert.alert-light.border

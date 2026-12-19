@@ -114,8 +114,9 @@ module ContentFirstNavHelper
       key: :insights,
       label: "Insights",
       icon: "bi-graph-up",
-      path: object_lens_path(current_organization, :overall, :insights),
-      allowed: object_lens_lens_allowed?(current_organization, :overall, :insights))
+      path: organization_insights_path(current_organization),
+      allowed: policy(current_company).show?,
+      active_check: -> { insights_nav_active? })
 
     push_menu_item!(items,
       key: :explore_maap,

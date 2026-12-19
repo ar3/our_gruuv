@@ -403,17 +403,12 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(my_employees_item[:path]).to include("spotlight=#{MyEmployeesLink::SPOTLIGHT}")
       end
 
-      it 'includes "OG Health" under Insights after Observations Health' do
+      it 'includes Insights as a single item pointing to the Insights Directory' do
         structure = helper.visible_navigation_structure
-        insights_section = structure.find { |item| item[:label] == 'Insights' }
-        expect(insights_section).to be_present
-        item_labels = insights_section[:items].map { |item| item[:label] }
-        expect(item_labels).to include('OG Health')
-        observations_health_index = insights_section[:items].find_index { |item| item[:label] == 'Observations Health' }
-        protect_flow_index = insights_section[:items].find_index { |item| item[:label] == 'OG Health' }
-        expect(protect_flow_index).to be > observations_health_index
-        protect_flow_item = insights_section[:items].find { |item| item[:label] == 'OG Health' }
-        expect(protect_flow_item[:path]).to include('og_health')
+        insights_item = structure.find { |item| item[:label] == 'Insights' }
+        expect(insights_item).to be_present
+        expect(insights_item[:section]).to be_nil
+        expect(insights_item[:path]).to eq(organization_insights_path(company))
       end
 
       it 'does not include OG Health under Teammate Directory' do
@@ -458,54 +453,17 @@ RSpec.describe NavigationHelper, type: :helper do
       end
     end
 
-    describe 'Insights section' do
-      it 'includes Insights section in navigation structure' do
+    describe 'Insights item' do
+      it 'includes a single Insights item pointing to Insights Directory' do
         structure = helper.navigation_structure
-        insights_section = structure.find { |item| item[:label] == 'Insights' }
-        expect(insights_section).to be_present
-        expect(insights_section[:section]).to eq('insights')
-        expect(insights_section[:icon]).to eq('bi-bar-chart-line')
+        insights_item = structure.find { |item| item[:label] == 'Insights' }
+        expect(insights_item).to be_present
+        expect(insights_item[:section]).to be_nil
+        expect(insights_item[:icon]).to eq('bi-bar-chart-line')
+        expect(insights_item[:path]).to eq(organization_insights_path(company))
       end
 
-      it 'has the expected Insights sub-items with OG Scorecard first and Check-ins Progress last' do
-        structure = helper.navigation_structure
-        insights_section = structure.find { |item| item[:label] == 'Insights' }
-        items = insights_section[:items]
-        
-        labels = items.map { |item| item[:label] }
-        expect(labels.first).to eq('OG Scorecard')
-        expect(labels.index('Real OG Leaders')).to eq(1)
-        expect(labels.index('Who is doing what')).to eq(2)
-        expect(labels.index('Check-ins Health')).to eq(3)
-        expect(labels.index('Expectations Compliance')).to eq(4)
-        expect(labels.index('Goals Health')).to eq(5)
-        expect(labels.index('Milestones Health')).to eq(6)
-        expect(labels.index('Observations Health')).to eq(7)
-        expect(labels.index('Assignments Health')).to eq(8)
-        expect(labels.index('Values Health')).to eq(9)
-        expect(labels.index('Abilities Health')).to eq(10)
-        expect(labels.index('Position Health')).to eq(11)
-        expect(labels.index('OG Health')).to eq(12)
-        expect(labels.index('Observations')).to eq(13)
-        expect(labels.index('Seats')).to be > labels.index('Observations')
-        expect(labels.index('Titles & Positions')).to eq(labels.index('Seats') + 1)
-        expect(labels).to include('Seats')
-        expect(labels).to include('Titles & Positions')
-        expect(labels).to include('Assignments')
-        expect(labels).to include('Abilities')
-        expect(labels).to include('Milestones')
-        expect(labels).to include('Goals')
-        expect(labels).to include('Goals Health')
-        expect(labels).to include('Milestones Health')
-        expect(labels).to include('Observations Health')
-        expect(labels).to include('Feedback Requests')
-        expect(labels).to include('OG Consultations')
-        expect(labels).to include('Huddles')
-        expect(labels).to include('Check-ins Health')
-        expect(labels.last).to eq('Check-ins Progress')
-      end
-
-      it 'places Insights section between Huddles and Admin/Explore MAAP(s)' do
+      it 'places Insights between Huddles and Admin/Explore MAAP(s)' do
         structure = helper.navigation_structure
         huddles_index = structure.find_index { |item| item[:label] == 'Huddles' }
         insights_index = structure.find_index { |item| item[:label] == 'Insights' }

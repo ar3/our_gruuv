@@ -20,12 +20,17 @@ RSpec.describe 'Organizations::Insights', type: :request do
       expect(response).to have_http_status(:success)
     end
 
-    it 'renders Insights hub with title and link cards' do
+    it 'renders Insights Directory with series switcher, page help, and object-grouped links' do
       get organization_insights_path(organization)
-      expect(response.body).to include('Insights')
-      expect(response.body).to include('Charts and reports')
+      expect(response.body).to include('Insights Directory')
+      expect(response.body).to include('insightsDirectoryPageHelp')
+      expect(response.body).to include('Switch Insights page')
+      expect(response.body).to include('Overall')
       expect(response.body).to include('OG Scorecard')
       expect(response.body).to include('Real OG Leaders')
+      expect(response.body).to include('Acknowledgements')
+      expect(response.body).not_to include(organization_expectations_compliance_path(organization))
+      expect(response.body).not_to include(organization_check_ins_acknowledgement_nudges_path(organization))
     end
   end
 

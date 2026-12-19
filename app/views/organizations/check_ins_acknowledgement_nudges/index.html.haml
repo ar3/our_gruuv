@@ -1,20 +1,24 @@
 - content_for :title, "Check-in acknowledgement nudges"
+- page_help_id = "acknowledgementNudgesPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Inboxes", url: organization_inboxes_path(@organization) }, { label: "Check-in acknowledgement nudges", url: nil }])
 
 - content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2
-      %i.bi.bi-bell.me-2
-      Check-in acknowledgement nudges
-    .d-flex.align-items-center
-      %small.text-muted.ms-3
-        %i.bi.bi-info-circle.me-1
-        = unacknowledged_finalized_clarity_check_ins_help
+  - inbox_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "See who still has unacknowledged finalized check-ins and send Slack nudges. Click for details."
+  = render "shared/inbox_series_header/switchers",
+           organization: @organization,
+           current_key: :acknowledgement_nudges,
+           trailing: inbox_trailing
 
 .mb-4
   = content_for :go_back_link
 
-- content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Check-in acknowledgement nudges", url: nil }])
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/check_ins_acknowledgement_nudges/page_help"
 
 .row.justify-content-center.mb-4
   .col-lg-12
@@ -63,6 +67,9 @@
     = link_to organization_insights_check_ins_progress_path(@organization), class: 'btn btn-outline-secondary' do
       %i.bi.bi-bar-chart-steps.me-2
       = insights_clarity_check_ins_progress_label
+    = link_to organization_insights_acknowledgements_path(@organization), class: 'btn btn-outline-secondary' do
+      %i.bi.bi-hand-thumbs-up.me-2
+      See acknowledgements report
 
 .row.justify-content-center.mb-2
   .col-lg-12

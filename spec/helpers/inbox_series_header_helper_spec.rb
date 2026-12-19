@@ -8,18 +8,19 @@ RSpec.describe InboxSeriesHeaderHelper, type: :helper do
   before do
     without_partial_double_verification do
       allow(helper).to receive(:company_label_for).and_return("Get Shit Done")
+      allow(helper).to receive(:policy).with(organization).and_return(double(check_ins_health?: true))
     end
   end
 
   describe "#inbox_series_members" do
-    it "lists All inboxes first, then the series pages" do
+    it "lists All inboxes first, then the series pages including Acknowledgement nudges" do
       members = helper.inbox_series_members(organization)
 
       expect(members.map { |member| member[:key] }).to eq(
-        %i[all get_shit_done something_interesting coach_inbox maap_cleanup_inbox milestone_integrity expectations_compliance]
+        %i[all get_shit_done something_interesting coach_inbox maap_cleanup_inbox milestone_integrity expectations_compliance acknowledgement_nudges]
       )
       expect(members.first[:path]).to eq(organization_inboxes_path(organization))
-      expect(members.map { |member| member[:label] }).to include("All inboxes", "Get Shit Done", "Coach Inbox", "Expectations Compliance")
+      expect(members.map { |member| member[:label] }).to include("All inboxes", "Get Shit Done", "Coach Inbox", "Expectations Compliance", "Acknowledgement nudges")
     end
   end
 

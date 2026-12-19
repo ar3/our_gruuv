@@ -123,6 +123,12 @@ module HealthDashboardsHelper
       title: "Teammate rating mix for bonus / attainment prep"
     }
     actions << {
+      label: "See acknowledgements report",
+      path: organization_insights_acknowledgements_path(organization),
+      icon: "bi-hand-thumbs-up",
+      title: "Acknowledged and unacknowledged finalized check-ins"
+    }
+    actions << {
       label: "Download check-ins (CSV)",
       path: organization_check_ins_health_export_path(organization, manager_id: manager_id),
       icon: "bi-download"

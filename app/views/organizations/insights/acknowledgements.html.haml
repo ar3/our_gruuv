@@ -10,14 +10,18 @@
 - timeframe_btn_class = ->(key) { "btn #{@timeframe == key ? 'btn-primary' : 'btn-outline-primary'}" }
 - status_btn_class = ->(key) { "btn #{@acknowledgements_status_filter == key ? 'btn-primary' : 'btn-outline-primary'}" }
 
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Insights Directory", url: organization_insights_path(@organization) }, { label: "Acknowledgements", url: nil }])
+
 - content_for :header do
-  .d-flex.align-items-center.gap-2.flex-wrap
-    %h1.mb-0
-      %i.bi.bi-hand-thumbs-up.me-2
-      Insights: Acknowledgements
+  - insights_trailing = capture do
     = render "shared/page_help/header_info_button",
              collapse_id: page_help_id,
              tooltip: "See acknowledged and unacknowledged finalized check-ins. Click for details."
+  = render "shared/insights_series_header/switchers",
+           organization: @organization,
+           current_key: :acknowledgements,
+           trailing: insights_trailing
 
 .collapse.mb-4{id: page_help_id}
   .alert.alert-light.border
