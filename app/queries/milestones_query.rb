@@ -5,8 +5,12 @@ class MilestonesQuery
   DEFAULT_SORT_FIELD = "attained_at"
   DEFAULT_TIMEFRAME = "last_90_days"
   ATTAINED_FILTERS = %w[all me].freeze
-  VIEW_STYLES = %w[table list wall_trophy wall_badge wall_confetti wall cards].freeze
-  SPOTLIGHTS = %w[overview high_achievers level_5 recent none].freeze
+  RECIPIENT_WALL_VIEW = "wall_recipient"
+  WALL_STYLE_VIEWS = MilestoneCertificates::Context::STYLE_KEYS.map { |key| "wall_#{key}" }.freeze
+  VIEW_STYLES = ([RECIPIENT_WALL_VIEW] + WALL_STYLE_VIEWS + %w[table list]).freeze
+  LEGACY_VIEW_MAP = { "wall" => RECIPIENT_WALL_VIEW, "cards" => RECIPIENT_WALL_VIEW, "wall_badge" => RECIPIENT_WALL_VIEW }.freeze
+  DEFAULT_SPOTLIGHT = "overview"
+  SPOTLIGHTS = %w[overview quarter_level_ups hall_of_fame abilities_in_motion top_awarders none].freeze
 
   LEGACY_SORT_MAP = {
     "attained_at_desc" => %w[attained_at desc],
@@ -25,22 +29,24 @@ class MilestonesQuery
 
   attr_reader :organization, :params, :current_person
 
-  def initialize(organization, params = {}, current_person: nil)
+  # `visible_to` decides which private milestones the viewer may see (TeammateMilestonePolicy#show?).
+  def initialize(organization, params = {}, current_person: nil, visible_to: ->(_milestone) { false })
     @organization = organization
     @params = params
     @current_person = current_person
+    @visible_to = visible_to
   end
 
   def call
-    milestones = base_scope
-    milestones = filter_by_published(milestones)
-    milestones = filter_by_timeframe(milestones)
-    milestones = filter_by_ability(milestones)
-    milestones = filter_by_milestone_level(milestones)
-    milestones = filter_by_person(milestones)
-    milestones = filter_by_attained(milestones)
-    milestones = apply_sort(milestones)
-    milestones
+    apply_sort(filtered(with_timeframe: true))
+  end
+
+  def spotlight_data
+    Milestones::CelebrateSpotlightData.new(
+      organization: organization,
+      unwindowed: filtered(with_timeframe: false),
+      windowed: filtered(with_timeframe: true)
+    )
   end
 
   def current_filters
@@ -88,15 +94,30 @@ class MilestonesQuery
   end
 
   def current_view
-    return params[:view] if params[:view].present?
-    return params[:viewStyle] if params[:viewStyle].present?
+    value = (params[:view].presence || params[:viewStyle]).to_s
+    value = LEGACY_VIEW_MAP.fetch(value, value)
+    VIEW_STYLES.include?(value) ? value : RECIPIENT_WALL_VIEW
+  end
 
-    "wall_badge"
+  # The certificate style a wall forces, or nil for the recipient's own style (and non-wall views).
+  def current_wall_style
+    view = current_view
+    return nil unless WALL_STYLE_VIEWS.include?(view)
+
+    view.delete_prefix("wall_")
+  end
+
+  def wall_view?
+    current_view.start_with?("wall_")
   end
 
   def current_spotlight
     value = params[:spotlight].to_s
-    SPOTLIGHTS.include?(value) ? value : "overview"
+    SPOTLIGHTS.include?(value) ? value : DEFAULT_SPOTLIGHT
+  end
+
+  def private_view?
+    params[:privacy].to_s == "private"
   end
 
   def has_active_filters?
@@ -105,22 +126,32 @@ class MilestonesQuery
 
   private
 
-  def base_scope
-    TeammateMilestone.joins(:ability, :company_teammate, :certifying_teammate)
-                     .where(abilities: { company_id: @organization.id })
-                     .includes(:ability, :company_teammate, certifying_teammate: :person)
+  def filtered(with_timeframe:)
+    milestones = base_scope
+    milestones = filter_by_published(milestones)
+    milestones = filter_by_timeframe(milestones) if with_timeframe
+    milestones = filter_by_ability(milestones)
+    milestones = filter_by_milestone_level(milestones)
+    milestones = filter_by_person(milestones)
+    filter_by_attained(milestones)
   end
 
+  def base_scope
+    TeammateMilestone.effective
+                     .joins(:ability, :company_teammate, :certifying_teammate)
+                     .where(abilities: { company_id: @organization.id })
+                     .includes(:ability, company_teammate: :person, certifying_teammate: :person)
+  end
+
+  # Celebrations default to published milestones. Private ones only show to viewers who may see each.
   def filter_by_published(milestones)
-    case params[:privacy]
-    when "published"
-      milestones.published
-    when "private"
-      milestones.unpublished
-    else
-      # Default: only show published milestones on celebration page
-      milestones.published
-    end
+    return milestones.published unless private_view?
+
+    milestones.unpublished.where(id: visible_private_ids)
+  end
+
+  def visible_private_ids
+    @visible_private_ids ||= base_scope.unpublished.select { |milestone| @visible_to.call(milestone) }.map(&:id)
   end
 
   def filter_by_timeframe(milestones)

@@ -1,0 +1,20 @@
+- medals = %w[🥇 🥈 🥉]
+%h5.mb-1#spotlight-top-awarders
+  🙌 Top awarders & co-signers
+%p.small.text-muted.mb-3 The people certifying and co-signing the most in this timeframe, and what they recognize most.
+.row
+  - [["Top awarders", @spotlight_data.top_awarders, "award", "top-awarders"], ["Top co-signers", @spotlight_data.top_cosigners, "co-sign", "top-cosigners"]].each do |title, people, noun, list_id|
+    .col-md-6.mb-3.mb-md-0
+      %h6.text-muted.mb-2= title
+      - if people.any?
+        %ol.list-unstyled.mb-0{id: list_id}
+          - people.each_with_index do |row, index|
+            %li.d-flex.align-items-start.gap-2.mb-2
+              %span{"aria-hidden" => "true"}= medals[index]
+              %div
+                %strong= row.person.display_name
+                %span.text-muted · #{pluralize(row.count, noun)}
+                - if row.top_ability
+                  .small.text-muted Most: #{row.top_ability.name} (#{row.top_ability_count})
+      - else
+        %p.small.text-muted.mb-0 No #{noun}s in this timeframe yet.

@@ -56,7 +56,8 @@
           .mb-3
             %label.form-label Privacy
             - privacy_options = [['Published to Company', 'published'], ['Private', 'private']]
-            = select_tag 'privacy', options_for_select(privacy_options, @current_filters[:privacy] || 'published'), class: 'form-select'
+            = select_tag 'privacy', options_for_select(privacy_options, @current_filters[:privacy] || 'published'), class: 'form-select', "aria-describedby" => "privacy_help"
+            .form-text#privacy_help Private shows only the unpublished milestones you can already see.
 
   .row
     .col-md-4
@@ -86,31 +87,13 @@
       .card.mb-4
         .card-body
           %label.form-label.fw-bold Select How They Appear
-          .form-check
-            = radio_button_tag 'view', 'table', @current_view == 'table', class: 'form-check-input', id: 'view_table'
-            = label_tag 'view_table', class: 'form-check-label' do
-              %i.bi.bi-table.me-2
-              Table View
-          .form-check
-            = radio_button_tag 'view', 'list', @current_view == 'list', class: 'form-check-input', id: 'view_list'
-            = label_tag 'view_list', class: 'form-check-label' do
-              %i.bi.bi-list.me-2
-              List View
-          .form-check
-            = radio_button_tag 'view', 'wall_trophy', @current_view == 'wall_trophy', class: 'form-check-input', id: 'view_wall_trophy'
-            = label_tag 'view_wall_trophy', class: 'form-check-label' do
-              %i.bi.bi-trophy.me-2
-              Wall View (Trophy)
-          .form-check
-            = radio_button_tag 'view', 'wall_badge', (@current_view == 'wall_badge' || (@current_view.blank? && params[:view].blank?)), class: 'form-check-input', id: 'view_wall_badge'
-            = label_tag 'view_wall_badge', class: 'form-check-label' do
-              %i.bi.bi-award.me-2
-              Wall View (Badge)
-          .form-check
-            = radio_button_tag 'view', 'wall_confetti', @current_view == 'wall_confetti', class: 'form-check-input', id: 'view_wall_confetti'
-            = label_tag 'view_wall_confetti', class: 'form-check-label' do
-              %i.bi.bi-balloon-fill.me-2
-              Wall View (Confetti)
+          %p.small.text-muted Walls show mini certificates. Recipient's style uses the style each person saved for their certificate.
+          - MilestonesHelper::MILESTONE_INDEX_VIEW_OPTIONS.each do |label, value|
+            .form-check
+              = radio_button_tag 'view', value, @current_view == value, class: 'form-check-input', id: "view_#{value}"
+              = label_tag "view_#{value}", class: 'form-check-label' do
+                %i.bi.me-2{class: milestone_view_icon(value), "aria-hidden" => "true"}
+                = label
 
   .row
     .col-md-4
@@ -122,21 +105,10 @@
       .card.mb-4
         .card-body
           %label.form-label.fw-bold Select the Spotlight for Them
-          .form-check
-            = radio_button_tag 'spotlight', 'overview', @current_spotlight == 'overview', class: 'form-check-input', id: 'spotlight_overview'
-            = label_tag 'spotlight_overview', 'Milestone Overview', class: 'form-check-label'
-          .form-check
-            = radio_button_tag 'spotlight', 'high_achievers', @current_spotlight == 'high_achievers', class: 'form-check-input', id: 'spotlight_high_achievers'
-            = label_tag 'spotlight_high_achievers', 'High Achievers', class: 'form-check-label'
-          .form-check
-            = radio_button_tag 'spotlight', 'level_5', @current_spotlight == 'level_5', class: 'form-check-input', id: 'spotlight_level_5'
-            = label_tag 'spotlight_level_5', 'Level 5 Achievements', class: 'form-check-label'
-          .form-check
-            = radio_button_tag 'spotlight', 'recent', @current_spotlight == 'recent', class: 'form-check-input', id: 'spotlight_recent'
-            = label_tag 'spotlight_recent', 'Recent Milestones', class: 'form-check-label'
-          .form-check
-            = radio_button_tag 'spotlight', 'none', @current_spotlight == 'none', class: 'form-check-input', id: 'spotlight_none'
-            = label_tag 'spotlight_none', 'No Spotlight', class: 'form-check-label'
+          - MilestonesHelper::MILESTONE_INDEX_SPOTLIGHT_OPTIONS.each do |label, value|
+            .form-check
+              = radio_button_tag 'spotlight', value, @current_spotlight == value, class: 'form-check-input', id: "spotlight_#{value}"
+              = label_tag "spotlight_#{value}", (value == "none" ? "No Spotlight" : label), class: 'form-check-label'
 
   .row
     .col-12

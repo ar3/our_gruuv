@@ -3,6 +3,8 @@
 require "rails_helper"
 
 RSpec.describe SingleItemCheckInHelper do
+  include ApplicationHelper
+  include AssignmentsHelper
   include described_class
 
   describe "#single_item_check_in_bucket_emoji" do

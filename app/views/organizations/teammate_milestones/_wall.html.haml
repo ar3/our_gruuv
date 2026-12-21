@@ -1,0 +1,36 @@
+-# Mini certificates. `forced_style` is a style key, or nil to show each recipient's saved style.
+.col-12.milestone-wall#milestone-wall{data: { wall_style: forced_style || MilestonesQuery::RECIPIENT_WALL_VIEW }}
+  .og-academy-certificate__confetti.milestone-wall__flourish{"aria-hidden" => "true"}
+    - 12.times do |i|
+      %span.og-academy-certificate__confetti-piece{class: "og-academy-certificate__confetti-piece--#{i + 1}"}
+  .row
+    - milestones.each do |milestone|
+      - recipient = milestone.teammate.person
+      - style = forced_style || MilestoneCertificates::Context.resolved_style_for(milestone)
+      - level_name = milestone_level_display(milestone.milestone_level)
+      - snippet = milestone_meaning_snippet(milestone)
+      .col-md-6.col-lg-4.mb-4
+        = link_to certificate_organization_teammate_milestone_path(milestone.teammate.organization, milestone),
+                  class: "og-academy-certificate og-academy-certificate--earned milestone-certificate milestone-certificate--mini",
+                  data: { certificate_style: style, test_id: "milestone-mini-certificate" },
+                  "aria-label" => "#{recipient.display_name}: #{milestone.ability.name} #{milestone.milestone_level_display} certificate" do
+          .milestone-certificate__only.milestone-certificate__only--arcade.milestone-certificate__arcade-banner{"aria-hidden" => "true"} ★ LEVEL UP! ★
+          .milestone-certificate__only.milestone-certificate__only--sticker.milestone-certificate__sticker-burst{"aria-hidden" => "true"} 🌟 🏆 🌟
+          .milestone-certificate__only.milestone-certificate__only--trophy.milestone-certificate__trophy{"aria-hidden" => "true"}
+            %i.bi.bi-trophy
+          .milestone-certificate__only.milestone-certificate__only--confetti.milestone-certificate__party{"aria-hidden" => "true"}
+            %i.bi.bi-balloon-fill.milestone-certificate__party-balloon
+            %i.bi.bi-star-fill.milestone-certificate__party-star
+            %i.bi.bi-heart-fill.milestone-certificate__party-heart
+            %i.bi.bi-trophy-fill.milestone-certificate__party-trophy
+          .milestone-certificate__only.milestone-certificate__only--photo.milestone-certificate__photo
+            = person_profile_image(recipient, size: 56)
+
+          .milestone-certificate__recipient.mb-1= recipient.display_name
+          .og-academy-certificate__ability.mb-1= milestone.ability.name
+          .og-academy-certificate__milestone.mb-2
+            #{milestone.milestone_level_display} — #{level_name}
+          - if snippet
+            .milestone-certificate__snippet.mb-2{title: snippet}= snippet
+          .milestone-certificate__mini-meta
+            #{milestone.attained_at.strftime('%b %-d, %Y')} · Certified by #{milestone.certifying_teammate.person.display_name}

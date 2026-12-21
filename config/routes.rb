@@ -279,6 +279,7 @@ Rails.application.routes.draw do
         patch :publish_to_public_profile
         patch :unpublish_from_public_profile
         get :certificate
+        patch :save_certificate_style
         post :notify_recipient
         patch :mark_told_in_person
         post :start_announcing_observation

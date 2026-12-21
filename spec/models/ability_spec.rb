@@ -353,6 +353,8 @@ RSpec.describe Ability, type: :model do
       end
 
       it 'returns empty array when no milestones defined' do
+        ability.milestone_1_description = nil
+
         expect(ability.defined_milestones).to eq([])
       end
     end

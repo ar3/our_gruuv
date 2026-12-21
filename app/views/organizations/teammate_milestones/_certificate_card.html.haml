@@ -3,7 +3,7 @@
 - cosigner = certificate.cosigner_person
 - level_name = milestone_level_display(milestone.milestone_level)
 
-.og-academy-certificate.og-academy-certificate--earned.milestone-certificate{id: "milestone-certificate-#{milestone.id}", data: { certificate_style: MilestoneCertificates::Context::DEFAULT_STYLE, milestone_certificate_target: "card" }}
+.og-academy-certificate.og-academy-certificate--earned.milestone-certificate{id: "milestone-certificate-#{milestone.id}", data: { certificate_style: certificate.resolved_style, milestone_certificate_target: "card" }}
   .og-academy-certificate__confetti.milestone-certificate__confetti.d-none{"aria-hidden" => "true", data: { milestone_certificate_target: "confetti" }}
     - 12.times do |i|
       %span.og-academy-certificate__confetti-piece{class: "og-academy-certificate__confetti-piece--#{i + 1}"}
@@ -12,21 +12,23 @@
     ★ LEVEL UP! ★
   .milestone-certificate__only.milestone-certificate__only--sticker.milestone-certificate__sticker-burst{"aria-hidden" => "true"}
     🌟 🏆 🌟
+  .milestone-certificate__only.milestone-certificate__only--trophy.milestone-certificate__trophy{"aria-hidden" => "true"}
+    %i.bi.bi-trophy
+  .milestone-certificate__only.milestone-certificate__only--confetti.milestone-certificate__party{"aria-hidden" => "true"}
+    %i.bi.bi-balloon-fill.milestone-certificate__party-balloon
+    %i.bi.bi-star-fill.milestone-certificate__party-star
+    %i.bi.bi-heart-fill.milestone-certificate__party-heart
+    %i.bi.bi-trophy-fill.milestone-certificate__party-trophy
 
   .og-academy-certificate__eyebrow 🎉 Official Ability Milestone 🎉
-
-  .milestone-certificate__only.milestone-certificate__only--badge.milestone-certificate__medal{"aria-hidden" => "true"}
-    %i.bi.bi-patch-check-fill
-    .milestone-certificate__medal-level M#{milestone.milestone_level}
-    .milestone-certificate__medal-name= level_name
 
   - if certificate.photo_allowed?
     .milestone-certificate__only.milestone-certificate__only--photo.milestone-certificate__photo
       = person_profile_image(recipient, size: 96)
 
-  %p.milestone-certificate__lead.milestone-certificate__hide-in-badge.mb-1 This certifies that
+  %p.milestone-certificate__lead.mb-1 This certifies that
   %h2.milestone-certificate__recipient.mb-1= recipient.display_name
-  %p.milestone-certificate__lead.milestone-certificate__hide-in-badge.mb-2 has earned
+  %p.milestone-certificate__lead.mb-2 has earned
   %h3.og-academy-certificate__ability.mb-1= certificate.ability.name
   %p.og-academy-certificate__milestone.mb-3
     #{milestone.milestone_level_display} — #{level_name}
@@ -34,7 +36,7 @@
   %p.og-academy-certificate__trust.mb-4
     Awarded #{milestone.attained_at.strftime('%B %-d, %Y')} at #{certificate.issuer_name}.
 
-  .milestone-certificate__signatures.milestone-certificate__hide-in-badge.d-flex.flex-wrap.justify-content-center.gap-4.mb-3
+  .milestone-certificate__signatures.d-flex.flex-wrap.justify-content-center.gap-4.mb-3
     - if milestone.certifying_teammate
       .milestone-certificate__signature
         .milestone-certificate__ink= milestone.certifying_teammate.person.display_name

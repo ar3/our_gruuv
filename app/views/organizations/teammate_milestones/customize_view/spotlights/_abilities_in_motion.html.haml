@@ -1,0 +1,20 @@
+- rows = @spotlight_data.abilities_in_motion
+%h5.mb-1#spotlight-abilities-in-motion
+  🌱 Abilities in motion
+%p.small.text-muted.mb-3 Teammates working on open goals for each ability, and milestones awarded in this timeframe.
+- if rows.any?
+  .table-responsive
+    %table.table.table-sm.align-middle.mb-0
+      %thead
+        %tr
+          %th Ability
+          %th.text-end Teammates with open goals
+          %th.text-end Milestones awarded
+      %tbody
+        - rows.each do |row|
+          %tr
+            %td= link_to row.ability.name, organization_ability_path(row.ability.company, row.ability), class: "text-decoration-none"
+            %td.text-end= row.goal_teammates_count
+            %td.text-end= row.awarded_count
+- else
+  %p.text-muted.mb-0 No open ability goals or awarded milestones in this timeframe.

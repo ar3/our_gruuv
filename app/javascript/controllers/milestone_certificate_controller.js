@@ -1,11 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
-const STYLE_STORAGE_KEY = "milestone-certificate-style"
-
 // Milestone certificate page: copy public URL, device share sheet, make-public confirmation,
-// and confetti on this browser's first view of the certificate.
+// confetti on this browser's first view, and the style switcher. The recipient's style clicks
+// save to the server; everyone else only previews.
 export default class extends Controller {
-  static targets = ["confetti", "nativeShare", "confirmThen", "confirmSubmit", "copyLabel", "card", "styleButton"]
+  static targets = ["confetti", "nativeShare", "confirmThen", "confirmSubmit", "copyLabel", "card", "styleButton", "styleGroup", "styleStatus"]
   static values = {
     url: String,
     shareTitle: String,
@@ -18,7 +17,6 @@ export default class extends Controller {
       this.nativeShareTargets.forEach((el) => el.classList.remove("d-none"))
     }
     this.playConfettiOnFirstView()
-    this.restoreStyle()
   }
 
   selectStyle(event) {
@@ -26,21 +24,46 @@ export default class extends Controller {
     const style = event.currentTarget.dataset.styleKey
     if (!this.applyStyle(style)) return
 
+    this.saveStyle(style, false)
+  }
+
+  saveDefaultStyle(event) {
+    event.preventDefault()
+    if (!this.hasCardTarget) return
+
+    this.saveStyle(this.cardTarget.dataset.certificateStyle, true)
+  }
+
+  async saveStyle(style, asDefault) {
+    const url = this.hasStyleGroupTarget ? this.styleGroupTarget.dataset.saveUrl : null
+    if (!url || !style) return
+
+    const body = new URLSearchParams({ style })
+    if (asDefault) body.set("default", "1")
+
     try {
-      window.localStorage.setItem(STYLE_STORAGE_KEY, style)
+      const response = await fetch(url, {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || ""
+        },
+        body
+      })
+      const data = await response.json().catch(() => ({}))
+      this.showStyleStatus(response.ok ? data.message : "Couldn't save that style. Try again.", response.ok)
     } catch (_err) {
-      // Private browsing can block storage; the style still applies for this view.
+      this.showStyleStatus("Couldn't save that style. Try again.", false)
     }
   }
 
-  restoreStyle() {
-    let style = null
-    try {
-      style = window.localStorage.getItem(STYLE_STORAGE_KEY)
-    } catch (_err) {
-      return
-    }
-    if (style) this.applyStyle(style)
+  showStyleStatus(message, ok) {
+    if (!this.hasStyleStatusTarget || !message) return
+
+    this.styleStatusTarget.textContent = message
+    this.styleStatusTarget.classList.toggle("text-success", ok)
+    this.styleStatusTarget.classList.toggle("text-danger", !ok)
   }
 
   // Only styles with an enabled switcher button apply (photo is unavailable on public pages).

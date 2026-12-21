@@ -2,7 +2,7 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
   before_action :set_teammate, only: [:new, :create]
   before_action :set_ability, only: [:new, :create]
   before_action :set_teammate_milestone, only: [
-    :show, :certificate, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile,
+    :show, :certificate, :save_certificate_style, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile,
     :notify_recipient, :mark_told_in_person, :start_announcing_observation, :post_to_hall
   ]
   after_action :verify_authorized
@@ -140,6 +140,37 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
     @ready_action = params[:then].presence_in(MilestoneCertificates::Context::SHARE_THENS)
     @ready_action = nil unless @teammate_milestone.public_profile_published?
     @return_to_calibration = params[:from] == 'calibration'
+  end
+
+  # "default=1" makes the style the recipient's default and lets this milestone follow it.
+  def save_certificate_style
+    authorize @teammate_milestone, :save_certificate_style?
+
+    style = params[:style].to_s
+    unless MilestoneCertificates::Context::STYLE_KEYS.include?(style)
+      respond_to do |format|
+        format.json { render json: { error: 'Unknown certificate style' }, status: :unprocessable_entity }
+        format.html { redirect_to certificate_organization_teammate_milestone_path(organization, @teammate_milestone), alert: 'Unknown certificate style.' }
+      end
+      return
+    end
+
+    saved_as_default = params[:default].to_s == '1'
+    TeammateMilestone.transaction do
+      if saved_as_default
+        @teammate_milestone.teammate.person.update!(default_certificate_style: style)
+        @teammate_milestone.update!(certificate_style: nil)
+      else
+        @teammate_milestone.update!(certificate_style: style)
+      end
+    end
+
+    label = MilestoneCertificates::Context.style_for(style).label
+    message = saved_as_default ? "#{label} is now your default for all certificates." : "Saved #{label} for this certificate."
+    respond_to do |format|
+      format.json { render json: { style: style, default: saved_as_default, message: message } }
+      format.html { redirect_to certificate_organization_teammate_milestone_path(organization, @teammate_milestone), notice: message }
+    end
   end
 
   def show

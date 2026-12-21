@@ -1,0 +1,29 @@
+- data = @spotlight_data
+- level_ups = data.quarter_level_ups
+- shown = level_ups.first(8)
+.d-flex.flex-wrap.justify-content-between.align-items-baseline.mb-3
+  %h5.mb-0#spotlight-quarter-level-ups
+    🚀 This quarter's Level Ups
+  %small.text-muted= data.quarter_label
+- if level_ups.any?
+  .row.text-center.mb-3
+    .col-6
+      .h3.text-primary.mb-0= level_ups.size
+      %small.text-muted= "Level Up".pluralize(level_ups.size)
+    .col-6
+      .h3.text-success.mb-0= level_ups.map(&:teammate_id).uniq.size
+      %small.text-muted People leveling up
+  %ul.list-unstyled.mb-0.row
+    - shown.each do |milestone|
+      %li.col-md-6.mb-2
+        = link_to certificate_organization_teammate_milestone_path(milestone.teammate.organization, milestone), class: "text-decoration-none" do
+          %span{"aria-hidden" => "true"} 🎉
+          %strong= milestone.teammate.person.display_name
+          leveled up to
+          %strong M#{milestone.milestone_level}
+          in #{milestone.ability.name}
+        %small.text-muted.ms-1= milestone.attained_at.strftime('%b %-d')
+  - if level_ups.size > shown.size
+    %p.small.text-muted.mb-0.mt-1 …and #{level_ups.size - shown.size} more this quarter.
+- else
+  %p.text-muted.mb-0 No Level Ups yet this quarter. The next certified milestone shows up here.

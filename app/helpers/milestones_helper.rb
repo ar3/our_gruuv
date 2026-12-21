@@ -8,19 +8,18 @@ module MilestonesHelper
     ["Milestone level", "milestone_level"]
   ].freeze
 
-  MILESTONE_INDEX_VIEW_OPTIONS = [
-    ["Table", "table"],
-    ["List", "list"],
-    ["Wall (Trophy)", "wall_trophy"],
-    ["Wall (Badge)", "wall_badge"],
-    ["Wall (Confetti)", "wall_confetti"]
-  ].freeze
+  MILESTONE_INDEX_VIEW_OPTIONS = (
+    [["Wall (Recipient's style)", MilestonesQuery::RECIPIENT_WALL_VIEW]] +
+    MilestoneCertificates::Context::STYLES.map { |style| ["Wall (#{style.label})", "wall_#{style.key}"] } +
+    [["Table", "table"], ["List", "list"]]
+  ).freeze
 
   MILESTONE_INDEX_SPOTLIGHT_OPTIONS = [
     ["Milestone Overview", "overview"],
-    ["High Achievers", "high_achievers"],
-    ["Level 5 Achievements", "level_5"],
-    ["Recent Milestones", "recent"],
+    ["This quarter's Level Ups", "quarter_level_ups"],
+    ["Level 4 & 5 Hall of Fame", "hall_of_fame"],
+    ["Abilities in motion", "abilities_in_motion"],
+    ["Top awarders & co-signers", "top_awarders"],
     ["None", "none"]
   ].freeze
 
@@ -43,7 +42,24 @@ module MilestonesHelper
   end
 
   def milestone_index_view_label(view = @current_view)
-    MILESTONE_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || "Wall (Badge)"
+    MILESTONE_INDEX_VIEW_OPTIONS.find { |_label, value| value == view.to_s }&.first || MILESTONE_INDEX_VIEW_OPTIONS.first.first
+  end
+
+  def milestone_view_icon(view)
+    case view.to_s
+    when MilestonesQuery::RECIPIENT_WALL_VIEW then "bi-person-heart"
+    when "table" then "bi-table"
+    when "list" then "bi-list"
+    else MilestoneCertificates::Context.style_for(view.to_s.delete_prefix("wall_"))&.icon || "bi-award"
+    end
+  end
+
+  # One line of what the milestone level means, for the wall's mini certificates.
+  def milestone_meaning_snippet(milestone, length: 110)
+    description = milestone.ability.milestone_description(milestone.milestone_level)
+    return nil if description.blank?
+
+    truncate(strip_tags(render_markdown(description)).squish, length: length)
   end
 
   def milestone_index_spotlight_label(spotlight = @current_spotlight)

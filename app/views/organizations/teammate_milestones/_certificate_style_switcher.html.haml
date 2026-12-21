@@ -1,7 +1,11 @@
+- milestone = certificate.milestone
 - casual = certificate.recipient_person.casual_name
+- current_style = certificate.resolved_style
+- can_save = !certificate.public_view? && policy(milestone).save_certificate_style?
+- save_url = can_save ? save_certificate_style_organization_teammate_milestone_path(milestone.teammate.organization, milestone) : nil
 
 %h2.h6.fw-semibold.mb-2 Certificate style
-.d-flex.flex-wrap.gap-2.mb-2{role: "group", "aria-label" => "Certificate style"}
+.d-flex.flex-wrap.gap-2.mb-2{role: "group", "aria-label" => "Certificate style", data: { milestone_certificate_target: "styleGroup", save_url: save_url }}
   - MilestoneCertificates::Context::STYLES.each do |style|
     - if style.key == MilestoneCertificates::Context::PHOTO_STYLE && !certificate.photo_allowed?
       .d-inline-flex.align-items-center
@@ -10,8 +14,15 @@
           = style.label
         %i.bi.bi-exclamation-triangle.text-warning.ms-1{tabindex: "0", "aria-label" => "Photos only appear on #{casual}'s internal certificate", "data-bs-toggle" => "tooltip", "data-bs-title" => "Photos only appear on #{casual}'s internal certificate"}
     - else
-      - selected = style.key == MilestoneCertificates::Context::DEFAULT_STYLE
+      - selected = style.key == current_style
       %button.btn.btn-sm{type: "button", class: (selected ? "btn-primary" : "btn-outline-primary"), "aria-pressed" => selected.to_s, title: "#{style.tone} style", data: { milestone_certificate_target: "styleButton", style_key: style.key, action: "milestone-certificate#selectStyle" }}
         %i.bi.me-1{class: style.icon, "aria-hidden" => "true"}
         = style.label
-%p.small.text-muted.mb-0 Styles change how the certificate looks on this device only.
+- if can_save
+  .d-flex.flex-wrap.align-items-center.gap-3
+    %p.small.text-muted.mb-0#milestone-certificate-style-save-hint Clicking a style saves it for this certificate.
+    %button.btn.btn-link.btn-sm.p-0#milestone-certificate-style-default{type: "button", data: { action: "milestone-certificate#saveDefaultStyle" }}
+      Set as my default for all certificates
+  %p.small.text-success.mb-0.mt-1{role: "status", "aria-live" => "polite", data: { milestone_certificate_target: "styleStatus" }}
+- else
+  %p.small.text-muted.mb-0#milestone-certificate-style-preview-note Preview only — only #{casual} can save a style.

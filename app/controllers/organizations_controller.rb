@@ -288,8 +288,15 @@ class OrganizationsController < Organizations::OrganizationNamespaceBaseControll
 
   def celebrate_milestones
     # Use MilestonesQuery to handle filtering, sorting, and view customization
-    query = MilestonesQuery.new(@organization, params, current_person: current_person)
+    query = MilestonesQuery.new(
+      @organization,
+      params,
+      current_person: current_person,
+      visible_to: ->(milestone) { policy(milestone).show? }
+    )
     @recent_milestones = query.call
+    @current_wall_style = query.current_wall_style
+    @spotlight_data = query.spotlight_data
 
     # Group by person for easier display
     @milestones_by_person = @recent_milestones.group_by { |milestone| milestone.company_teammate.person }

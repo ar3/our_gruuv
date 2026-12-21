@@ -536,11 +536,9 @@ RSpec.describe Organizations::InsightsController, type: :controller do
       expect(assigns(:sort_by)).to eq('completion_rate')
       rows.each do |row|
         expect(row).to have_key(:department_name)
-        expect(row).to have_key(:aspiration_counts)
-        expect(row).to have_key(:assignment_counts)
-        expect(row).to have_key(:position_counts)
-        expect(row).to have_key(:milestone_total_required)
-        expect(row).to have_key(:milestone_earned_count)
+        expect(row).to have_key(:aspiration_status_counts)
+        expect(row).to have_key(:assignment_status_counts)
+        expect(row).to have_key(:position_status_counts)
         expect(row).to have_key(:employee_count)
         expect(row).to have_key(:completion_rate)
       end

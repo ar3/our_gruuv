@@ -126,7 +126,7 @@ module EmployeesHelper
     return { position_sentence: nil, assignment_sentences: [], aspiration_sentences: [] } unless snapshot
 
     employee_name = person&.casual_name.presence || 'Employee'
-    position_sentence = format_position_check_in_sentences(snapshot.linked_position_check_in, employee_name)
+    position_sentence = format_position_check_in_sentences(snapshot.linked_position_check_in, employee_name).presence
     assignment_sentences = snapshot.linked_assignment_check_ins.includes(:assignment).map do |check_in|
       {
         assignment_name: check_in.assignment&.title.presence || "Assignment #{check_in.assignment_id}",

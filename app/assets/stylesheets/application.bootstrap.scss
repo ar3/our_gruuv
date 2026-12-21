@@ -3343,7 +3343,7 @@ $likert-colors: (
     display: none;
   }
 
-  @each $style in photo, badge, diploma, arcade, sticker {
+  @each $style in photo, diploma, arcade, sticker, trophy, confetti {
     &[data-certificate-style="#{$style}"] &__only--#{$style} {
       display: block;
     }
@@ -3355,33 +3355,6 @@ $likert-colors: (
     img, .rounded-circle {
       box-shadow: 0 0 0 4px var(--bs-body-bg), 0 0 0 6px var(--bs-success);
     }
-  }
-
-  &__medal {
-    width: 9rem;
-    height: 9rem;
-    margin: 0.5rem auto 1rem;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #ffe08a, #f0ad00 70%, #b07d00);
-    color: #3d2a00;
-    box-shadow: 0 0 0 6px rgba(var(--bs-success-rgb), 0.25), 0 6px 18px rgba(0, 0, 0, 0.15);
-    padding-top: 1.4rem;
-
-    .bi {
-      font-size: 1.4rem;
-    }
-  }
-
-  &__medal-level {
-    font-size: 2rem;
-    font-weight: 800;
-    line-height: 1;
-  }
-
-  &__medal-name {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
   }
 
   &__seal {
@@ -3427,20 +3400,156 @@ $likert-colors: (
     display: block;
   }
 
-  // Badge: a compact medallion
-  &[data-certificate-style="badge"] {
-    max-width: 24rem;
-    margin-left: auto;
-    margin-right: auto;
-    border-radius: 1.5rem;
+  &__trophy {
+    font-size: 4rem;
+    line-height: 1;
+    color: #f0ad00;
+    margin-bottom: 0.5rem;
+  }
 
-    .milestone-certificate__hide-in-badge {
-      display: none !important;
+  // Trophy: crisp card, heavy accent border, a big cup up top
+  &[data-certificate-style="trophy"] {
+    border: 3px solid var(--bs-primary);
+    background: var(--bs-body-bg);
+    box-shadow: 0 6px 18px rgba(var(--bs-primary-rgb), 0.15);
+
+    .og-academy-certificate__milestone {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      border-radius: 0.5rem;
+      background: linear-gradient(180deg, var(--bs-primary), #0a58ca);
+      color: #fff;
+    }
+  }
+
+  &__party {
+    margin-bottom: 0.5rem;
+  }
+
+  &__party-trophy {
+    font-size: 3.5rem;
+    color: #f0ad00;
+    filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.2));
+  }
+
+  &__party-balloon,
+  &__party-star,
+  &__party-heart {
+    position: absolute;
+    opacity: 0.35;
+  }
+
+  &__party-balloon {
+    top: 0.75rem;
+    left: 0.9rem;
+    font-size: 2rem;
+    color: var(--bs-primary);
+  }
+
+  &__party-star {
+    top: 1.25rem;
+    right: 1rem;
+    font-size: 1.5rem;
+    color: #ffc107;
+  }
+
+  &__party-heart {
+    bottom: 1rem;
+    left: 1.25rem;
+    font-size: 1.75rem;
+    color: #dc3545;
+  }
+
+  // Confetti: a rainbow frame around a bright card
+  &[data-certificate-style="confetti"] {
+    border: 5px solid transparent;
+    border-radius: 1.25rem;
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.96)) padding-box,
+      linear-gradient(45deg, #f093fb, #f5576c 25%, #4facfe 50%, #00f2fe 75%, #43e97b) border-box;
+    color: #212529;
+
+    .og-academy-certificate__ability {
+      color: var(--bs-primary);
+    }
+
+    .og-academy-certificate__milestone {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      border-radius: 50rem;
+      background: linear-gradient(180deg, #20c997, #198754);
+      color: #fff;
+    }
+  }
+
+  // Mini: the wall's small certificate. One line of meaning, no signatures or footer.
+  &--mini {
+    display: block;
+    height: 100%;
+    padding: 1.25rem 1rem;
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    &[data-certificate-style] {
+      max-width: none;
+    }
+
+    &[data-certificate-style="sticker"] {
+      transform: rotate(-0.6deg);
     }
 
     .milestone-certificate__recipient {
-      font-size: 1.3rem;
+      font-size: 1.15rem;
     }
+
+    .og-academy-certificate__ability {
+      font-size: 1.05rem;
+    }
+
+    .og-academy-certificate__milestone {
+      font-size: 0.9rem;
+    }
+
+    .milestone-certificate__trophy {
+      font-size: 2.75rem;
+    }
+
+    .milestone-certificate__party-trophy {
+      font-size: 2.5rem;
+    }
+
+    .milestone-certificate__arcade-banner {
+      font-size: 1rem;
+    }
+
+    .milestone-certificate__sticker-burst {
+      font-size: 1.4rem;
+    }
+
+    .milestone-certificate__photo {
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  &__snippet {
+    font-size: 0.85rem;
+    color: var(--bs-secondary-color);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &__mini-meta {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
   }
 
   // Diploma: parchment, serif, double rule
@@ -3455,6 +3564,8 @@ $likert-colors: (
     .og-academy-certificate__trust,
     .milestone-certificate__lead,
     .og-academy-certificate__footer,
+    .milestone-certificate__snippet,
+    .milestone-certificate__mini-meta,
     .text-muted {
       color: #6b5a36 !important;
     }
@@ -3500,6 +3611,8 @@ $likert-colors: (
     .og-academy-certificate__trust,
     .milestone-certificate__lead,
     .og-academy-certificate__footer,
+    .milestone-certificate__snippet,
+    .milestone-certificate__mini-meta,
     .text-muted {
       color: #c7b8ff !important;
     }
@@ -3529,9 +3642,27 @@ $likert-colors: (
   }
 }
 
+// Celebrate Milestones wall: one short confetti burst when the wall loads
+.milestone-wall {
+  position: relative;
+
+  &__flourish .og-academy-certificate__confetti-piece {
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .milestone-certificate[data-certificate-style="sticker"] {
+  .milestone-certificate[data-certificate-style="sticker"],
+  .milestone-certificate--mini,
+  .milestone-certificate--mini:hover,
+  .milestone-certificate--mini:focus-visible {
     transform: none;
+    transition: none;
+  }
+
+  .milestone-wall__flourish {
+    display: none;
   }
 }
 

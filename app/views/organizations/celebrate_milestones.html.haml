@@ -34,15 +34,8 @@
     .card.border-0.shadow-sm
       - if @current_spotlight.present? && @current_spotlight != "none"
         .card-body
-          - case @current_spotlight
-          - when "overview"
-            = render partial: "organizations/teammate_milestones/customize_view/spotlights/overview"
-          - when "high_achievers"
-            = render partial: "organizations/teammate_milestones/customize_view/spotlights/high_achievers"
-          - when "level_5"
-            = render partial: "organizations/teammate_milestones/customize_view/spotlights/level_5"
-          - when "recent"
-            = render partial: "organizations/teammate_milestones/customize_view/spotlights/recent"
+          - if MilestonesQuery::SPOTLIGHTS.include?(@current_spotlight)
+            = render partial: "organizations/teammate_milestones/customize_view/spotlights/#{@current_spotlight}"
           - else
             = render partial: "organizations/teammate_milestones/customize_view/spotlights/default"
       .card-footer.bg-light
@@ -100,32 +93,24 @@
 
 .row.justify-content-center
   - if @recent_milestones.any?
-    - view_style = @current_view || "wall_badge"
-
-    - case view_style
-    - when "wall_trophy"
-      = render partial: "organizations/teammate_milestones/wall_trophy", locals: { milestones: @recent_milestones }
-    - when "wall_badge"
-      = render partial: "organizations/teammate_milestones/wall_badge", locals: { milestones: @recent_milestones }
-    - when "wall_confetti"
-      = render partial: "organizations/teammate_milestones/wall_confetti", locals: { milestones: @recent_milestones }
-    - when "wall"
-      .col-12
-        = render partial: "organizations/teammate_milestones/wall_trophy", locals: { milestones: @recent_milestones }
+    - case @current_view
     - when "table"
       = render partial: "organizations/teammate_milestones/table", locals: { milestones: @recent_milestones }
-    - when "cards"
-      = render partial: "organizations/teammate_milestones/cards", locals: { milestones: @recent_milestones }
     - when "list"
       = render partial: "organizations/teammate_milestones/list", locals: { milestones: @recent_milestones }
+    - else
+      = render partial: "organizations/teammate_milestones/wall", locals: { milestones: @recent_milestones, forced_style: @current_wall_style }
   - else
     .alert.alert-info
       %h6.mb-2
         %i.bi.bi-info-circle.me-2
-        No Published Milestones
+        = @current_filters[:privacy] == "private" ? "No Private Milestones You Can See" : "No Published Milestones"
       %p.mb-2
-        No milestones have been published to the celebration page yet.
-        Encourage your team to work toward their next ability milestones!
+        - if @current_filters[:privacy] == "private"
+          Private milestones show here only for people who can already see them: the recipient, their certifier, their managers, and people who manage employment.
+        - else
+          No milestones have been published to the celebration page yet.
+          Encourage your team to work toward their next ability milestones!
       - if policy(Ability).create?
         = link_to "Manage Abilities", organization_abilities_path(@organization), class: "btn btn-primary btn-sm"
       - else

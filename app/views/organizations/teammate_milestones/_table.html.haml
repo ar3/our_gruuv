@@ -15,7 +15,7 @@
             = link_to complete_picture_organization_company_teammate_path(milestone.teammate.organization, milestone.teammate), class: "text-decoration-none" do
               %strong= milestone.teammate.person.display_name
           %td
-            = milestone.ability.name
+            = link_to milestone.ability.name, certificate_organization_teammate_milestone_path(milestone.teammate.organization, milestone), class: "text-decoration-none"
           %td
             %span.badge.bg-primary= milestone.milestone_level_display
           %td
@@ -24,6 +24,6 @@
             = milestone.certifying_teammate.person.display_name
           %td
             .btn-group.btn-group-sm
-              = link_to organization_teammate_milestone_path(milestone.teammate.organization, milestone), class: "btn btn-outline-primary", title: "View Milestone" do
-                %i.bi.bi-eye
+              = link_to certificate_organization_teammate_milestone_path(milestone.teammate.organization, milestone), class: "btn btn-outline-primary", title: "View certificate", "aria-label" => "View certificate" do
+                %i.bi.bi-award
 

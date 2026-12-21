@@ -11,14 +11,32 @@ module MilestoneCertificates
     STYLES = [
       Style.new(key: "classic", label: "Classic", icon: "bi-award", tone: "Professional"),
       Style.new(key: "photo", label: "With photo", icon: "bi-person-square", tone: "Professional"),
-      Style.new(key: "badge", label: "Badge", icon: "bi-patch-check", tone: "Professional"),
-      Style.new(key: "diploma", label: "Diploma", icon: "bi-mortarboard", tone: "Professional"),
       Style.new(key: "minimal", label: "Minimal", icon: "bi-layout-text-sidebar", tone: "Professional"),
+      Style.new(key: "confetti", label: "Confetti", icon: "bi-balloon", tone: "Fun"),
+      Style.new(key: "sticker", label: "Sticker", icon: "bi-stars", tone: "Fun"),
       Style.new(key: "arcade", label: "Level Up", icon: "bi-controller", tone: "Fun"),
-      Style.new(key: "sticker", label: "Sticker", icon: "bi-stars", tone: "Fun")
+      Style.new(key: "trophy", label: "Trophy", icon: "bi-trophy", tone: "Fun"),
+      Style.new(key: "diploma", label: "Diploma", icon: "bi-mortarboard", tone: "Professional")
     ].freeze
+    STYLE_KEYS = STYLES.map(&:key).freeze
     DEFAULT_STYLE = "classic"
     PHOTO_STYLE = "photo"
+
+    # The milestone's own choice, then the recipient's default, then Classic.
+    # Photos never appear on public pages, so a saved photo style falls back there.
+    def self.resolved_style_for(milestone, public_view: false)
+      style = [milestone.certificate_style, milestone.teammate&.person&.default_certificate_style]
+        .find { |key| STYLE_KEYS.include?(key) } || DEFAULT_STYLE
+      public_view && style == PHOTO_STYLE ? DEFAULT_STYLE : style
+    end
+
+    def self.style_for(key)
+      STYLES.find { |style| style.key == key }
+    end
+
+    def resolved_style
+      self.class.resolved_style_for(milestone, public_view: public_view?)
+    end
 
     attr_reader :milestone
 

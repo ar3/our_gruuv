@@ -82,6 +82,11 @@ class TeammateMilestonePolicy < ApplicationPolicy
     viewing_teammate.person_id == record.teammate.person_id
   end
 
+  # Only the recipient picks how their certificate looks; everyone else previews.
+  def save_certificate_style?
+    share_certificate?
+  end
+
   # The certifier, or anyone above the certifier, makes sure the recipient hears about it.
   def announce?
     return false unless viewing_teammate && record&.certifying_teammate

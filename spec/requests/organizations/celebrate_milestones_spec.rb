@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   let(:organization) { create(:organization) }
   let(:person) { create(:person) }
   let(:teammate) { CompanyTeammate.find(create(:teammate, person: person, organization: organization).id) }
@@ -159,12 +161,72 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
         expect(milestones).not_to include(private_milestone)
       end
 
-      it 'filters to show only private when privacy=private' do
+      it 'hides private milestones the viewer may not see when privacy=private' do
         get celebrate_milestones_organization_path(organization, privacy: 'private')
-        
+
         milestones = assigns(:recent_milestones)
         expect(milestones).not_to include(published_milestone)
-        expect(milestones).to include(private_milestone)
+        expect(milestones).not_to include(private_milestone)
+        expect(response.body).to include('No Private Milestones You Can See')
+      end
+
+      it 'shows the viewer their own private milestones when privacy=private' do
+        own_private = create(:teammate_milestone,
+                             teammate: teammate,
+                             ability: ability2,
+                             milestone_level: 1,
+                             published_at: nil,
+                             certifying_teammate: certifier_teammate,
+                             attained_at: 3.days.ago)
+
+        get celebrate_milestones_organization_path(organization, privacy: 'private')
+
+        milestones = assigns(:recent_milestones)
+        expect(milestones).to include(own_private)
+        expect(milestones).not_to include(private_milestone)
+        expect(milestones).not_to include(published_milestone)
+      end
+
+      it 'shows private milestones the viewer certified when privacy=private' do
+        certified = create(:teammate_milestone,
+                           teammate: teammate3,
+                           ability: ability2,
+                           milestone_level: 1,
+                           published_at: nil,
+                           certifying_teammate: teammate,
+                           attained_at: 3.days.ago)
+
+        get celebrate_milestones_organization_path(organization, privacy: 'private')
+
+        expect(assigns(:recent_milestones)).to contain_exactly(certified)
+      end
+
+      it 'shows every private milestone to people who manage employment' do
+        allow_any_instance_of(CompanyTeammate).to receive(:can_manage_employment?).and_return(true)
+
+        get celebrate_milestones_organization_path(organization, privacy: 'private')
+
+        expect(assigns(:recent_milestones)).to include(private_milestone)
+        expect(assigns(:recent_milestones)).not_to include(published_milestone)
+      end
+
+      it 'never shows milestones still waiting on a co-sign' do
+        award = create(:milestone_award, :pending_cosign, teammate: teammate1, ability: ability2,
+                                                          certifying_teammate: certifier_teammate)
+        pending = create(:teammate_milestone,
+                         teammate: teammate1,
+                         ability: ability2,
+                         milestone_level: 1,
+                         published_at: Time.current,
+                         published_by_teammate: certifier_teammate,
+                         certifying_teammate: certifier_teammate,
+                         milestone_award: award,
+                         attained_at: 2.days.ago)
+
+        get celebrate_milestones_organization_path(organization)
+
+        expect(assigns(:recent_milestones)).to include(published_milestone)
+        expect(assigns(:recent_milestones)).not_to include(pending)
       end
     end
 
@@ -536,48 +598,103 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
                attained_at: 10.days.ago)
       end
 
-      it 'defaults to wall_badge view' do
+      it 'defaults to the recipient-style wall of mini certificates' do
+        milestone.teammate.person.update!(default_certificate_style: 'arcade')
+
         get celebrate_milestones_organization_path(organization)
-        expect(assigns(:current_view)).to eq('wall_badge')
+
+        expect(assigns(:current_view)).to eq('wall_recipient')
+        expect(response.body).to include('data-wall-style="wall_recipient"')
+        expect(response.body).to include('milestone-certificate--mini')
+        expect(response.body).to include('data-certificate-style="arcade"')
+        expect(response.body).to include(certificate_organization_teammate_milestone_path(organization, milestone))
+        expect(response.body).to include('Wall (Recipient&#39;s style)')
       end
 
-      it 'sets wall_trophy view' do
-        get celebrate_milestones_organization_path(organization, view: 'wall_trophy')
-        expect(assigns(:current_view)).to eq('wall_trophy')
-        expect(response.body).to include('wall_trophy')
+      it 'uses the milestone style over the person default on the recipient wall' do
+        milestone.teammate.person.update!(default_certificate_style: 'arcade')
+        milestone.update!(certificate_style: 'diploma')
+
+        get celebrate_milestones_organization_path(organization)
+
+        expect(response.body).to include('data-certificate-style="diploma"')
+        expect(response.body).not_to include('data-certificate-style="arcade"')
       end
 
-      it 'sets wall_badge view' do
+      it 'shows a one-line meaning snippet on each mini certificate' do
+        ability1.update!(milestone_1_description: 'Can explain **core concepts** to a new teammate.')
+
+        get celebrate_milestones_organization_path(organization)
+
+        expect(response.body).to include('milestone-certificate__snippet')
+        expect(response.body).to include('Can explain core concepts to a new teammate.')
+      end
+
+      MilestoneCertificates::Context::STYLES.each do |style|
+        it "renders the #{style.label} wall with every card in that style" do
+          milestone.update!(certificate_style: (style.key == 'classic' ? 'sticker' : 'classic'))
+
+          get celebrate_milestones_organization_path(organization, view: "wall_#{style.key}")
+
+          expect(response).to be_successful
+          expect(assigns(:current_view)).to eq("wall_#{style.key}")
+          expect(response.body).to include(%(data-wall-style="#{style.key}"))
+          expect(response.body).to include(%(data-certificate-style="#{style.key}"))
+          expect(response.body).to include("Wall (#{style.label})")
+        end
+      end
+
+      it 'maps the legacy wall view to the recipient-style wall' do
+        get celebrate_milestones_organization_path(organization, view: 'wall')
+        expect(assigns(:current_view)).to eq('wall_recipient')
+      end
+
+      it 'maps the retired Badge wall to the recipient-style wall' do
         get celebrate_milestones_organization_path(organization, view: 'wall_badge')
-        expect(assigns(:current_view)).to eq('wall_badge')
-        expect(response.body).to include('wall_badge')
+        expect(assigns(:current_view)).to eq('wall_recipient')
+        expect(response.body).not_to include('data-certificate-style="badge"')
       end
 
-      it 'sets wall_confetti view' do
-        get celebrate_milestones_organization_path(organization, view: 'wall_confetti')
-        expect(assigns(:current_view)).to eq('wall_confetti')
-        expect(response.body).to include('wall_confetti')
+      it 'maps the legacy cards view to the recipient-style wall' do
+        get celebrate_milestones_organization_path(organization, view: 'cards')
+        expect(assigns(:current_view)).to eq('wall_recipient')
       end
 
-      it 'sets table view' do
+      %w[wall_trophy wall_confetti].each do |legacy|
+        it "keeps the legacy #{legacy} view as the matching certificate-style wall" do
+          get celebrate_milestones_organization_path(organization, view: legacy)
+          expect(assigns(:current_view)).to eq(legacy)
+          expect(response.body).to include(%(data-certificate-style="#{legacy.delete_prefix('wall_')}"))
+        end
+      end
+
+      it 'falls back to the recipient-style wall for an unknown view' do
+        get celebrate_milestones_organization_path(organization, view: 'nonsense')
+        expect(assigns(:current_view)).to eq('wall_recipient')
+      end
+
+      it 'sets table view with a certificate link' do
         get celebrate_milestones_organization_path(organization, view: 'table')
         expect(assigns(:current_view)).to eq('table')
-        expect(response.body).to include('table')
+        expect(response.body).to include('View certificate')
+        expect(response.body).to include(certificate_organization_teammate_milestone_path(organization, milestone))
+        expect(response.body).not_to include('milestone-certificate--mini')
       end
 
-      it 'sets list view' do
+      it 'sets list view with a certificate link' do
         get celebrate_milestones_organization_path(organization, view: 'list')
         expect(assigns(:current_view)).to eq('list')
-        expect(response.body).to include('list')
+        expect(response.body).to include('View certificate')
+        expect(response.body).not_to include('milestone-certificate--mini')
       end
 
       it 'supports viewStyle parameter' do
-        get celebrate_milestones_organization_path(organization, viewStyle: 'wall_badge')
-        expect(assigns(:current_view)).to eq('wall_badge')
+        get celebrate_milestones_organization_path(organization, viewStyle: 'wall_diploma')
+        expect(assigns(:current_view)).to eq('wall_diploma')
       end
 
       it 'prefers view over viewStyle' do
-        get celebrate_milestones_organization_path(organization, view: 'wall_trophy', viewStyle: 'wall_badge')
+        get celebrate_milestones_organization_path(organization, view: 'wall_trophy', viewStyle: 'wall_diploma')
         expect(assigns(:current_view)).to eq('wall_trophy')
       end
     end
@@ -624,25 +741,85 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       it 'sets overview spotlight' do
         get celebrate_milestones_organization_path(organization, spotlight: 'overview')
         expect(assigns(:current_spotlight)).to eq('overview')
-        expect(response.body).to include('overview')
+        expect(response.body).to include('Milestone Overview')
+        expect(response.body).to include('Total Milestones')
+        expect(response.body).to include('People Celebrated')
+        expect(response.body).to include('Recent (30 days)')
+        expect(response.body).not_to include('Level 5 Achievements')
       end
 
-      it 'sets high_achievers spotlight' do
-        get celebrate_milestones_organization_path(organization, spotlight: 'high_achievers')
-        expect(assigns(:current_spotlight)).to eq('high_achievers')
-        expect(response.body).to include('high_achievers')
+      it 'shows this quarter\'s Level Ups' do
+        travel_to(Date.current.beginning_of_quarter + 20.days) do
+          create(:teammate_milestone,
+                 teammate: teammate3,
+                 ability: ability2,
+                 milestone_level: 2,
+                 published_at: Time.current,
+                 published_by_teammate: certifier_teammate,
+                 certifying_teammate: certifier_teammate,
+                 attained_at: 2.days.ago)
+
+          get celebrate_milestones_organization_path(organization, spotlight: 'quarter_level_ups')
+
+          expect(assigns(:current_spotlight)).to eq('quarter_level_ups')
+          expect(response.body).to include('spotlight-quarter-level-ups')
+          expect(response.body).to include('This quarter&#39;s Level Ups')
+          expect(response.body).to include('Charlie Brown')
+          expect(response.body).to include('leveled up to')
+        end
       end
 
-      it 'sets level_5 spotlight' do
-        get celebrate_milestones_organization_path(organization, spotlight: 'level_5')
-        expect(assigns(:current_spotlight)).to eq('level_5')
-        expect(response.body).to include('level_5')
+      it 'shows the Level 4 & 5 Hall of Fame across all time' do
+        create(:teammate_milestone,
+               teammate: teammate3,
+               ability: ability1,
+               milestone_level: 4,
+               published_at: Time.current,
+               published_by_teammate: certifier_teammate,
+               certifying_teammate: certifier_teammate,
+               attained_at: 2.years.ago)
+
+        get celebrate_milestones_organization_path(organization, spotlight: 'hall_of_fame')
+
+        expect(assigns(:current_spotlight)).to eq('hall_of_fame')
+        expect(response.body).to include('spotlight-hall-of-fame')
+        expect(response.body).to include('Level 4 &amp; 5 Hall of Fame')
+        expect(response.body).to include('Bob Jones')
+        expect(response.body).to include('Charlie Brown')
+        expect(response.body).to include('★★★★★')
       end
 
-      it 'sets recent spotlight' do
-        get celebrate_milestones_organization_path(organization, spotlight: 'recent')
-        expect(assigns(:current_spotlight)).to eq('recent')
-        expect(response.body).to include('recent')
+      it 'shows abilities in motion with goal and award counts' do
+        goal = create(:goal, owner: teammate1, creator: teammate1, title: 'Learn more Ruby')
+        GoalAssociation.create!(goal: goal, associable: ability1)
+
+        get celebrate_milestones_organization_path(organization, spotlight: 'abilities_in_motion')
+
+        expect(assigns(:current_spotlight)).to eq('abilities_in_motion')
+        expect(response.body).to include('spotlight-abilities-in-motion')
+        expect(response.body).to include('Teammates with open goals')
+        expect(response.body).to include('Ruby Programming')
+        expect(response.body).to include(organization_ability_path(organization, ability1))
+      end
+
+      it 'shows top awarders and co-signers' do
+        get celebrate_milestones_organization_path(organization, spotlight: 'top_awarders')
+
+        expect(assigns(:current_spotlight)).to eq('top_awarders')
+        expect(response.body).to include('spotlight-top-awarders')
+        expect(response.body).to include('Top awarders')
+        expect(response.body).to include('Top co-signers')
+        expect(response.body).to include(certifier_teammate.person.display_name)
+        expect(response.body).to include('3 awards')
+        expect(response.body).to include('No co-signs in this timeframe yet.')
+      end
+
+      %w[high_achievers level_5 recent].each do |retired|
+        it "falls back to the overview for the retired #{retired} spotlight" do
+          get celebrate_milestones_organization_path(organization, spotlight: retired)
+          expect(assigns(:current_spotlight)).to eq('overview')
+          expect(response.body).to include('Milestone Overview')
+        end
       end
     end
 
@@ -693,9 +870,9 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       it 'combines filters with view style' do
         get celebrate_milestones_organization_path(organization,
                                                    ability: ability1.id,
-                                                   view: 'wall_badge')
+                                                   view: 'wall_minimal')
         
-        expect(assigns(:current_view)).to eq('wall_badge')
+        expect(assigns(:current_view)).to eq('wall_minimal')
         milestones = assigns(:recent_milestones)
         expect(milestones).to include(milestone1)
       end
@@ -838,12 +1015,12 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
                                                                 person: person1.id,
                                                                 sort: 'attained_at',
                                                                 direction: 'asc',
-                                                                view: 'wall_badge',
-                                                                spotlight: 'high_achievers')
+                                                                view: 'wall_minimal',
+                                                                spotlight: 'hall_of_fame')
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('wall_badge')
-      expect(response.body).to include('high_achievers')
+      expect(response.body).to match(/id="view_wall_minimal"[^>]*checked/)
+      expect(response.body).to match(/id="spotlight_hall_of_fame"[^>]*checked/)
       expect(response.body).to include('attained_at')
       expect(assigns(:current_sort)).to eq('attained_at')
       expect(assigns(:current_direction)).to eq('asc')
@@ -861,11 +1038,16 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
     it 'displays all view style options' do
       get customize_view_organization_teammate_milestones_path(organization)
       
-      expect(response.body).to include('Table View')
-      expect(response.body).to include('List View')
-      expect(response.body).to include('Wall View (Trophy)')
-      expect(response.body).to include('Wall View (Badge)')
-      expect(response.body).to include('Wall View (Confetti)')
+      expect(response.body).to include('Table')
+      expect(response.body).to include('List')
+      expect(response.body).to include('Wall (Recipient&#39;s style)')
+      MilestoneCertificates::Context::STYLES.each do |style|
+        expect(response.body).to include("Wall (#{style.label})")
+        expect(response.body).to include(%(id="view_wall_#{style.key}"))
+      end
+      expect(response.body).not_to include('Wall (Badge)')
+      style_positions = %w[classic photo minimal confetti sticker arcade trophy diploma].map { |key| response.body.index(%(id="view_wall_#{key}")) }
+      expect(style_positions).to eq(style_positions.sort)
     end
 
     it 'displays all filter options' do
@@ -896,10 +1078,12 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       get customize_view_organization_teammate_milestones_path(organization)
       
       expect(response.body).to include('Milestone Overview')
-      expect(response.body).to include('High Achievers')
-      expect(response.body).to include('Level 5 Achievements')
-      expect(response.body).to include('Recent Milestones')
+      expect(response.body).to include('This quarter&#39;s Level Ups')
+      expect(response.body).to include('Level 4 &amp; 5 Hall of Fame')
+      expect(response.body).to include('Abilities in motion')
+      expect(response.body).to include('Top awarders &amp; co-signers')
       expect(response.body).to include('No Spotlight')
+      expect(response.body).not_to include('High Achievers')
     end
 
     it 'shows available abilities in the filter dropdown' do
@@ -932,19 +1116,24 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       get customize_view_organization_teammate_milestones_path(organization,
                                                                 view: 'wall_confetti',
                                                                 sort: 'milestone_level_desc',
-                                                                spotlight: 'level_5')
+                                                                spotlight: 'top_awarders')
 
-      expect(response.body).to include('wall_confetti')
-      expect(response.body).to include('level_5')
+      expect(response.body).to match(/id="view_wall_confetti"[^>]*checked/)
+      expect(response.body).to match(/id="spotlight_top_awarders"[^>]*checked/)
       expect(assigns(:current_sort)).to eq('milestone_level')
       expect(assigns(:current_direction)).to eq('desc')
     end
 
-    it 'defaults to wall_badge view when no view specified' do
+    it 'defaults to the recipient-style wall when no view specified' do
       get customize_view_organization_teammate_milestones_path(organization)
-      
-      # Check that wall_badge is selected by default
-      expect(response.body).to match(/id="view_wall_badge"[^>]*checked/)
+
+      expect(response.body).to match(/id="view_wall_recipient"[^>]*checked/)
+    end
+
+    it 'explains the private filter stays inside privacy boundaries' do
+      get customize_view_organization_teammate_milestones_path(organization)
+
+      expect(response.body).to include('Private shows only the unpublished milestones you can already see.')
     end
 
     it 'defaults to overview spotlight when no spotlight specified' do
@@ -959,16 +1148,16 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
     it 'redirects to celebrate_milestones with view params' do
       patch update_view_organization_teammate_milestones_path(organization),
             params: {
-              view: 'wall_badge',
+              view: 'wall_minimal',
               sort: 'attained_at_desc',
-              spotlight: 'high_achievers'
+              spotlight: 'hall_of_fame'
             }
       
       expect(response).to have_http_status(:redirect)
       expect(response.location).to include(celebrate_milestones_organization_path(organization))
-      expect(response.location).to include('view=wall_badge')
+      expect(response.location).to include('view=wall_minimal')
       expect(response.location).to include('sort=attained_at_desc')
-      expect(response.location).to include('spotlight=high_achievers')
+      expect(response.location).to include('spotlight=hall_of_fame')
     end
 
     it 'redirects with filter params' do
@@ -999,7 +1188,7 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
             params: {
               view: 'table',
               sort: 'person_name_asc',
-              spotlight: 'recent',
+              spotlight: 'quarter_level_ups',
               ability: ability1.id,
               milestone_level: 2,
               timeframe: 'this_week',
@@ -1011,7 +1200,7 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       location = response.location
       expect(location).to include('view=table')
       expect(location).to include('sort=person_name_asc')
-      expect(location).to include('spotlight=recent')
+      expect(location).to include('spotlight=quarter_level_ups')
       expect(location).to include("ability=#{ability1.id}")
       expect(location).to include('milestone_level=2')
       expect(location).to include('timeframe=this_week')
