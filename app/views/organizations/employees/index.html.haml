@@ -32,6 +32,10 @@
     %i.bi.bi-sliders.me-2
     Customize View
 
+- teammate_tools = []
+- teammate_tools << { label: "Talent Density", path: organization_talent_density_path(@organization), icon: "bi-people", summary: "Private keeper-test stances for a manager's team." } if policy(@organization).talent_density?
+= render "shared/object_tools_row", object_label: "teammate", tools: teammate_tools
+
 / Spotlight Section — body when a spotlight is selected; footer always kept
 - filter_pills = Employees::IndexFilterDisplay.pills(organization: @organization, params: params)
 - customize_params = params.except(:controller, :action, :page).permit!.to_h

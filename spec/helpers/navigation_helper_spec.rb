@@ -494,7 +494,7 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(section[:section]).to eq('admin')
       end
 
-      it 'includes Admin section with org essentials: Aspirational Values, Position Comparison, Preferences' do
+      it 'includes Admin section with org essentials: Aspirational Values and Preferences (without Position Comparison)' do
         structure = helper.navigation_structure
         section = structure.find { |item| item[:label] == 'Admin' && item[:section] == 'admin' }
         expect(section).to be_present
@@ -502,7 +502,7 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).to include('Aspirational Values')
         expect(labels).not_to include('Departments')
         expect(labels).not_to include('Teams')
-        expect(labels).to include('Position Comparison')
+        expect(labels).not_to include('Position Comparison')
         expect(labels.any? { |l| l&.end_with?(' Preferences') }).to be true
       end
 
@@ -518,30 +518,12 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).not_to include('Check-ins Health')
       end
 
-      it 'includes Beta section with Insights, Eligibility Requirements, Position Suggestions, and remaining Beta pages' do
+      it 'leaves Beta section empty now that Beta destinations have object homes' do
         structure = helper.navigation_structure
         section = structure.find { |item| item[:label] == 'Beta' }
         expect(section).to be_present
         expect(section[:section]).to eq('beta')
-        labels = section[:items].map { |item| item[:label] }
-        expect(labels).not_to include('OG Academy')
-        expect(labels).to include('Insights')
-        expect(labels).not_to include('Meeting transcripts')
-        expect(labels).not_to include('Position Comparison')
-        expect(labels).to include('Eligibility Requirements')
-        expect(labels).not_to include('Goal Impact Scanner')
-        expect(labels).not_to include('Goals Hierarchy Map')
-        expect(labels).to include('Position Suggestions')
-        expect(labels).to include('Talent Density')
-        expect(labels).not_to include('Coach Inbox')
-        expect(labels).not_to include('MAAP Cleanup Inbox')
-        expect(labels).to include('Suggest MAAP changes')
-        expect(labels).not_to include("#{person.casual_name}'s Dashboard")
-        expect(labels).not_to include('Start Here')
-        expect(labels).not_to include('Something Interesting')
-        expect(labels).not_to include('Notifications')
-        expect(labels).not_to include('My Growth')
-        expect(labels).not_to include('Bulk award milestones')
+        expect(section[:items]).to eq([])
       end
 
       it 'includes OG Academy top-level, Dashboard, and Inboxes as standalone nav links' do

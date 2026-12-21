@@ -42,6 +42,10 @@
     %i.bi.bi-sliders.me-2
     Customize View
 
+- seat_tools = []
+- seat_tools << { label: "Suggest MAAP changes", path: organization_seat_suggestion_path(organization), icon: "bi-chat-dots", summary: "Chat to draft Seat, Assignment, or Ability change proposals." } if policy(organization).seat_suggestion?
+= render "shared/object_tools_row", object_label: "seat", tools: seat_tools
+
 -# Authorization Debug Section
 - if params[:debug] == 'true' && @debug_data
   .alert.alert-secondary.mt-3

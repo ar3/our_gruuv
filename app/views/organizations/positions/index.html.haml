@@ -21,9 +21,17 @@
 
 - content_for :header_action do
   - customize_params = params.except(:controller, :action, :page).permit!.to_h
-  = render "shared/index_more_actions",
-           customize_path: customize_view_organization_positions_path(@organization, customize_params),
-           actions: positions_index_other_actions(@organization)
+  = link_to customize_view_organization_positions_path(@organization, customize_params), class: "btn btn-outline-secondary" do
+    %i.bi.bi-sliders.me-2
+    Customize View
+
+/ Object tools callout
+- position_tools = []
+- position_tools << { label: "Eligibility Requirements", path: organization_eligibility_requirements_path(@organization), icon: "bi-check2-circle", summary: "Check whether a teammate meets the eligibility requirements for a position." } if policy(:eligibility_requirement).index?
+- position_tools << { label: "Position Comparison", path: organization_position_comparison_path(@organization), icon: "bi-layout-split", summary: "Compare assignments, abilities, and expectations across positions side by side." } if policy(:eligibility_requirement).index?
+- position_tools << { label: "Position Suggestions", path: organization_position_suggestions_path(@organization), icon: "bi-chat-left-quote", summary: "Collect and review teammate suggestions on position expectations." } if policy(PositionSuggestion).index?
+- position_tools.concat(positions_index_other_actions(@organization))
+= render "shared/object_tools_row", object_label: "position", tools: position_tools
 
 / Spotlight Section — body when a spotlight is selected; footer always kept
 - filter_pills = Positions::IndexFilterDisplay.pills(organization: @organization, params: params)

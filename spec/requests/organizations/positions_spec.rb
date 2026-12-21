@@ -53,17 +53,17 @@ RSpec.describe 'Organizations::Positions', type: :request do
       expect(positions).to include(position_v1, position_v1_2, position_v2, position_v0)
     end
 
-    it 'renders More actions with Customize View, Position levels, and downloads for employed teammates' do
+    it 'renders Customize View in the header and Other position tools callout with levels and downloads for employed teammates' do
       teammate = person.company_teammates.find_by!(organization: organization)
       teammate.update!(first_employed_at: 1.year.ago, last_terminated_at: nil)
 
       get organization_positions_path(organization)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include('More actions')
+      expect(response.body).not_to include('More actions')
       expect(response.body).to include('Customize View')
       expect(response.body).to include(customize_view_organization_positions_path(organization))
-      expect(response.body).not_to include('Other actions')
+      expect(response.body).to include('Other position tools:')
       expect(response.body).to include('Position levels')
       expect(response.body).to include(organization_position_major_levels_path(organization))
       expect(response.body).to include('Download positions (CSV)')

@@ -1,0 +1,17 @@
+-# Visible "Other {object} tools:" callout on object List pages.
+-# locals: object_label (e.g. "position"), tools (array of { label:, path:, icon: nil, summary: nil })
+- visible_tools = Array(tools).compact
+- if visible_tools.any?
+  .context-callout.object-tools-callout.mb-4{role: "navigation", "aria-label" => "Other #{object_label} tools"}
+    %span.fw-bold.me-2 Other #{object_label} tools:
+    - visible_tools.each_with_index do |tool, index|
+      - if index.positive?
+        %span.text-muted.mx-1{"aria-hidden" => "true"} ·
+      - link_opts = { class: "link-secondary text-nowrap" }
+      - if tool[:summary].present?
+        - link_opts[:title] = tool[:summary]
+        - link_opts[:data] = { bs_toggle: "tooltip", bs_placement: "top" }
+      = link_to tool[:path], **link_opts do
+        - if tool[:icon].present?
+          %i.bi.me-1{class: tool[:icon]}
+        = tool[:label]

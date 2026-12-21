@@ -4,7 +4,7 @@
 - content_for :title, "Talent Density"
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Talent Density", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Teammates", url: organization_employees_path(@organization) }, { label: "Talent Density", url: nil }])
 
 - content_for :header do
   .d-flex.align-items-center.gap-2.flex-wrap

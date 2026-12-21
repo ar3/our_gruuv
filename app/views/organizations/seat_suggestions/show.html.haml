@@ -2,7 +2,7 @@
 - content_for :title, "Suggest MAAP changes"
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Suggest MAAP changes", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Seats", url: organization_seats_path(@organization) }, { label: "Suggest MAAP changes", url: nil }])
 
 - content_for :header do
   .d-flex.align-items-center.gap-2.flex-wrap

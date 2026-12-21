@@ -441,13 +441,6 @@ module NavigationHelper
             coming_soon: false
           },
           {
-            label: 'Position Comparison',
-            icon: 'bi-layout-split',
-            path: organization_position_comparison_path(current_organization),
-            policy_check: -> { policy(:eligibility_requirement).index? },
-            coming_soon: false
-          },
-          {
             label: "#{current_company.name} Preferences",
             icon: 'bi-sliders',
             path: edit_organization_company_preference_path(current_organization),
@@ -509,50 +502,7 @@ module NavigationHelper
         label: 'Beta',
         icon: 'bi-lightning',
         section: 'beta',
-        items: [
-          {
-            label: 'Insights',
-            icon: 'bi-bar-chart-line',
-            path: organization_insights_path(current_organization),
-            policy_check: -> { policy(current_company).show? },
-            coming_soon: false
-          },
-          {
-            label: 'Eligibility Requirements',
-            icon: 'bi-check2-circle',
-            path: organization_eligibility_requirements_path(current_organization),
-            policy_check: -> { policy(:eligibility_requirement).index? },
-            coming_soon: false
-          },
-          {
-            label: 'Assignment Experience Survey',
-            icon: 'bi-clipboard2-check',
-            path: organization_assignment_survey_path(current_organization),
-            policy_check: -> { current_company_teammate&.employed? && policy(current_company).show? },
-            coming_soon: false
-          },
-          {
-            label: 'Position Suggestions',
-            icon: 'bi-chat-left-quote',
-            path: organization_position_suggestions_path(current_organization),
-            policy_check: -> { policy(PositionSuggestion).index? },
-            coming_soon: false
-          },
-          {
-            label: 'Talent Density',
-            icon: 'bi-people',
-            path: organization_talent_density_path(current_organization),
-            policy_check: -> { policy(current_organization).talent_density? },
-            coming_soon: false
-          },
-          {
-            label: 'Suggest MAAP changes',
-            icon: 'bi-chat-dots',
-            path: organization_seat_suggestion_path(current_organization),
-            policy_check: -> { policy(current_organization).seat_suggestion? },
-            coming_soon: false
-          }
-        ]
+        items: []
       },
       {
         label: 'Help Improve OG',

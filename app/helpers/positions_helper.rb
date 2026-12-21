@@ -147,17 +147,20 @@ module PositionsHelper
       {
         label: "Position levels",
         path: organization_position_major_levels_path(organization),
-        icon: "bi-layers"
+        icon: "bi-layers",
+        summary: "View and manage major and minor position levels."
       },
       {
-        label: "Proposed Title creates",
+        label: "Proposed Titles",
         path: organization_maap_title_creates_path(organization),
-        icon: "bi-lightbulb"
+        icon: "bi-lightbulb",
+        summary: "Review proposed new titles awaiting approval."
       },
       {
-        label: "Proposed Position creates",
+        label: "Proposed Positions",
         path: organization_maap_position_creates_path(organization),
-        icon: "bi-lightbulb"
+        icon: "bi-lightbulb",
+        summary: "Review proposed new positions awaiting approval."
       }
     ]
 
@@ -167,12 +170,14 @@ module PositionsHelper
           {
             label: "Download positions (CSV)",
             path: download_organization_bulk_downloads_path(organization, type: "positions"),
-            icon: "bi-download"
+            icon: "bi-download",
+            summary: "Export all positions as a CSV file."
           },
           {
             label: "Download titles (CSV)",
             path: download_organization_bulk_downloads_path(organization, type: "titles"),
-            icon: "bi-download"
+            icon: "bi-download",
+            summary: "Export all titles as a CSV file."
           }
         ]
       )

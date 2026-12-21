@@ -1,3 +1,6 @@
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Positions", url: organization_positions_path(@organization) }, { label: "Eligibility Requirements", url: nil }])
+
 - content_for :header do
   %h1 Eligibility Requirements
 
