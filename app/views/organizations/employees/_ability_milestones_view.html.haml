@@ -1,0 +1,55 @@
+- if @selected_ability.nil?
+  .alert.alert-info{role: "alert"}
+    %i.bi.bi-info-circle.me-2
+    Select an ability filter to view teammate milestones in this table.
+    = link_to "Choose an ability in Customize View", customize_view_organization_employees_path(@organization, params.except(:controller, :action, :page).permit!.to_h), class: "alert-link ms-1"
+- else
+  - row_data_map = @ability_coverage&.row_data_by_teammate_id || {}
+  .table-responsive
+    %table.table.table-hover.align-middle
+      %thead
+        %tr
+          %th Teammate
+          %th Highest Milestone
+          %th.text-nowrap Attained
+          %th Required by Role
+          %th Status
+          %th Manager
+      %tbody
+        - @filtered_and_paginated_teammates.each do |teammate|
+          - row = row_data_map[teammate.id]
+          - milestone = row&.milestone
+          - required_level = row&.required_level
+          - status = row&.status
+          - manager = row&.manager
+          %tr
+            %td
+              = link_to teammate.person.display_name, internal_organization_company_teammate_path(@organization, teammate), class: "text-decoration-none fw-semibold"
+              %br
+              %small.text-muted= teammate_current_title(teammate)
+            %td
+              - if milestone
+                %span.badge.text-bg-primary M#{milestone.milestone_level}
+                %small.text-muted.ms-1= milestone_level_display(milestone.milestone_level)
+              - else
+                %span.text-muted —
+            %td.text-muted.small.text-nowrap
+              = milestone&.attained_at ? l(milestone.attained_at, format: :long) : "—"
+            %td
+              - if required_level
+                %span.badge.text-bg-light.border M#{required_level}
+              - else
+                %span.text-muted.small Not required
+            %td
+              - case status
+              - when :meets
+                %span.badge.text-bg-success Meets
+              - when :below
+                %span.badge.text-bg-warning Below
+              - else
+                %span.text-muted.small —
+            %td
+              - if manager
+                = link_to manager.person.casual_name, internal_organization_company_teammate_path(@organization, manager), class: "text-decoration-none"
+              - else
+                %span.text-muted —

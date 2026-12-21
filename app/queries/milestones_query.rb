@@ -140,7 +140,7 @@ class MilestonesQuery
     TeammateMilestone.effective
                      .joins(:ability, :company_teammate, :certifying_teammate)
                      .where(abilities: { company_id: @organization.id })
-                     .includes(:ability, company_teammate: :person, certifying_teammate: :person)
+                     .includes(:ability, company_teammate: [:person, :organization], certifying_teammate: :person)
   end
 
   # Celebrations default to published milestones. Private ones only show to viewers who may see each.

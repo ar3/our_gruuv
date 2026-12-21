@@ -114,6 +114,22 @@
             .form-check
               = check_box_tag 'permission[]', 'billing', @current_filters[:permission]&.include?('billing'), class: 'form-check-input', id: 'perm_billing'
               = label_tag 'perm_billing', 'Manage Billing', class: 'form-check-label'
+
+          .mb-3
+            %label.form-label{for: "filter_ability_id"} Ability Milestone
+            .row.g-2
+              .col-md-8
+                = select_tag :ability_id,
+                             abilities_grouped_options_for_select(@abilities, @current_filters[:ability_id]),
+                             include_blank: "Any ability",
+                             class: "form-select",
+                             id: "filter_ability_id"
+              .col-md-4
+                - level_options = (1..5).map { |lvl| ["M#{lvl}+ (#{milestone_level_display(lvl)})", lvl.to_s] }
+                = select_tag :min_milestone_level,
+                             options_for_select(level_options, @current_filters[:min_milestone_level] || "1"),
+                             class: "form-select",
+                             id: "filter_min_milestone_level"
   .row
     .col-md-4
       .mb-4
@@ -156,6 +172,9 @@
           .form-check
             = radio_button_tag 'view', 'managers_view', @current_view == 'managers_view', class: 'form-check-input', id: 'view_managers_view'
             = label_tag 'view_managers_view', "Manager's View", class: 'form-check-label'
+          .form-check
+            = radio_button_tag 'view', 'ability_milestones', @current_view == 'ability_milestones', class: 'form-check-input', id: 'view_ability_milestones'
+            = label_tag 'view_ability_milestones', 'Ability Milestones', class: 'form-check-label'
           - can_manage_employment = policy(@organization).manage_employment?
           - if can_manage_employment
             .form-check
@@ -196,6 +215,9 @@
           .form-check
             = radio_button_tag 'spotlight', 'manager_lite', @current_spotlight == 'manager_lite', class: 'form-check-input', id: 'spotlight_manager_lite'
             = label_tag 'spotlight_manager_lite', 'Manager Lite', class: 'form-check-label'
+          .form-check
+            = radio_button_tag 'spotlight', 'ability_coverage', @current_spotlight == 'ability_coverage', class: 'form-check-input', id: 'spotlight_ability_coverage'
+            = label_tag 'spotlight_ability_coverage', 'Ability Coverage', class: 'form-check-label'
           .form-check
             = radio_button_tag 'spotlight', 'none', @current_spotlight == 'none', class: 'form-check-input', id: 'spotlight_none'
             = label_tag 'spotlight_none', 'No Spotlight', class: 'form-check-label'

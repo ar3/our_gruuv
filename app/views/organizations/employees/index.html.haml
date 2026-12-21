@@ -57,6 +57,8 @@
             = render "organizations/employees/spotlights/manager_lite"
           - when "employee_health_overview"
             = render "organizations/employees/spotlights/employee_health_overview"
+          - when "ability_coverage"
+            = render "organizations/employees/spotlights/ability_coverage"
           - else
             = render "organizations/employees/spotlights/teammates_overview"
       .card-footer.bg-light
@@ -150,6 +152,8 @@
         = render 'organizations/employees/list_view'
       - when 'start_page'
         = render 'organizations/employees/start_page_view'
+      - when 'ability_milestones'
+        = render 'organizations/employees/ability_milestones_view'
       - else
         = render 'organizations/employees/table_view'
       

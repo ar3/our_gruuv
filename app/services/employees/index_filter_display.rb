@@ -42,12 +42,13 @@ module Employees
     def pills
       result = []
       result.concat(status_pills)
+      result.concat(ability_pills)
       result.concat(manager_pills)
       result.concat(department_pills)
       result.concat(permission_pills)
 
       leftover = @params.keys.map(&:to_s) - NON_FILTER_KEYS -
-                 %w[status manager_teammate_id department_id permission]
+                 %w[status ability_id min_milestone_level manager_teammate_id department_id permission]
       leftover.each do |key|
         value = @params[key]
         next if value.blank?
@@ -84,6 +85,22 @@ module Employees
       statuses.map do |status|
         Pill.new(key: "status:#{status}", label: STATUS_LABELS.fetch(status, status.humanize))
       end
+    end
+
+    def ability_pills
+      raw = @params[:ability_id]
+      return [] if raw.blank?
+
+      id = raw.to_i
+      return [] if id.zero?
+
+      ability = @organization.abilities.find_by(id: id) || Ability.find_by(id: id)
+      return [] unless ability
+
+      min_level = @params[:min_milestone_level].to_i
+      min_level = 1 unless min_level.between?(1, 5)
+
+      [Pill.new(key: "ability_id:#{id}:#{min_level}", label: "Ability: #{ability.name} (M#{min_level}+)")]
     end
 
     def manager_pills

@@ -296,8 +296,9 @@ module TeammateHelper
     end
   end
 
-  def person_profile_image(person, teammate: nil, size: 48)
-    profile_url = person.canonical_profile_image_url(teammate: teammate)
+  # Pass `profile_url:` (from Person.canonical_profile_image_urls_for) to skip the per-person lookup.
+  def person_profile_image(person, teammate: nil, size: 48, profile_url: :lookup)
+    profile_url = person.canonical_profile_image_url(teammate: teammate) if profile_url == :lookup
 
     if profile_url.present?
       image_tag profile_url,

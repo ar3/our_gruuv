@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 class CompanyTeammatesQuery
-  SORT_FIELDS = %w[name status organization employment_date].freeze
+  SORT_FIELDS = %w[name status organization employment_date milestone_level].freeze
   DEFAULT_SORT_FIELD = "name"
   VIEW_STYLES = %w[
-    table cards list start_page managers_view check_in_status vertical_hierarchy
+    table cards list start_page managers_view check_in_status vertical_hierarchy ability_milestones
   ].freeze
   SPOTLIGHTS = %w[
     teammates_overview teammate_tenures employee_locations manager_distribution
-    employee_health_overview manager_lite manager_overview none
+    employee_health_overview manager_lite manager_overview ability_coverage none
   ].freeze
 
   # Only combined keys that are not also valid SORT_FIELDS. Bare field names
@@ -32,11 +32,12 @@ class CompanyTeammatesQuery
     teammates = filter_by_permissions(teammates)
     teammates = filter_by_manager_relationship(teammates)
     teammates = filter_by_department(teammates)
+    teammates = filter_by_ability(teammates)
     teammates = apply_sort(teammates)
-    # Ensure distinct to avoid duplicates from joins (e.g., manager filter)
-    # Note: Status filtering is complex and requires Array conversion
-    # This should be applied after pagination in the controller
-    teammates.distinct
+    # Ensure distinct to avoid duplicates from joins (e.g., manager filter).
+    # milestone_level sort uses a 1:1 grouped LEFT JOIN and ORDER BY on joined columns,
+    # which cannot be combined with SELECT DISTINCT teammates.* in Postgres.
+    current_sort_field == "milestone_level" ? teammates : teammates.distinct
   end
 
   def call_with_status_filter
@@ -63,6 +64,11 @@ class CompanyTeammatesQuery
     if params[:department_id].present?
       department_ids = Array(params[:department_id])
       filters[:department_id] = department_ids.map(&:to_s)
+    end
+    if params[:ability_id].present?
+      filters[:ability_id] = params[:ability_id].to_s
+      min_level = params[:min_milestone_level].to_i
+      filters[:min_milestone_level] = min_level.between?(1, 5) ? min_level.to_s : "1"
     end
     filters
   end
@@ -227,6 +233,23 @@ class CompanyTeammatesQuery
     teammates.where(organization_id: all_org_ids)
   end
 
+  def filter_by_ability(teammates)
+    return teammates unless params[:ability_id].present?
+
+    ability_id = params[:ability_id].to_i
+    return teammates if ability_id.zero?
+
+    min_level = params[:min_milestone_level].to_i
+    min_level = 1 unless min_level.between?(1, 5)
+
+    holder_ids = TeammateMilestone
+      .where(ability_id: ability_id)
+      .where("milestone_level >= ?", min_level)
+      .select(:teammate_id)
+
+    teammates.where(id: holder_ids)
+  end
+
   def sort_field_and_direction
     @sort_field_and_direction ||= begin
       raw = params[:sort].to_s
@@ -243,7 +266,7 @@ class CompanyTeammatesQuery
 
   def default_direction_for(field)
     case field
-    when "employment_date" then "desc"
+    when "employment_date", "milestone_level" then "desc"
     else "asc"
     end
   end
@@ -254,6 +277,21 @@ class CompanyTeammatesQuery
     dir_sql = descending ? "DESC" : "ASC"
 
     case field
+    when "milestone_level"
+      ability_id = params[:ability_id].to_i
+      if ability_id.positive?
+        join_sql = ActiveRecord::Base.sanitize_sql_array([
+          "LEFT JOIN (SELECT teammate_id, MAX(milestone_level) AS max_milestone_level, MAX(attained_at) AS max_attained_at " \
+          "FROM teammate_milestones WHERE ability_id = ? GROUP BY teammate_id) ability_ms " \
+          "ON ability_ms.teammate_id = teammates.id",
+          ability_id
+        ])
+        teammates.joins(:person)
+                 .joins(join_sql)
+                 .order(Arel.sql("ability_ms.max_milestone_level #{dir_sql} NULLS LAST, ability_ms.max_attained_at DESC NULLS LAST, people.last_name ASC, people.first_name ASC"))
+      else
+        teammates.joins(:person).order(Arel.sql("people.last_name #{dir_sql}, people.first_name #{dir_sql}"))
+      end
     when "name"
       teammates.joins(:person).order(Arel.sql("people.last_name #{dir_sql}, people.first_name #{dir_sql}"))
     when "status"

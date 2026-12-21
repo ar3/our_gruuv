@@ -100,10 +100,16 @@ RSpec.describe Person, type: :model do
       expect(person.reload.unique_textable_phone_number).to be_nil
     end
 
-    it 'preserves valid phone numbers' do
+    it 'preserves valid E.164 phone numbers' do
+      person.unique_textable_phone_number = '+15551234567'
+      person.save!
+      expect(person.reload.unique_textable_phone_number).to eq('+15551234567')
+    end
+
+    it 'adds the US country code to a "+" and 10-digit number' do
       person.unique_textable_phone_number = '+1234567890'
       person.save!
-      expect(person.reload.unique_textable_phone_number).to eq('+1234567890')
+      expect(person.reload.unique_textable_phone_number).to eq('+11234567890')
     end
 
     it 'preserves nil phone numbers' do
@@ -329,6 +335,48 @@ RSpec.describe Person, type: :model do
       it 'prefers Slack globally before teammate non-Slack image' do
         expect(person.canonical_profile_image_url(teammate: teammate_context)).to eq('https://example.com/slack.jpg')
       end
+    end
+  end
+
+  describe '.canonical_profile_image_urls_for' do
+    let(:org1) { create(:organization, :company) }
+    let(:org2) { create(:organization, :company) }
+    let(:slack_person) { create(:person) }
+    let(:jira_person) { create(:person) }
+    let(:asana_person) { create(:person) }
+    let(:blank_person) { create(:person) }
+
+    before do
+      slack_context = create(:teammate, person: slack_person, organization: org1)
+      slack_other = create(:teammate, person: slack_person, organization: org2)
+      create(:teammate_identity, :jira, teammate: slack_context, profile_image_url: 'https://example.com/jira.jpg', updated_at: 1.minute.ago)
+      create(:teammate_identity, :slack, teammate: slack_other, profile_image_url: 'https://example.com/slack-old.jpg', updated_at: 2.days.ago)
+      create(:teammate_identity, :slack, teammate: slack_context, profile_image_url: 'https://example.com/slack-new.jpg', updated_at: 1.day.ago)
+
+      jira_teammate = create(:teammate, person: jira_person, organization: org1)
+      create(:teammate_identity, :jira, teammate: jira_teammate, profile_image_url: 'https://example.com/jira-old.jpg', updated_at: 2.days.ago)
+      create(:person_identity, person: jira_person, profile_image_url: 'https://example.com/person-new.jpg', updated_at: 1.day.ago)
+
+      asana_teammate = create(:teammate, person: asana_person, organization: org1)
+      create(:teammate_identity, :asana, teammate: asana_teammate, profile_image_url: 'https://example.com/asana.jpg')
+    end
+
+    it 'matches #canonical_profile_image_url for every person' do
+      people = [ slack_person, jira_person, asana_person, blank_person ]
+
+      urls = Person.canonical_profile_image_urls_for(people)
+
+      expect(urls).to eq(people.to_h { |person| [ person.id, person.canonical_profile_image_url ] })
+      expect(urls).to eq(
+        slack_person.id => 'https://example.com/slack-new.jpg',
+        jira_person.id => 'https://example.com/person-new.jpg',
+        asana_person.id => nil,
+        blank_person.id => nil
+      )
+    end
+
+    it 'returns an empty hash for no people' do
+      expect(Person.canonical_profile_image_urls_for([])).to eq({})
     end
   end
 

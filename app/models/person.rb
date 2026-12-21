@@ -226,6 +226,38 @@ class Person < ApplicationRecord
     latest_non_slack_profile_image_url
   end
 
+  # person_id => canonical_profile_image_url (no teammate) for many people, in two queries.
+  def self.canonical_profile_image_urls_for(people)
+    person_ids = Array(people).compact.map(&:id).uniq
+    return {} if person_ids.empty?
+
+    teammate_rows = TeammateIdentity
+      .joins(:company_teammate)
+      .where(teammates: { person_id: person_ids })
+      .where.not(profile_image_url: [ nil, '' ])
+      .pluck('teammates.person_id', :provider, :profile_image_url, :updated_at)
+    person_rows = PersonIdentity
+      .where(person_id: person_ids)
+      .where.not(profile_image_url: [ nil, '' ])
+      .pluck(:person_id, :profile_image_url, :updated_at)
+
+    slack = Hash.new { |hash, key| hash[key] = [] }
+    non_slack = Hash.new { |hash, key| hash[key] = [] }
+    teammate_rows.each do |person_id, provider, url, updated_at|
+      if provider == 'slack'
+        slack[person_id] << [ url, updated_at ]
+      elsif provider != 'asana'
+        non_slack[person_id] << [ url, updated_at ]
+      end
+    end
+    person_rows.each { |person_id, url, updated_at| non_slack[person_id] << [ url, updated_at ] }
+
+    person_ids.each_with_object({}) do |person_id, urls|
+      candidates = slack[person_id].presence || non_slack[person_id]
+      urls[person_id] = candidates.max_by(&:last)&.first
+    end
+  end
+
   def latest_profile_image_url
     latest_slack_profile_image_url || latest_non_slack_profile_image_url
   end

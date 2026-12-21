@@ -5,7 +5,8 @@ module EmployeesHelper
     ["Name", "name"],
     ["Employment status", "status"],
     ["Organization", "organization"],
-    ["Employment date", "employment_date"]
+    ["Employment date", "employment_date"],
+    ["Milestone level", "milestone_level"]
   ].freeze
 
   EMPLOYEE_INDEX_VIEW_OPTIONS = [
@@ -14,7 +15,8 @@ module EmployeesHelper
     ["List", "list"],
     ["Start Page", "start_page"],
     ["Manager's View", "managers_view"],
-    ["Check-in Status Style 1", "check_in_status"]
+    ["Check-in Status Style 1", "check_in_status"],
+    ["Ability Milestones", "ability_milestones"]
   ].freeze
 
   EMPLOYEE_INDEX_SPOTLIGHT_OPTIONS = [
@@ -24,6 +26,7 @@ module EmployeesHelper
     ["Manager Distribution", "manager_distribution"],
     ["Employee Health Overview", "employee_health_overview"],
     ["Manager Lite", "manager_lite"],
+    ["Ability Coverage", "ability_coverage"],
     ["None", "none"]
   ].freeze
 
@@ -56,6 +59,8 @@ module EmployeesHelper
       descending ? "Newest first" : "Oldest first"
     when "status"
       descending ? "Terminated first" : "Active first"
+    when "milestone_level"
+      descending ? "Highest first" : "Lowest first"
     else
       descending ? "Descending" : "Ascending"
     end

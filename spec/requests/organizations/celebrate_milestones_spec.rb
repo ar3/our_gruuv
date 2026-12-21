@@ -697,6 +697,43 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
         get celebrate_milestones_organization_path(organization, view: 'wall_trophy', viewStyle: 'wall_diploma')
         expect(assigns(:current_view)).to eq('wall_trophy')
       end
+
+      it "shows each recipient's profile photo on the photo wall" do
+        create(:teammate_identity, :slack, teammate: teammate1, profile_image_url: 'https://example.com/alice-slack.jpg')
+
+        get celebrate_milestones_organization_path(organization, view: 'wall_photo')
+
+        expect(response).to be_successful
+        expect(response.body).to include('https://example.com/alice-slack.jpg')
+      end
+
+      it 'keeps the wall query count flat as milestones grow' do
+        count_queries = lambda do
+          count = 0
+          counter = ->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') do
+            get celebrate_milestones_organization_path(organization, view: 'wall_photo')
+          end
+          count
+        end
+
+        count_queries.call
+        baseline = count_queries.call
+
+        [teammate2, teammate3].each do |recipient|
+          create(:teammate_identity, :slack, teammate: recipient, profile_image_url: "https://example.com/#{recipient.id}.jpg")
+          create(:teammate_milestone,
+                 teammate: recipient,
+                 ability: ability2,
+                 milestone_level: 2,
+                 published_at: Time.current,
+                 published_by_teammate: certifier_teammate,
+                 certifying_teammate: certifier_teammate,
+                 attained_at: 5.days.ago)
+        end
+
+        expect(count_queries.call).to eq(baseline)
+      end
     end
 
     describe 'spotlights' do

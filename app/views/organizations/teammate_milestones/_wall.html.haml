@@ -3,6 +3,7 @@
   .og-academy-certificate__confetti.milestone-wall__flourish{"aria-hidden" => "true"}
     - 12.times do |i|
       %span.og-academy-certificate__confetti-piece{class: "og-academy-certificate__confetti-piece--#{i + 1}"}
+  - profile_urls = Person.canonical_profile_image_urls_for(milestones.map { |milestone| milestone.teammate.person })
   .row
     - milestones.each do |milestone|
       - recipient = milestone.teammate.person
@@ -24,7 +25,7 @@
             %i.bi.bi-heart-fill.milestone-certificate__party-heart
             %i.bi.bi-trophy-fill.milestone-certificate__party-trophy
           .milestone-certificate__only.milestone-certificate__only--photo.milestone-certificate__photo
-            = person_profile_image(recipient, size: 56)
+            = person_profile_image(recipient, size: 56, profile_url: profile_urls[recipient.id])
 
           .milestone-certificate__recipient.mb-1= recipient.display_name
           .og-academy-certificate__ability.mb-1= milestone.ability.name

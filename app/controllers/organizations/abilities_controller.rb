@@ -69,12 +69,26 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
     milestone_scope = @ability.teammate_milestones
       .joins(:company_teammate)
       .where(teammates: { organization_id: @ability.company_id })
+      .where.not(teammates: { first_employed_at: nil })
+      .where(teammates: { last_terminated_at: nil })
       .includes(company_teammate: :person)
     @teammate_milestone_rows = milestone_scope.to_a
       .group_by(&:teammate_id)
       .values
-      .map { |records| records.max_by(&:milestone_level) }
+      .map { |records| records.max_by { |r| [r.milestone_level, r.attained_at || Date.new(1900, 1, 1)] } }
       .sort_by { |m| m.company_teammate.person.casual_name.to_s.downcase }
+
+    @milestone_level_counts = { 5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0 }
+    @teammate_milestone_rows.each { |m| @milestone_level_counts[m.milestone_level] += 1 if @milestone_level_counts.key?(m.milestone_level) }
+
+    @top_milestone_holders = @teammate_milestone_rows
+      .sort_by { |m| [-m.milestone_level, -(m.attained_at&.to_time&.to_i || 0), m.company_teammate.person.casual_name.to_s.downcase] }
+      .first(3)
+    top_ids = @top_milestone_holders.map(&:teammate_id).to_set
+    @recent_milestone_holders = @teammate_milestone_rows
+      .reject { |m| top_ids.include?(m.teammate_id) }
+      .sort_by { |m| [-(m.attained_at&.to_time&.to_i || 0), -m.milestone_level, m.company_teammate.person.casual_name.to_s.downcase] }
+      .first(3)
 
     @first_rating_alignment = Abilities::FirstRatingAlignmentQuery.call(ability: @ability)
 

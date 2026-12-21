@@ -1,0 +1,88 @@
+- if @ability_coverage&.ability.present?
+  - ability = @ability_coverage.ability
+  - gap = @ability_coverage.gap_summary
+  - min_level = @ability_coverage.min_milestone_level
+  .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2.mb-3
+    .d-flex.align-items-center.gap-2
+      %h6.mb-0
+        %i.bi.bi-lightning.text-primary.me-1
+        = link_to ability.name, organization_ability_path(@organization, ability), class: "text-decoration-none"
+      %span.badge.text-bg-light.border
+        #{@ability_coverage.total_holders} active #{'holder'.pluralize(@ability_coverage.total_holders)}
+    - if @ability_coverage.most_recent_attained_at.present?
+      %small.text-muted
+        #{@ability_coverage.recent_90_days_count} in last 90 days · Most recent #{l(@ability_coverage.most_recent_attained_at, format: :long)}
+
+  .row.g-3.align-items-start
+    .col-lg-7
+      .small.text-muted.mb-2 Milestone distribution (click a level to filter by minimum level)
+      .d-flex.flex-wrap.gap-2
+        - (5).downto(1).each do |level|
+          - count = @ability_coverage.level_counts[level] || 0
+          - active = (min_level == level)
+          - btn_class = active ? "btn-primary" : "btn-outline-secondary"
+          = link_to employees_index_path_with(@organization, ability_id: ability.id, min_milestone_level: level),
+                    class: "btn btn-sm #{btn_class} d-flex align-items-center gap-2",
+                    title: "Show teammates with M#{level}+" do
+            %span.fw-semibold M#{level}
+            %span.badge{class: active ? "text-bg-light text-dark" : "text-bg-secondary"}= count
+
+    .col-lg-5
+      .small.text-muted.mb-2 Role requirement coverage (filtered teammates)
+      - if gap[:required_total].to_i > 0
+        .d-flex.flex-wrap.gap-3.mb-2
+          .text-center
+            .h5.mb-0.text-success= gap[:meets]
+            %small.text-muted Meets
+          .text-center
+            .h5.mb-0.text-warning= gap[:below]
+            %small.text-muted Below
+          .text-center
+            .h5.mb-0.text-secondary= gap[:not_required]
+            %small.text-muted Not required
+      - else
+        %p.small.text-muted.mb-2 None of the filtered teammates have a position or assignment requiring this ability.
+
+      - if @ability_coverage.single_holder_warning
+        .alert.alert-warning.py-2.px-3.small.mb-0{role: "alert"}
+          %i.bi.bi-exclamation-triangle.me-1
+          %strong Single-holder risk:
+          Only 1 active teammate holds the top required level (M#{@ability_coverage.top_required_level}).
+- else
+  .mb-3
+    %h6.mb-1
+      %i.bi.bi-lightning.text-primary.me-1
+      Ability Coverage
+    %p.text-muted.small.mb-0
+      This spotlight is intended to work with an ability selected. Click an ability below to filter this teammate list to those who have a milestone within that ability.
+
+  .row.g-3
+    .col-md-6
+      %h6.small.text-uppercase.text-muted.mb-2 Last 3 awarded abilities
+      - if @ability_coverage&.recently_awarded_abilities&.any?
+        .list-group.list-group-flush
+          - @ability_coverage.recently_awarded_abilities.each do |entry|
+            - ability = entry[:ability]
+            = link_to employees_index_path_with(@organization, ability_id: ability.id, min_milestone_level: 1, spotlight: "ability_coverage", view: "ability_milestones", sort: "milestone_level", direction: "desc"),
+                      class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-2" do
+              %span.fw-semibold= ability.name
+              %small.text-muted
+                - if entry[:last_attained_at].present?
+                  = l(entry[:last_attained_at].to_date, format: :short)
+                · #{entry[:holder_count]} #{'holder'.pluralize(entry[:holder_count])}
+      - else
+        %p.small.text-muted.mb-0 No milestones have been awarded to active teammates yet.
+
+    .col-md-6
+      %h6.small.text-uppercase.text-muted.mb-2 3 most awarded abilities
+      - if @ability_coverage&.most_awarded_abilities&.any?
+        .list-group.list-group-flush
+          - @ability_coverage.most_awarded_abilities.each do |entry|
+            - ability = entry[:ability]
+            = link_to employees_index_path_with(@organization, ability_id: ability.id, min_milestone_level: 1, spotlight: "ability_coverage", view: "ability_milestones", sort: "milestone_level", direction: "desc"),
+                      class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-2" do
+              %span.fw-semibold= ability.name
+              %span.badge.rounded-pill.text-bg-secondary
+                #{entry[:holder_count]} #{'holder'.pluralize(entry[:holder_count])}
+      - else
+        %p.small.text-muted.mb-0 No milestones have been awarded to active teammates yet.

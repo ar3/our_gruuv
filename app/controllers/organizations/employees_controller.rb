@@ -29,6 +29,8 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
 
     # Determine spotlight type (auto-select when manager filter present and spotlight unset)
     @current_spotlight = determine_spotlight(query)
+    @selected_ability = @organization.abilities.find_by(id: params[:ability_id]) if params[:ability_id].present?
+    @min_milestone_level = params[:min_milestone_level].to_i.between?(1, 5) ? params[:min_milestone_level].to_i : 1
     
     # Get teammates with all filters except status (to keep ActiveRecord relation)
     filtered_teammates = query.call
@@ -182,6 +184,16 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
       
       # Calculate spotlight statistics from filtered_teammates (honors filters, not pagination)
       @spotlight_stats = calculate_spotlight_stats(@filtered_teammates, @current_spotlight, filtered_teammates_for_joins)
+
+      if @current_spotlight == "ability_coverage" || query.current_view == "ability_milestones"
+        @ability_coverage = Employees::AbilityCoverageService.call(
+          organization: @organization,
+          ability: @selected_ability,
+          filtered_teammates: @filtered_teammates,
+          paginated_teammates: @filtered_and_paginated_teammates,
+          min_milestone_level: @min_milestone_level
+        )
+      end
     end
     
     # Store current filter/sort state for view
@@ -243,6 +255,7 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
     @has_active_filters = query.has_active_filters?
     @active_managers = active_managers_for_organization
     @active_departments = active_departments_for_organization
+    @abilities = @organization.abilities.unarchived.includes(:department).order(:name)
     
     # Preserve current params for return URL (excluding controller/action/page)
     return_params = params.except(:controller, :action, :page).permit!.to_h
@@ -555,6 +568,8 @@ class Organizations::EmployeesController < Organizations::OrganizationNamespaceB
         calculate_manager_lite_stats(teammates, teammates_for_joins)
       when "employee_health_overview"
         calculate_employee_health_overview_stats
+      when "ability_coverage"
+        {}
       else # 'teammates_overview' or default
         calculate_teammates_overview_stats(teammates, teammates_for_joins)
       end
