@@ -18,6 +18,13 @@ class People::MilestoneCertificatesController < ApplicationController
 
     authorize @teammate_milestone, :public_certificate?
 
+    if current_person.nil?
+      MilestoneCertificates::EventTracker.track_anonymous_view(
+        teammate_milestone: @teammate_milestone,
+        request: request
+      )
+    end
+
     @certificate = MilestoneCertificates::Context.new(
       milestone: @teammate_milestone,
       public_view: true,
@@ -26,6 +33,23 @@ class People::MilestoneCertificatesController < ApplicationController
     @can_view_details = policy(@teammate_milestone).show?
 
     render layout: 'application'
+  end
+
+  def track_event
+    @person = Person.find(params[:person_id])
+    @teammate_milestone = TeammateMilestone
+      .joins(:company_teammate)
+      .where(teammates: { person_id: @person.id })
+      .find(params[:id])
+
+    authorize @teammate_milestone, :public_certificate?
+
+    tracked = MilestoneCertificates::EventTracker.track_share_action(
+      teammate_milestone: @teammate_milestone,
+      action: params[:event_action],
+      actor_person: current_person
+    )
+    head(tracked ? :accepted : :unprocessable_entity)
   end
 
   private

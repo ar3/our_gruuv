@@ -48,6 +48,16 @@ RSpec.describe AgentTools::ListSitemap, type: :service do
     expect(award[:also_known_as]).to include("award", "milestone")
   end
 
+  it "lists Grow by Abilities for the signed-in teammate" do
+    result = described_class.call(context: context)
+    pages = result.data[:sections].flat_map { |section| section[:pages] }
+    grow_by_abilities = pages.find { |page| page[:label] == "Grow by Abilities" }
+
+    expect(grow_by_abilities).to be_present
+    expect(grow_by_abilities[:path]).to include("/company_teammates/#{teammate.id}/my_growth/abilities")
+    expect(grow_by_abilities[:also_known_as]).to include("grow", "abilities", "milestones", "award")
+  end
+
   it "describes bulk award as a manager override after calibration and Grow by Abilities" do
     teammate.update!(can_manage_employment: true)
     result = described_class.call(context: context)

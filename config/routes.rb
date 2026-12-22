@@ -280,6 +280,7 @@ Rails.application.routes.draw do
         patch :unpublish_from_public_profile
         get :certificate
         patch :save_certificate_style
+        post :track_certificate_event
         post :notify_recipient
         patch :mark_told_in_person
         post :start_announcing_observation
@@ -1418,7 +1419,11 @@ Rails.application.routes.draw do
       get :public
     end
     resources :assignments, only: [:show], module: :people
-    resources :milestone_certificates, only: [:show], module: :people, path: 'milestones'
+    resources :milestone_certificates, only: [:show], module: :people, path: 'milestones' do
+      member do
+        post :track_event
+      end
+    end
   end
 
   # Organization access permissions - moved to organization namespace

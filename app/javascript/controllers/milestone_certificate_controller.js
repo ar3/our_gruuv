@@ -9,7 +9,11 @@ export default class extends Controller {
     url: String,
     shareTitle: String,
     shareText: String,
-    seenKey: String
+    seenKey: String,
+    trackUrl: String,
+    milestoneId: Number,
+    organizationId: Number,
+    anonymousView: Boolean
   }
 
   connect() {
@@ -17,6 +21,9 @@ export default class extends Controller {
       this.nativeShareTargets.forEach((el) => el.classList.remove("d-none"))
     }
     this.playConfettiOnFirstView()
+    if (this.anonymousViewValue) {
+      this.capturePosthog("milestone_certificate_anonymous_viewed")
+    }
   }
 
   selectStyle(event) {
@@ -90,6 +97,7 @@ export default class extends Controller {
     event.preventDefault()
     if (!this.urlValue) return
 
+    this.recordShare("copy_public_url")
     try {
       await navigator.clipboard.writeText(this.urlValue)
     } catch (_err) {
@@ -102,11 +110,43 @@ export default class extends Controller {
     event.preventDefault()
     if (typeof navigator.share !== "function" || !this.urlValue) return
 
+    this.recordShare("device_share")
     try {
       await navigator.share({ title: this.shareTitleValue, text: this.shareTextValue, url: this.urlValue })
     } catch (_err) {
       // Dismissing the share sheet rejects; nothing to recover.
     }
+  }
+
+  trackShare(event) {
+    const action = event.currentTarget?.dataset?.shareAction
+    if (action) this.recordShare(action)
+  }
+
+  recordShare(action) {
+    this.capturePosthog("milestone_certificate_shared", { share_action: action })
+    if (!this.hasTrackUrlValue || !this.trackUrlValue) return
+
+    const body = new URLSearchParams({ event_action: action })
+    fetch(this.trackUrlValue, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || ""
+      },
+      body
+    }).catch(() => {})
+  }
+
+  capturePosthog(eventName, properties = {}) {
+    if (typeof window.posthog?.capture !== "function") return
+
+    window.posthog.capture(eventName, {
+      milestone_id: this.hasMilestoneIdValue ? this.milestoneIdValue : undefined,
+      organization_id: this.hasOrganizationIdValue ? this.organizationIdValue : undefined,
+      ...properties
+    })
   }
 
   prepareConfirm(event) {

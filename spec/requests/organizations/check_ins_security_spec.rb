@@ -78,8 +78,8 @@ RSpec.describe 'Check-In Security', type: :request do
 
       it 'denies access' do
         get organization_company_teammate_check_ins_path(organization, person_teammate)
-        expect(response).to have_http_status(:redirect)
-        expect(response).to redirect_to(login_path)
+        expect(response).to redirect_to(root_path)
+        expect(flash[:alert]).to include("You don't have permission")
       end
     end
 

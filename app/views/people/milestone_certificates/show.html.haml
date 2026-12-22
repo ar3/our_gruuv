@@ -20,7 +20,11 @@
   milestone_certificate_url_value: milestone_certificate_public_url(milestone),
   milestone_certificate_share_title_value: @certificate.certificate_name,
   milestone_certificate_share_text_value: "I earned #{@certificate.certificate_name} at #{@certificate.issuer_name}.",
-  milestone_certificate_seen_key_value: "milestone-certificate-public-seen-#{milestone.id}" }}
+  milestone_certificate_seen_key_value: "milestone-certificate-public-seen-#{milestone.id}",
+  milestone_certificate_track_url_value: track_event_person_milestone_certificate_path(recipient, milestone),
+  milestone_certificate_milestone_id_value: milestone.id,
+  milestone_certificate_organization_id_value: milestone.teammate.organization_id,
+  milestone_certificate_anonymous_view_value: current_person.nil? }}
   .row.justify-content-center
     .col-lg-8
       %h1.h4.mb-4 Milestone Certificate

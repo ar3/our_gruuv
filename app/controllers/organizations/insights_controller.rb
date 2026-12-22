@@ -207,6 +207,7 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
     chart_range = range || (52.weeks.ago..Time.current)
     @chart_title_period = insights_chart_title_period(@timeframe, range, chart_range)
     @milestones_earned_chart_data = abilities_milestones_earned_chart_data(company, chart_range)
+    @milestones_overview = Insights::MilestonesOverview.new(organization: company, range: range).call
   end
 
   def values

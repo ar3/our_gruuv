@@ -3,11 +3,21 @@
 - content_for :go_back_link do
   = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Recent Milestones", url: celebrate_milestones_organization_path(@organization) }, { label: "Insights: Milestones", url: nil }])
 
+- page_help_id = "insightsMilestonesPageHelp"
+
 - content_for :header do
+  - header_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Understand milestone momentum, notifications, and certificate engagement. Click for details."
   = render "shared/object_lens_header/switchers",
            organization: @organization,
            current_object: :milestones,
-           current_lens: :insights
+           current_lens: :insights,
+           trailing: header_trailing
+
+.collapse{id: page_help_id}
+  = render "organizations/insights/milestones_page_help"
 
 = render 'timeframe_selector',
   timeframe: @timeframe,
@@ -17,7 +27,40 @@
   custom_to: @insights_custom_to,
   wrapper_class: 'mb-4'
 
-/ Milestones earned (by week)
+- summary = @milestones_overview[:summary]
+- momentum = @milestones_overview[:momentum]
+- notifications = @milestones_overview[:notifications]
+- certificates = @milestones_overview[:certificates]
+- views = certificates[:views]
+- shares = certificates[:shares]
+
+/ Section 1: Summary KPIs + Milestones earned (by week)
+.row.g-3.mb-4
+  .col-6.col-md-3
+    .card.border-0.shadow-sm.h-100
+      .card-body
+        .text-muted.small.mb-1 Awards granted
+        .h3.mb-0= summary[:total_awards]
+        .small.text-muted #{summary[:total_milestones]} #{'milestone'.pluralize(summary[:total_milestones])} earned
+  .col-6.col-md-3
+    .card.border-0.shadow-sm.h-100
+      .card-body
+        .text-muted.small.mb-1 Unique earners
+        .h3.mb-0= summary[:unique_earners]
+        .small.text-muted teammates recognized
+  .col-6.col-md-3
+    .card.border-0.shadow-sm.h-100
+      .card-body
+        .text-muted.small.mb-1 Hall of Fame (L4–L5)
+        .h3.mb-0= summary[:hall_of_fame_count]
+        .small.text-muted senior milestones
+  .col-6.col-md-3
+    .card.border-0.shadow-sm.h-100
+      .card-body
+        .text-muted.small.mb-1 Co-sign rate
+        .h3.mb-0 #{summary[:cosign_rate]}%
+        .small.text-muted #{summary[:cosigned_awards]} of #{summary[:total_awards]} awards
+
 .row.mb-4
   .col-lg-12
     .card.border-0.shadow-sm
@@ -27,6 +70,177 @@
           Milestones earned (by week) — #{@chart_title_period}
       .card-body
         #milestones-earned-chart{style: "height: 320px;"}
+
+/ Section 2: Momentum & recognition (spotlight-inspired)
+.row.g-4.mb-4
+  .col-lg-4
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-light
+        %h5.mb-0
+          %i.bi.bi-award.me-2
+          Top awarders
+      .card-body
+        - if momentum[:top_awarders].any?
+          %ul.list-group.list-group-flush
+            - momentum[:top_awarders].each do |row|
+              %li.list-group-item.px-0.d-flex.justify-content-between.align-items-start
+                %div
+                  .fw-semibold= row.person.display_name
+                  - if row.top_ability
+                    .small.text-muted Top: #{row.top_ability.name} (#{row.top_ability_count})
+                %span.badge.bg-primary.rounded-pill= row.count
+        - else
+          %p.text-muted.mb-0 No milestones awarded in this timeframe.
+
+  .col-lg-4
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-light
+        %h5.mb-0
+          %i.bi.bi-pen.me-2
+          Top co-signers
+      .card-body
+        - if momentum[:top_cosigners].any?
+          %ul.list-group.list-group-flush
+            - momentum[:top_cosigners].each do |row|
+              %li.list-group-item.px-0.d-flex.justify-content-between.align-items-start
+                %div
+                  .fw-semibold= row.person.display_name
+                  - if row.top_ability
+                    .small.text-muted Top: #{row.top_ability.name} (#{row.top_ability_count})
+                %span.badge.bg-secondary.rounded-pill= row.count
+        - else
+          %p.text-muted.mb-0 No co-signed milestones in this timeframe.
+
+  .col-lg-4
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-light
+        %h5.mb-0
+          %i.bi.bi-lightning-charge.me-2
+          Abilities in motion
+      .card-body
+        - if momentum[:abilities_in_motion].any?
+          %ul.list-group.list-group-flush
+            - momentum[:abilities_in_motion].each do |row|
+              %li.list-group-item.px-0.d-flex.justify-content-between.align-items-center
+                %div
+                  = link_to row.ability.name, organization_ability_path(@organization, row.ability), class: "fw-semibold text-decoration-none"
+                  .small.text-muted
+                    #{row.goal_teammates_count} active #{'goal'.pluralize(row.goal_teammates_count)} · #{row.awarded_count} awarded
+                %span.badge.bg-success.rounded-pill= row.activity
+        - else
+          %p.text-muted.mb-0 No ability goals or awards in this timeframe.
+
+/ Section 3: Notifications & announcements
+.row.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-header.bg-light.d-flex.justify-content-between.align-items-center
+        %h5.mb-0
+          %i.bi.bi-bell.me-2
+          Notifications &amp; announcements
+        %span.badge.bg-primary #{notifications[:notified_rate]}% announced (#{notifications[:notified_count]}/#{notifications[:total]})
+      .card-body
+        .row.g-3.text-center
+          .col-6.col-md
+            .p-3.bg-light.rounded
+              .h4.mb-0= notifications[:slack_dm_count]
+              .small.text-muted Slack DM to recipient
+          .col-6.col-md
+            .p-3.bg-light.rounded
+              .h4.mb-0= notifications[:hall_post_count]
+              .small.text-muted Hall of Fame post
+          .col-6.col-md
+            .p-3.bg-light.rounded
+              .h4.mb-0= notifications[:told_in_person_count]
+              .small.text-muted Told in person
+          .col-6.col-md
+            .p-3.bg-light.rounded
+              .h4.mb-0= notifications[:observation_count]
+              .small.text-muted Observation
+          .col-12.col-md
+            .p-3.bg-light.rounded
+              .h4.mb-0= notifications[:unnotified_count]
+              .small.text-muted Not yet announced
+
+/ Section 4: Certificates — views, sharing, and styles
+.row.g-4.mb-4
+  .col-lg-6
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-light.d-flex.justify-content-between.align-items-center
+        %h5.mb-0
+          %i.bi.bi-eye.me-2
+          Certificate views
+        %span.badge.bg-secondary #{views[:total_views]} total
+      .card-body
+        .row.g-3.text-center.mb-3
+          .col-4
+            .p-3.bg-light.rounded
+              .h4.mb-0= views[:self_views]
+              .small.text-muted Own views
+              .small.text-muted (#{views[:unique_self_viewers]} #{'person'.pluralize(views[:unique_self_viewers])})
+          .col-4
+            .p-3.bg-light.rounded
+              .h4.mb-0= views[:teammate_views]
+              .small.text-muted Teammate views
+              .small.text-muted (#{views[:unique_teammate_viewers]} #{'person'.pluralize(views[:unique_teammate_viewers])})
+          .col-4
+            .p-3.bg-light.rounded
+              .h4.mb-0= views[:anonymous_views]
+              .small.text-muted Anonymous views
+              .small.text-muted (#{certificates[:tracked_quarters_label]})
+        %p.small.text-muted.mb-0
+          Own and teammate views are lifetime totals for people who last viewed during this timeframe. Anonymous views count non-bot visits to public certificate links, tallied by quarter, so they cover all of #{certificates[:tracked_quarters_label]}.
+
+  .col-lg-6
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-light.d-flex.justify-content-between.align-items-center
+        %h5.mb-0
+          %i.bi.bi-share.me-2
+          Sharing &amp; LinkedIn
+        %span.badge.bg-info.text-dark #{certificates[:public_rate]}% public (#{certificates[:public_count]}/#{certificates[:total_milestones]})
+      .card-body
+        .row.g-3.text-center.mb-3
+          .col-6.col-sm-3
+            .p-3.bg-light.rounded
+              .h4.mb-0= shares[:linkedin_post]
+              .small.text-muted LinkedIn post
+          .col-6.col-sm-3
+            .p-3.bg-light.rounded
+              .h4.mb-0= shares[:linkedin_profile]
+              .small.text-muted LinkedIn profile
+          .col-6.col-sm-3
+            .p-3.bg-light.rounded
+              .h4.mb-0= shares[:copy_public_url]
+              .small.text-muted Copy URL
+          .col-6.col-sm-3
+            .p-3.bg-light.rounded
+              .h4.mb-0= shares[:device_share]
+              .small.text-muted Device share
+        %p.small.text-muted.mb-0
+          #{shares[:total_shares]} total share #{'action'.pluralize(shares[:total_shares])} in #{certificates[:tracked_quarters_label]}. Shares are tallied by quarter, so this covers every quarter that overlaps the timeframe.
+
+.row.mb-4
+  .col-lg-12
+    .card.border-0.shadow-sm
+      .card-header.bg-light
+        %h5.mb-0
+          %i.bi.bi-palette.me-2
+          Certificate styles chosen
+      .card-body
+        - if certificates[:styles].any?
+          .row.g-3
+            - certificates[:styles].each do |style|
+              .col-sm-6.col-md-4.col-lg-3
+                .border.rounded.p-3.h-100
+                  .d-flex.justify-content-between.align-items-center.mb-2
+                    %span.fw-semibold
+                      %i.bi.me-1{class: style.icon, "aria-hidden" => "true"}
+                      = style.label
+                    %span.badge.bg-light.text-dark.border #{style.count} (#{style.percentage}%)
+                  .progress{style: "height: 6px;"}
+                    .progress-bar.bg-primary{role: "progressbar", style: "width: #{style.percentage}%", "aria-valuenow" => style.percentage, "aria-valuemin" => 0, "aria-valuemax" => 100}
+        - else
+          %p.text-muted.mb-0 No certificates in this timeframe.
 
 :javascript
   (function() {
@@ -58,7 +272,7 @@
 
     function initCharts() {
       if (typeof Highcharts === 'undefined') return;
-      chart('milestones-earned-chart', 'Milestones earned by level', milestonesEarnedData.categories, milestonesEarnedData.series, true, milestonesEarnedColors);
+      chart('milestones-earned-chart', 'Milestones earned, by milestone (1–5)', milestonesEarnedData.categories, milestonesEarnedData.series, true, milestonesEarnedColors);
     }
 
     var attempts = 0;

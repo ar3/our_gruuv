@@ -25,6 +25,8 @@ RSpec.describe "Organizations::Sitemap", type: :request do
       expect(response.body).to include("Coach Inbox")
       expect(response.body).to include("Expectations Compliance")
       expect(response.body).to include("Milestones &amp; Abilities")
+      expect(response.body).to include("Grow by Abilities")
+      expect(response.body).to include(my_growth_abilities_organization_company_teammate_path(organization, teammate))
       expect(response.body).to include("#{organization.name} Library")
       expect(response.body).to include("Also known as")
     end

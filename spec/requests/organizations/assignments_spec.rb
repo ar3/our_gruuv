@@ -151,16 +151,18 @@ RSpec.describe 'Organizations::Assignments', type: :request do
         expect(response.body).to include(new_organization_maap_assignment_create_path(organization))
         expect(response.body).to include('Create New Assignment')
         expect(response.body).to include('Suggest New Assignment')
-        expect(response.body).to include('View Suggested New Assignments')
+        expect(response.body).to include('Other Assignment tools:')
+        expect(response.body).to include('Proposed Assignments')
         expect(response.body).to include('dropdown-item disabled')
         expect(response.body).to include('bi-exclamation-triangle')
         expect(response.body).to include('You need permission to create Assignments.')
       end
 
-      it 'shows action row with View Assignment Flows when user can view assignment flows' do
+      it 'shows Other Assignment tools with Assignment Flows when user can view assignment flows' do
         get organization_assignments_path(organization)
         expect(response).to have_http_status(:success)
-        expect(response.body).to include('View Assignment Flows')
+        expect(response.body).to include('Other Assignment tools:')
+        expect(response.body).to include('Assignment Flows')
       end
     end
 

@@ -91,8 +91,8 @@ module CheckIns
     def bucket_for_finalized_at(finalized_at)
       status = EngagementHealth::Thresholds.status_for_last_event(
         finalized_at,
-        healthy_within: EngagementHealth::Thresholds.required_clarity_healthy_within_days(organization),
-        needs_attention_at: EngagementHealth::Thresholds.required_clarity_needs_attention_at_days(organization)
+        healthy_within: healthy_within_days,
+        needs_attention_at: needs_attention_at_days
       )
       case status
       when EngagementHealth::HEALTHY
@@ -102,6 +102,14 @@ module CheckIns
       else
         BUCKET_RED
       end
+    end
+
+    def healthy_within_days
+      @healthy_within_days ||= EngagementHealth::Thresholds.required_clarity_healthy_within_days(organization)
+    end
+
+    def needs_attention_at_days
+      @needs_attention_at_days ||= EngagementHealth::Thresholds.required_clarity_needs_attention_at_days(organization)
     end
 
     def build_ordered_items
@@ -114,9 +122,13 @@ module CheckIns
     end
 
     def build_aspiration_items
-      Aspiration.within_hierarchy(organization).ordered.map do |aspiration|
-        open_ci = AspirationCheckIn.where(company_teammate: teammate, aspiration: aspiration).open.first
-        latest_finalized_at = AspirationCheckIn.latest_finalized_for(teammate, aspiration)&.official_check_in_completed_at
+      aspirations = Aspiration.within_hierarchy(organization).ordered.to_a
+      open_by_id = first_open_check_ins_by(AspirationCheckIn, :aspiration_id, aspirations.map(&:id))
+      finalized_at_by_id = latest_finalized_at_by(AspirationCheckIn, :aspiration_id, aspirations.map(&:id))
+
+      aspirations.map do |aspiration|
+        open_ci = open_by_id[aspiration.id]
+        latest_finalized_at = finalized_at_by_id[aspiration.id]
         {
           type: :aspiration,
           id: aspiration.id,
@@ -145,10 +157,12 @@ module CheckIns
         {}
       end
       assignments_by_id = required_assignments_by_id.merge(active_assignments_by_id)
+      open_by_id = first_open_check_ins_by(AssignmentCheckIn, :assignment_id, assignments_by_id.keys)
+      finalized_at_by_id = latest_finalized_at_by(AssignmentCheckIn, :assignment_id, assignments_by_id.keys)
 
       assignments_by_id.values.map do |assignment|
-        open_ci = AssignmentCheckIn.where(company_teammate: teammate, assignment: assignment).open.first
-        latest_finalized_at = AssignmentCheckIn.latest_finalized_for(teammate, assignment)&.official_check_in_completed_at
+        open_ci = open_by_id[assignment.id]
+        latest_finalized_at = finalized_at_by_id[assignment.id]
         {
           type: :assignment,
           id: assignment.id,
@@ -177,6 +191,22 @@ module CheckIns
         required: true,
         my_side_completed_at: my_side_completed_at(open_ci)
       }
+    end
+
+    # Same pick as `.open.first` per item (lowest id), for all items at once.
+    def first_open_check_ins_by(klass, foreign_key, ids)
+      return {} if ids.empty?
+
+      klass.where(company_teammate: teammate, foreign_key => ids).open.order(:id)
+           .group_by(&foreign_key).transform_values(&:first)
+    end
+
+    # Same value as `latest_finalized_for(...)&.official_check_in_completed_at` per item.
+    def latest_finalized_at_by(klass, foreign_key, ids)
+      return {} if ids.empty?
+
+      klass.where(company_teammate: teammate, foreign_key => ids).closed
+           .group(foreign_key).maximum(:official_check_in_completed_at)
     end
 
     def sort_by_my_side_completion_then_type_and_name(items)

@@ -32,16 +32,21 @@
                 %i.bi.bi-exclamation-triangle
         %li
           = link_to "Suggest New Assignment", new_organization_maap_assignment_create_path(@organization), class: "dropdown-item"
-        %li
-          = link_to "View Suggested New Assignments", organization_maap_assignment_creates_path(@organization), class: "dropdown-item"
   = render "shared/object_lens_header/switchers",
            organization: @organization,
            current_object: :assignments,
            current_lens: :list,
            trailing: object_lens_trailing
 
+- assignment_index_company = @organization.root_company || @organization
+- can_survey = current_company_teammate&.employed? && policy(current_company).show?
+- can_flows = policy(assignment_index_company).view_assignment_flows?
+- can_download = policy(assignment_index_company).download_bulk_csv?
 - assignment_tools = []
-- assignment_tools << { label: "Assignment Experience Survey", path: organization_assignment_survey_path(@organization), icon: "bi-clipboard2-check", summary: "Share and review how teammates experience their assignments." } if current_company_teammate&.employed? && policy(current_company).show?
+- assignment_tools << { label: "Proposed Assignments", path: organization_maap_assignment_creates_path(@organization), icon: "bi-lightbulb", summary: "Review proposed new assignments awaiting approval." }
+- assignment_tools << { label: "Assignment Experience Survey", path: organization_assignment_survey_path(@organization), icon: "bi-clipboard2-check", summary: "Share and review how teammates experience their assignments.", disabled: !can_survey, disabled_reason: (can_survey ? nil : "Requires active employment in this organization") }
+- assignment_tools << { label: "Assignment Flows", path: organization_assignment_flows_path(@organization), icon: "bi-diagram-3", summary: "View and manage assignment handoff flows.", disabled: !can_flows, disabled_reason: (can_flows ? nil : "You need permission to view assignment flows") }
+- assignment_tools << { label: "Download assignments (CSV)", path: download_organization_bulk_downloads_path(@organization, type: "assignments"), icon: "bi-download", summary: "Export all assignments as a CSV file.", disabled: !can_download, disabled_reason: (can_download ? nil : "Requires bulk download permission") }
 = render "shared/object_tools_row", object_label: "Assignment", tools: assignment_tools
 
 .collapse.mb-4{id: page_help_id}
@@ -111,27 +116,6 @@
                      current_value: @current_spotlight,
                      options: AssignmentsHelper::ASSIGNMENT_INDEX_SPOTLIGHT_OPTIONS,
                      path_for: ->(value) { assignments_index_path_with(@organization, spotlight: value) }
-
-/ Action row: Filter/Sort, View Assignment Flows (left) | Download all, View Analytics (right)
-- assignment_index_company = @organization.root_company || @organization
-- action_row_customize_params = params.except(:controller, :action, :page).permit!.to_h
-.border-top.border-bottom.py-3.my-3
-  .row.justify-content-center
-    .col-lg-12
-      .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2
-        .d-flex.gap-2.align-items-center
-          = link_to customize_view_organization_assignments_path(@organization, action_row_customize_params), class: "btn btn-sm btn-outline-secondary" do
-            %i.bi.bi-sliders.me-2
-            Filter/Sort
-          - if policy(assignment_index_company).view_assignment_flows?
-            = link_to organization_assignment_flows_path(@organization), class: "btn btn-sm btn-outline-secondary" do
-              %i.bi.bi-diagram-3.me-2
-              View Assignment Flows
-        .d-flex.gap-2.align-items-center
-          - if policy(assignment_index_company).download_bulk_csv?
-            = link_to download_organization_bulk_downloads_path(@organization, type: 'assignments'), class: "btn btn-sm btn-outline-secondary" do
-              %i.bi.bi-download.me-2
-              Download all
 
 .row.justify-content-center
   .col-lg-12

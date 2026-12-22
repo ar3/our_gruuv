@@ -297,6 +297,26 @@ RSpec.describe 'Organizations::OgAcademy', type: :request do
       expect(body).to include("Show all of #{report_person.casual_name}'s views: Grow by Abilities, profile, and more")
       expect(body).to include("Views for #{report_person.casual_name}")
     end
+
+    it 'keeps the query count flat as teammates take on more assignments' do
+      report = create(:teammate, person: create(:person), organization: company)
+      create(:employment_tenure, teammate: report, company: company, manager_teammate: teammate)
+      add_assignments = lambda do |count|
+        [teammate, report].each do |tm|
+          count.times do
+            assignment = create(:assignment, company: company)
+            create(:assignment_tenure, teammate: tm, assignment: assignment, started_at: 3.months.ago, ended_at: nil)
+            create(:assignment_check_in, teammate: tm, assignment: assignment, official_check_in_completed_at: nil)
+            create(:assignment_check_in, :finalized, teammate: tm, assignment: assignment, official_check_in_completed_at: 20.days.ago)
+          end
+        end
+      end
+      add_assignments.call(1)
+
+      expect_flat_query_count(grow: -> { add_assignments.call(2) }) do
+        get organization_og_academy_quick_start_path(company), headers: { 'Turbo-Frame' => 'og_academy_quick_start' }
+      end
+    end
   end
 
   describe 'GET /organizations/:organization_id/og_academy/milestones' do

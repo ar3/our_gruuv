@@ -1893,6 +1893,8 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
                   .where(teammates: { id: @teammate.id, organization: organization })
                   .includes(:huddle)
                   .load
+
+    load_teammate_profile_clarity_lists!
   end
 
   def person_params

@@ -69,5 +69,12 @@ RSpec.describe OrganizationSitemap::Builder, type: :model do
       labels = results.map(&:label)
       expect(labels).to include("Award Milestone")
     end
+
+    it "finds Grow by Abilities for the signed-in teammate by synonym" do
+      results = described_class.new(context: context).search("grow by abilities")
+      entry = results.find { |page| page.label == "Grow by Abilities" }
+      expect(entry).to be_present
+      expect(entry.path).to include("/company_teammates/#{teammate.id}/my_growth/abilities")
+    end
   end
 end

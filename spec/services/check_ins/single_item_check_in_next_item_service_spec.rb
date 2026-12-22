@@ -485,4 +485,50 @@ RSpec.describe CheckIns::SingleItemCheckInNextItemService do
       expect(done_names).to eq(["Red Newer Done", "Yellow Older Done"])
     end
   end
+
+  describe "loading check-ins for many items" do
+    def call_service
+      described_class.call(
+        teammate: teammate,
+        organization: organization,
+        current_person: current_person,
+        current_type: :position,
+        current_id: nil
+      )
+    end
+
+    def add_assignment_with_history(title)
+      assignment = create(:assignment, company: organization, title: title)
+      create(:assignment_tenure, teammate: teammate, assignment: assignment, started_at: 6.months.ago, ended_at: nil)
+      create(:assignment_check_in, teammate: teammate, assignment: assignment, employee_completed_at: 3.days.ago, official_check_in_completed_at: nil)
+      create(:assignment_check_in, :finalized, teammate: teammate, assignment: assignment, official_check_in_completed_at: (healthy_days + 5).days.ago)
+      create(:assignment_check_in, :finalized, teammate: teammate, assignment: assignment, official_check_in_completed_at: (healthy_days - 5).days.ago)
+      assignment
+    end
+
+    it "uses each item's own open check-in and newest finalization" do
+      assignment = add_assignment_with_history("History")
+      aspiration = create(:aspiration, company: organization, name: "Values")
+      create(:aspiration_check_in, :finalized, teammate: teammate, aspiration: aspiration, official_check_in_completed_at: (needs_attention_days + 5).days.ago)
+
+      items = call_service[:ordered_items].index_by { |i| [i[:type], i[:id]] }
+
+      expect(items[[:assignment, assignment.id]]).to include(bucket: described_class::BUCKET_GREEN)
+      expect(items[[:assignment, assignment.id]][:my_side_completed_at]).to be_within(1.second).of(3.days.ago)
+      expect(items[[:aspiration, aspiration.id]]).to include(bucket: described_class::BUCKET_RED, my_side_completed_at: nil)
+    end
+
+    it "keeps the query count flat as assignments and values grow" do
+      add_assignment_with_history("First")
+      create(:aspiration, company: organization, name: "First Value")
+
+      add_items = lambda do
+        add_assignment_with_history("Second")
+        add_assignment_with_history("Third")
+        2.times { |i| create(:aspiration, company: organization, name: "Value #{i}") }
+      end
+
+      expect_flat_query_count(grow: add_items) { call_service }
+    end
+  end
 end

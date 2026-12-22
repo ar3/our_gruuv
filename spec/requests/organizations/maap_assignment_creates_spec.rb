@@ -118,7 +118,8 @@ RSpec.describe "Organizations::MaapAssignmentCreates", type: :request do
       expect(response.body).to include('aria-label="Suggest New Assignment"')
       expect(response.body).to include("Create New Assignment")
       expect(response.body).to include("Suggest New Assignment")
-      expect(response.body).to include("View Suggested New Assignments")
+      expect(response.body).to include("Other Assignment tools:")
+      expect(response.body).to include("Proposed Assignments")
       expect(response.body).to include(organization_maap_assignment_creates_path(organization))
     end
 
@@ -129,7 +130,8 @@ RSpec.describe "Organizations::MaapAssignmentCreates", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('aria-label="Create New Assignment"')
       expect(response.body).to include(new_organization_assignment_path(organization))
-      expect(response.body).to include("View Suggested New Assignments")
+      expect(response.body).to include("Other Assignment tools:")
+      expect(response.body).to include("Proposed Assignments")
     end
   end
 end

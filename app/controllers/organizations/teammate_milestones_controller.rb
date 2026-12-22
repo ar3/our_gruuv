@@ -2,7 +2,7 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
   before_action :set_teammate, only: [:new, :create]
   before_action :set_ability, only: [:new, :create]
   before_action :set_teammate_milestone, only: [
-    :show, :certificate, :save_certificate_style, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile,
+    :show, :certificate, :save_certificate_style, :track_certificate_event, :publish, :unpublish, :publish_to_public_profile, :unpublish_from_public_profile,
     :notify_recipient, :mark_told_in_person, :start_announcing_observation, :post_to_hall
   ]
   after_action :verify_authorized
@@ -143,6 +143,17 @@ class Organizations::TeammateMilestonesController < Organizations::OrganizationN
   end
 
   # "default=1" makes the style the recipient's default and lets this milestone follow it.
+  def track_certificate_event
+    authorize @teammate_milestone, :show?
+
+    tracked = MilestoneCertificates::EventTracker.track_share_action(
+      teammate_milestone: @teammate_milestone,
+      action: params[:event_action],
+      actor_person: current_person
+    )
+    head(tracked ? :accepted : :unprocessable_entity)
+  end
+
   def save_certificate_style
     authorize @teammate_milestone, :save_certificate_style?
 

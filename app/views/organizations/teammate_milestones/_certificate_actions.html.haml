@@ -13,11 +13,11 @@
       %ul.dropdown-menu{"aria-labelledby" => "milestoneCertificateShareMenu"}
         - if is_public
           %li
-            = link_to milestone_certificate_linkedin_post_url(milestone), class: "dropdown-item", target: "_blank", rel: "noopener" do
+            = link_to milestone_certificate_linkedin_post_url(milestone), class: "dropdown-item", target: "_blank", rel: "noopener", data: { action: "click->milestone-certificate#trackShare", share_action: "linkedin_post" } do
               %i.bi.bi-linkedin.me-2{"aria-hidden" => "true"}
               Post on LinkedIn
           %li
-            %button.dropdown-item{type: "button", "data-bs-toggle" => "collapse", "data-bs-target" => "#milestoneCertificateLinkedinProfile", "aria-controls" => "milestoneCertificateLinkedinProfile"}
+            %button.dropdown-item{type: "button", "data-bs-toggle" => "collapse", "data-bs-target" => "#milestoneCertificateLinkedinProfile", "aria-controls" => "milestoneCertificateLinkedinProfile", data: { action: "click->milestone-certificate#trackShare", share_action: "linkedin_profile" }}
               %i.bi.bi-person-badge.me-2{"aria-hidden" => "true"}
               Add to LinkedIn profile
           %li.d-none{data: { milestone_certificate_target: "nativeShare" }}

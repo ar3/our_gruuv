@@ -259,6 +259,15 @@ module OrganizationSitemap
             synonyms: %w[my growth growth experiences career growth development]
           ),
           page(
+            key: :grow_by_abilities,
+            label: "Grow by Abilities",
+            icon: "bi-award",
+            path: ->(ctx) { ctx.my_growth_abilities_organization_company_teammate_path(ctx.organization, ctx.teammate) },
+            policy: ->(ctx) { ctx.teammate.present? && ctx.policy(ctx.teammate).complete_picture? },
+            goal: "Track your ability milestones and growth; managers can also open another teammate's Grow by Abilities page from their profile to award milestones.",
+            synonyms: %w[grow by abilities grow by skills abilities milestones award milestone]
+          ),
+          page(
             key: :my_huddles_about_me,
             label: "My Huddles",
             icon: "bi-person",
@@ -651,7 +660,7 @@ module OrganizationSitemap
             synonyms: %w[ability insights abilities analytics]),
           insights_page(:insights_milestones, "Milestones", "bi-trophy", :organization_insights_milestones_path,
             policy: ->(ctx) { ctx.policy(ctx.company).view_abilities? },
-            goal: "See milestones earned over time by level.",
+            goal: "See milestones earned, momentum, notifications, and certificate engagement over time.",
             synonyms: %w[milestone insights milestones earned analytics]),
           insights_page(:insights_values, "Values", "bi-heart", :organization_insights_values_path,
             policy: ->(ctx) { ctx.policy(ctx.company).view_aspirations? },

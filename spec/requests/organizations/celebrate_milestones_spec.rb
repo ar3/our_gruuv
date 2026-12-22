@@ -708,31 +708,23 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       end
 
       it 'keeps the wall query count flat as milestones grow' do
-        count_queries = lambda do
-          count = 0
-          counter = ->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' || payload[:cached] }
-          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') do
-            get celebrate_milestones_organization_path(organization, view: 'wall_photo')
+        add_milestones = lambda do
+          [teammate2, teammate3].each do |recipient|
+            create(:teammate_identity, :slack, teammate: recipient, profile_image_url: "https://example.com/#{recipient.id}.jpg")
+            create(:teammate_milestone,
+                   teammate: recipient,
+                   ability: ability2,
+                   milestone_level: 2,
+                   published_at: Time.current,
+                   published_by_teammate: certifier_teammate,
+                   certifying_teammate: certifier_teammate,
+                   attained_at: 5.days.ago)
           end
-          count
         end
 
-        count_queries.call
-        baseline = count_queries.call
-
-        [teammate2, teammate3].each do |recipient|
-          create(:teammate_identity, :slack, teammate: recipient, profile_image_url: "https://example.com/#{recipient.id}.jpg")
-          create(:teammate_milestone,
-                 teammate: recipient,
-                 ability: ability2,
-                 milestone_level: 2,
-                 published_at: Time.current,
-                 published_by_teammate: certifier_teammate,
-                 certifying_teammate: certifier_teammate,
-                 attained_at: 5.days.ago)
+        expect_flat_query_count(grow: add_milestones) do
+          get celebrate_milestones_organization_path(organization, view: 'wall_photo')
         end
-
-        expect(count_queries.call).to eq(baseline)
       end
     end
 

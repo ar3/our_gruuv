@@ -94,7 +94,7 @@ module InsightsSeriesHeaderHelper
           ({ key: :seats, label: "Seats", path: organization_insights_seats_path(organization), icon: "bi-person-workspace", blurb: "Seat lifecycle and considered, open, and filled coverage." } if policy(company).view_seats?),
           ({ key: :assignments, label: "Assignments", path: organization_insights_assignments_path(organization), icon: "bi-list-check", blurb: "Assignment coverage and utilization." } if policy(company).view_assignments?),
           ({ key: :abilities, label: "Abilities", path: organization_insights_abilities_path(organization), icon: "bi-award", blurb: "Ability catalog coverage, milestones, and ratings." } if policy(company).view_abilities?),
-          ({ key: :milestones, label: "Milestones", path: organization_insights_milestones_path(organization), icon: "bi-trophy", blurb: "Milestones earned over time by level." } if policy(company).view_abilities?),
+          ({ key: :milestones, label: "Milestones", path: organization_insights_milestones_path(organization), icon: "bi-trophy", blurb: "Milestones earned, momentum, notifications, and certificates." } if policy(company).view_abilities?),
           ({ key: :values, label: "Values", path: organization_insights_values_path(organization), icon: "bi-heart", blurb: "Aspirational values in OGOs, champions, and check-in clarity." } if policy(company).view_aspirations?)
         ].compact
       },
