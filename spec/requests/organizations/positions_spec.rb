@@ -63,7 +63,7 @@ RSpec.describe 'Organizations::Positions', type: :request do
       expect(response.body).not_to include('More actions')
       expect(response.body).to include('Customize View')
       expect(response.body).to include(customize_view_organization_positions_path(organization))
-      expect(response.body).to include('Other position tools:')
+      expect(response.body).to include('Other Position tools:')
       expect(response.body).to include('Position levels')
       expect(response.body).to include(organization_position_major_levels_path(organization))
       expect(response.body).to include('Download positions (CSV)')

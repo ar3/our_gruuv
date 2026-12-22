@@ -84,9 +84,9 @@ module EmployeesHelper
         label: "Download company teammates (CSV)",
         path: download_organization_bulk_downloads_path(organization, type: "company_teammates"),
         icon: "bi-download",
+        summary: "Export all company teammates as a CSV file.",
         disabled: !can_download,
-        show_permission_warning: !can_download,
-        title: (can_download ? nil : "Requires employment management permission")
+        disabled_reason: (can_download ? nil : "Requires employment management permission")
       }
     ]
   end

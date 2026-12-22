@@ -17,7 +17,7 @@
     .col-lg-7
       .small.text-muted.mb-2 Milestone distribution (click a level to filter by minimum level)
       .d-flex.flex-wrap.gap-2
-        - (5).downto(1).each do |level|
+        - (1..5).each do |level|
           - count = @ability_coverage.level_counts[level] || 0
           - active = (min_level == level)
           - btn_class = active ? "btn-primary" : "btn-outline-secondary"
@@ -42,12 +42,6 @@
             %small.text-muted Not required
       - else
         %p.small.text-muted.mb-2 None of the filtered teammates have a position or assignment requiring this ability.
-
-      - if @ability_coverage.single_holder_warning
-        .alert.alert-warning.py-2.px-3.small.mb-0{role: "alert"}
-          %i.bi.bi-exclamation-triangle.me-1
-          %strong Single-holder risk:
-          Only 1 active teammate holds the top required level (M#{@ability_coverage.top_required_level}).
 - else
   .mb-3
     %h6.mb-1

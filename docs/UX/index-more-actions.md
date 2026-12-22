@@ -1,6 +1,8 @@
 # Index More actions (header overflow)
 
-**Status:** Pattern locked. **Canonical example:** Positions index (`app/views/organizations/positions/index.html.haml` via `shared/index_more_actions`).  
+> **Superseded on List pages** by the visible `Other {Object} tools:` row — see [object-tools-row.md](object-tools-row.md). Positions and Abilities now use that row. Keep this doc for pages still on `shared/index_more_actions` until they are migrated.
+
+**Status:** Legacy. **Former canonical example:** Positions index (now on `shared/object_tools_row`).  
 **Cursor rule:** `.cursor/rules/index-more-actions.mdc`  
 **Style guide:** `docs/STYLES/index-pages.md` (Header — More actions)
 

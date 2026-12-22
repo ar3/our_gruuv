@@ -83,7 +83,7 @@ For index pages, use this header structure with conditional create button:
 - **Group**: Use `.btn-group.btn-group-sm` for action buttons
 
 ### Index page bulk action row
-- **All secondary**: Every button in the bulk action row (Filter/Sort, View Flows, Download all, View Analytics, etc.) MUST use `btn btn-sm btn-outline-secondary`. See [Index Pages](index-pages.md#5-bulk-action-row-optional).
+- **All secondary**: Every button in a bulk action row MUST use `btn btn-sm btn-outline-secondary`. Do not use the row for Filter/Sort (use header Customize View / footer Modify Filters) or downloads and related pages (use `Other {Object} tools:`). See [Index Pages](index-pages.md#5-bulk-action-row-optional).
 
 ### Icons
 - **Plus**: `bi-plus` for create buttons

@@ -78,7 +78,7 @@ class Organizations::AbilitiesController < Organizations::OrganizationNamespaceB
       .map { |records| records.max_by { |r| [r.milestone_level, r.attained_at || Date.new(1900, 1, 1)] } }
       .sort_by { |m| m.company_teammate.person.casual_name.to_s.downcase }
 
-    @milestone_level_counts = { 5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0 }
+    @milestone_level_counts = { 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0 }
     @teammate_milestone_rows.each { |m| @milestone_level_counts[m.milestone_level] += 1 if @milestone_level_counts.key?(m.milestone_level) }
 
     @top_milestone_holders = @teammate_milestone_rows

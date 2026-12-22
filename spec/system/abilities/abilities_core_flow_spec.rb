@@ -33,8 +33,9 @@ RSpec.describe 'Abilities Core Flow', type: :system do
       expect(ability.company.class).to eq(Organization)
       expect(ability.name).to eq('Ruby Programming')
       
-      # View
+      # View (open the Quick View department folder to see the ability)
       visit organization_abilities_path(company)
+      find("summary", text: "No Department").click
       expect(page).to have_content('Ruby Programming')
       
       # Update
@@ -108,7 +109,7 @@ RSpec.describe 'Abilities Core Flow', type: :system do
       
       # Verify milestone appears on employee's complete picture
       visit complete_picture_organization_company_teammate_path(company, employee_teammate)
-      expect(page).to have_content('Achieved Milestones')
+      expect(page).to have_content('Earned milestones')
       expect(page).to have_content('Leadership')
       expect(page).to have_content('Milestone 2')
 

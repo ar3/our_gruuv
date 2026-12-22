@@ -303,7 +303,7 @@
       .card-body
         - if @teammate_milestone_rows.any?
           .d-flex.flex-wrap.gap-2.mb-3
-            - (5).downto(1).each do |lvl|
+            - (1..5).each do |lvl|
               - count = @milestone_level_counts[lvl] || 0
               = link_to organization_employees_path(@organization, status: "active", ability_id: @ability.id, min_milestone_level: lvl, spotlight: "ability_coverage", view: "ability_milestones", sort: "milestone_level", direction: "desc"),
                         class: "btn btn-sm #{count > 0 ? 'btn-outline-primary' : 'btn-outline-secondary'} d-flex align-items-center gap-2",

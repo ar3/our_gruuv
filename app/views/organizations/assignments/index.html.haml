@@ -42,7 +42,7 @@
 
 - assignment_tools = []
 - assignment_tools << { label: "Assignment Experience Survey", path: organization_assignment_survey_path(@organization), icon: "bi-clipboard2-check", summary: "Share and review how teammates experience their assignments." } if current_company_teammate&.employed? && policy(current_company).show?
-= render "shared/object_tools_row", object_label: "assignment", tools: assignment_tools
+= render "shared/object_tools_row", object_label: "Assignment", tools: assignment_tools
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/assignments/page_help"

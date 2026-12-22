@@ -8,8 +8,6 @@ module Employees
       :level_counts,
       :total_holders,
       :gap_summary,
-      :top_required_level,
-      :single_holder_warning,
       :recent_90_days_count,
       :most_recent_attained_at,
       :row_data_by_teammate_id,
@@ -49,7 +47,7 @@ module Employees
 
       org_ids = organization_hierarchy_ids
       all_active_holders = load_highest_milestones_for_ability(org_ids)
-      level_counts = { 5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0 }
+      level_counts = { 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0 }
       all_active_holders.each_value { |m| level_counts[m.milestone_level] += 1 if level_counts.key?(m.milestone_level) }
 
       filtered_ids = extract_teammate_ids(@filtered_teammates)
@@ -69,14 +67,6 @@ module Employees
           below += 1
         end
       end
-
-      top_required_level = compute_top_required_level
-      top_level_holders_count =
-        if top_required_level
-          all_active_holders.values.count { |m| m.milestone_level >= top_required_level }
-        else
-          0
-        end
 
       cutoff = 90.days.ago.to_date
       recent_90_days_count = all_active_holders.values.count { |m| m.attained_at && m.attained_at >= cutoff }
@@ -116,8 +106,6 @@ module Employees
           not_required: not_required,
           required_total: meets + below
         },
-        top_required_level: top_required_level,
-        single_holder_warning: top_required_level.present? && top_level_holders_count == 1,
         recent_90_days_count: recent_90_days_count,
         most_recent_attained_at: most_recent_attained_at,
         row_data_by_teammate_id: row_data,
@@ -172,8 +160,6 @@ module Employees
         level_counts: {},
         total_holders: 0,
         gap_summary: {},
-        top_required_level: nil,
-        single_holder_warning: false,
         recent_90_days_count: 0,
         most_recent_attained_at: nil,
         row_data_by_teammate_id: {},
@@ -233,13 +219,6 @@ module Employees
       end
 
       required
-    end
-
-    def compute_top_required_level
-      [
-        PositionAbility.where(ability_id: @ability.id).maximum(:milestone_level),
-        AssignmentAbility.where(ability_id: @ability.id).maximum(:milestone_level)
-      ].compact.max
     end
 
     def load_managers_for_teammates(teammate_ids, org_ids)

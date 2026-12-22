@@ -67,6 +67,7 @@ RSpec.describe "Organizations::Employees ability coverage & Ability show summary
       expect(response.body).not_to include("Zed")
       expect(response.body).to include("spotlight=ability_coverage")
       expect(response.body).to include("view=ability_milestones")
+      expect(response.body.index(">M1<")).to be < response.body.index(">M5<")
     end
   end
 
@@ -93,8 +94,9 @@ RSpec.describe "Organizations::Employees ability coverage & Ability show summary
       expect(response.body).to include("Ability: Facilitation (M3+)")
       expect(response.body).to include("Alice Expert")
       expect(response.body).not_to include("Ben Starter")
-      expect(response.body).to include("Single-holder risk:")
+      expect(response.body).not_to include("Single-holder risk")
       expect(response.body).to include("Meets")
+      expect(response.body.index(">M1<")).to be < response.body.index(">M5<")
     end
 
     it "shows empty-state guidance with recently awarded and most awarded abilities when no ability filter is set" do

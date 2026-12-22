@@ -84,7 +84,8 @@ RSpec.describe "Organizations::MaapAbilityCreates", type: :request do
       expect(response.body).to include('aria-label="Suggest New Ability"')
       expect(response.body).to include("Create New Ability")
       expect(response.body).to include("Suggest New Ability")
-      expect(response.body).to include("View Suggested New Abilities")
+      expect(response.body).to include("Other Ability tools:")
+      expect(response.body).to include("Proposed Abilities")
       expect(response.body).to include(organization_maap_ability_creates_path(organization))
     end
 
@@ -95,7 +96,7 @@ RSpec.describe "Organizations::MaapAbilityCreates", type: :request do
       expect(response).to have_http_status(:success)
       expect(response.body).to include('aria-label="Create New Ability"')
       expect(response.body).to include(new_organization_ability_path(organization))
-      expect(response.body).to include("View Suggested New Abilities")
+      expect(response.body).to include("Proposed Abilities")
     end
   end
 end

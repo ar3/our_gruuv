@@ -62,11 +62,15 @@ When Customize View is the only secondary control, keep a standalone outline but
     Customize View
 ```
 
-#### More actions (Customize View + Other actions)
+#### Other {Object} tools (related tools, proposals, downloads)
 
-When the page also has page-level secondary links (the old mid-page **Other actions** strip: related pages, CSV downloads, etc.), replace the Customize View button with a **More actions** dropdown. Put Customize View first, then a divider, then the other actions. Remove the mid-page Other actions strip.
+Related pages and exports for the object (proposed-create queues, comparison tools, surveys, CSV downloads, etc.) go in the visible **`Other {Object} tools:`** row rendered by `shared/object_tools_row`, directly above the Spotlight card. Keep the standalone **Customize View** button in the header. Capitalize the object name (`Other Ability tools:`).
 
-**Canonical example / full write-up:** Positions index · `docs/UX/index-more-actions.md` · partial `shared/index_more_actions`.
+**Canonical examples / full write-up:** Positions and Abilities indexes · `docs/UX/object-tools-row.md` · partial `shared/object_tools_row`.
+
+#### More actions (legacy)
+
+`shared/index_more_actions` (Customize View + divider + other actions in a header dropdown) is the earlier pattern — see `docs/UX/index-more-actions.md`. Prefer the object tools row on List pages; migrate when touching a page.
 
 ```haml
 - content_for :header_action do
@@ -152,9 +156,9 @@ Do not bury the primary create (`+`) inside More actions. Footer **Modify Filter
 
 ### 5. Bulk Action Row (Optional)
 
-Prefer **More actions** in the header for page-level secondary links (downloads, related admin pages) — see §3 and `docs/UX/index-more-actions.md`. Do not add a new mid-page **Other actions** strip.
+Do **not** add a row just for **Filter/Sort** or **Download all**. Filter/Sort duplicates the header **Customize View** button and the spotlight footer's **Modify Filters** link; downloads and related pages belong in the **`Other {Object} tools:`** row (§3, `docs/UX/object-tools-row.md`). Remove legacy Filter/Sort rows when touching an index.
 
-A bordered bulk-action row remains optional only for list-scoped controls that are not a good fit for the header menu (e.g. selection-dependent batch tools). When used:
+A bordered bulk-action row remains optional only for list-scoped controls that fit neither place (e.g. selection-dependent batch tools). When used:
 
 - **Styling**: Use a bordered band with `border-top border-bottom py-3 my-3` for visual separation
 - **Buttons**: **All buttons in the bulk action row MUST use secondary styling** so the row reads as supporting actions, not primary CTAs
@@ -168,15 +172,9 @@ A bordered bulk-action row remains optional only for list-scoped controls that a
     .col-lg-12
       .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2
         .d-flex.gap-2.align-items-center
-          = link_to [filter_path], class: "btn btn-sm btn-outline-secondary" do
-            %i.bi.bi-sliders.me-2
-            Filter/Sort
-          / ... other left-side actions
+          / ... left-side list-scoped batch actions
         .d-flex.gap-2.align-items-center
-          / ... right-side actions (e.g. View Analytics, Download all)
-          = link_to [download_path], class: "btn btn-sm btn-outline-secondary" do
-            %i.bi.bi-download.me-2
-            Download all
+          / ... right-side list-scoped batch actions
 ```
 
 ### 6. Main Content Area

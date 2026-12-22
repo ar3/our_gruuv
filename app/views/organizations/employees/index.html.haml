@@ -34,7 +34,8 @@
 
 - teammate_tools = []
 - teammate_tools << { label: "Talent Density", path: organization_talent_density_path(@organization), icon: "bi-people", summary: "Private keeper-test stances for a manager's team." } if policy(@organization).talent_density?
-= render "shared/object_tools_row", object_label: "teammate", tools: teammate_tools
+- teammate_tools.concat(employees_index_other_actions(@organization))
+= render "shared/object_tools_row", object_label: "Teammate", tools: teammate_tools
 
 / Spotlight Section — body when a spotlight is selected; footer always kept
 - filter_pills = Employees::IndexFilterDisplay.pills(organization: @organization, params: params)
@@ -105,14 +106,6 @@
                      current_value: @current_spotlight,
                      options: EmployeesHelper::EMPLOYEE_INDEX_SPOTLIGHT_OPTIONS,
                      path_for: ->(value) { employees_index_path_with(@organization, spotlight: value) }
-
-.row.justify-content-center.mb-3
-  .col-lg-12
-    = render "organizations/health/dashboard_toolbar",
-      organization: @organization,
-      current: :employees_list,
-      show_switcher: false,
-      other_actions: employees_index_other_actions(@organization)
 
 / Active Filters Display
 - if @has_active_filters && 1 == 2 # TODO: Make this work and when it works, show this section.
