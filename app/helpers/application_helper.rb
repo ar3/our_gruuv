@@ -374,7 +374,7 @@ module ApplicationHelper
     rateable = rateable.with_indifferent_access
     pct = (rateable[:confidence].to_f * 100).round
     example_label = ObservationRating.display_label(rateable[:suggested_rating]).to_s.downcase
-    article = example_label.match?(/\A[aeiou]/i) ? "an" : "a"
+    article = IndefiniteArticle.for(example_label)
     type_label = consult_rateable_type_label(rateable[:rateable_type])
     name = rateable[:rateable_name].to_s.presence || "this #{type_label.downcase}"
     "OG is #{pct}% confident that this is #{article} #{example_label} example of the #{type_label} #{name}"
@@ -1148,19 +1148,8 @@ module ApplicationHelper
     date.strftime("%B #{date.day}, %Y")
   end
 
-  # Returns "a" or "an" based on whether the word starts with a vowel sound
+  # Returns "a" or "an" for the word that follows. See IndefiniteArticle.
   def indefinite_article(word)
-    return 'a' if word.blank?
-    
-    # Get the first letter (case-insensitive)
-    first_char = word.to_s.strip[0]&.downcase
-    
-    # Words that start with vowel sounds use "an"
-    # This handles most common cases, though not perfect (e.g., "hour", "honor")
-    if %w[a e i o u].include?(first_char)
-      'an'
-    else
-      'a'
-    end
+    IndefiniteArticle.for(word)
   end
 end

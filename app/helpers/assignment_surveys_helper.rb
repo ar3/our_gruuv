@@ -1,6 +1,6 @@
 module AssignmentSurveysHelper
   def assignment_survey_indefinite_article(name)
-    name.to_s.match?(/\A[aeiou]/i) ? "an" : "a"
+    IndefiniteArticle.for(name)
   end
 
   def assignment_survey_understandable_prompt(name)

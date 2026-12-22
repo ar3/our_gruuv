@@ -344,12 +344,14 @@ RSpec.describe 'Organizations::Abilities', type: :request do
   end
 
   describe 'GET /organizations/:organization_id/abilities (index) tools row' do
-    it 'shows Other Ability tools with Proposed Abilities and the abilities download' do
+    it 'shows Other Ability tools with Proposed Abilities, Award Milestone, and the abilities download' do
       get organization_abilities_path(organization)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('Other Ability tools:')
       expect(response.body).to include('Proposed Abilities')
+      expect(response.body).to include('Award Milestone')
+      expect(response.body).to include(new_organization_teammate_milestone_path(organization))
       expect(response.body).to include('Download abilities (CSV)')
       expect(response.body).not_to include('More actions')
     end

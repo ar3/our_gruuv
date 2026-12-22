@@ -44,6 +44,8 @@
 - ability_index_company = @organization.root_company || @organization
 - ability_tools = []
 - ability_tools << { label: "Proposed Abilities", path: organization_maap_ability_creates_path(@organization), icon: "bi-lightbulb", summary: "Review proposed new abilities awaiting approval." }
+- can_award_milestone = policy(TeammateMilestone).create?
+- ability_tools << { label: "Award Milestone", path: new_organization_teammate_milestone_path(@organization), icon: "bi-trophy", summary: "Award an ability milestone to a teammate.", disabled: !can_award_milestone, disabled_reason: (can_award_milestone ? nil : "Requires an active teammate to award milestones") }
 - can_download_abilities = policy(ability_index_company).download_bulk_csv?
 - ability_tools << { label: "Download abilities (CSV)", path: download_organization_bulk_downloads_path(@organization, type: "abilities"), icon: "bi-download", summary: "Export all abilities as a CSV file.", disabled: !can_download_abilities, disabled_reason: (can_download_abilities ? nil : "Requires bulk download permission") }
 = render "shared/object_tools_row", object_label: "Ability", tools: ability_tools

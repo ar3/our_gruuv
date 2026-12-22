@@ -131,7 +131,8 @@ RSpec.describe ApplicationHelper, type: :helper do
       html = helper.render_markdown(text)
 
       expect(html).to include('<strong>Learning Frequency</strong>')
-      expect(html).to include('<em>We are deliberately</em>')
+      # Redcarpet is configured with underline: true, so _x_ renders as <u>, not <em>.
+      expect(html).to include('<u>We are deliberately</u>')
       expect(html).to include('<strong>learning</strong>')
       expect(html).to include('<a href="https://google.com">quarter</a>')
       expect(html).not_to include('<q>')

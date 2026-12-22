@@ -146,7 +146,7 @@ RSpec.describe FeedbackRequests::AnswerService, type: :service do
 
         obs = Observation.last
         expect(obs.story).to include('My experience is that')
-        expect(obs.story).to include('has shown a agree example of')
+        expect(obs.story).to include('has shown an agree example of')
         expect(obs.observation_ratings.count).to eq(1)
         expect(obs.observation_ratings.first.rating).to eq('agree')
         expect(obs).not_to be_published

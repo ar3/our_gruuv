@@ -20,10 +20,11 @@ module Llm
     end
 
     def self.suggestion_why_lines(rating_label:, rateable_type_label:, rateable_name:, association_reason:, rating_reason:)
+      rating_article = IndefiniteArticle.for(rating_label)
       [
         "OG is suggesting: #{rating_label} example of the #{rateable_type_label}, #{rateable_name}.",
         "OG thought it was an example of #{rateable_name} because #{association_reason}.",
-        "OG thought it was a #{rating_label} example because #{rating_reason}."
+        "OG thought it was #{rating_article} #{rating_label} example because #{rating_reason}."
       ]
     end
   end

@@ -180,7 +180,8 @@ module FeedbackRequests
         rateable&.try(:display_name).presence ||
         'this'
 
-      sentence = "My experience is that #{subject_name} has shown a #{rating_phrase} example of #{object_name}."
+      rating_article = IndefiniteArticle.for(rating_phrase)
+      sentence = "My experience is that #{subject_name} has shown #{rating_article} #{rating_phrase} example of #{object_name}."
       question_text.present? ? "#{question_text} #{sentence}" : sentence
     end
 

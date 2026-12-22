@@ -61,7 +61,7 @@ RSpec.describe Llm::SlackMomentsExtractor do
       "OG thought it was an example of Own launch because The message directly describes ownership"
     )
     expect(item["quote"]).to include(
-      "OG thought it was a Exceptional example because Shipping early materially exceeded"
+      "OG thought it was an Exceptional example because Shipping early materially exceeded"
     )
     expect(item["suggested_rateable_type"]).to eq("Assignment")
     expect(item["suggested_rateable_id"]).to eq(11)

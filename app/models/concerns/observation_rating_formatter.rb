@@ -36,7 +36,7 @@ module ObservationRatingFormatter
         end
         
         # Create sentence: "An Exceptional demonstration of <links>"
-        article = rating_word.start_with?('A') ? 'An' : 'A'
+        article = IndefiniteArticle.for(rating_word, capitalize: true)
         
         if format == :html
           # For HTML, wrap rating word in <strong> tags and join links
@@ -84,7 +84,7 @@ module ObservationRatingFormatter
     word = rating_to_word(observation_rating.rating)
     verb = verb_for_type(observation_rating.rateable_type)
     name = rateable_name(rateable)
-    article = word.start_with?('A') ? 'An' : 'A'
+    article = IndefiniteArticle.for(word, capitalize: true)
     "#{article} #{word} #{verb} of #{name}"
   end
 
@@ -96,7 +96,7 @@ module ObservationRatingFormatter
       word = rating_to_word(rating.rating)
       verb = verb_for_type(rating.rateable_type)
       name = rateable_name(rateable)
-      article = word.start_with?('A') ? 'An' : 'A'
+      article = IndefiniteArticle.for(word, capitalize: true)
       { text_before_name: "#{article} #{word} #{verb} of ", rateable: rateable, name: name }
     end
   end

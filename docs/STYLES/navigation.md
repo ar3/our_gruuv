@@ -25,6 +25,19 @@ A neighborhood is one Menu / nav item, then a fast switch among the pages that b
 - Other routes to the page come from switchers (Object × Lens, series dropdowns), breadcrumbs, the Sitemap, or a single "See also" link — not duplicate Directory rows or nav items.
 - Breadcrumbs show the page's one canonical path.
 
+### Sitemap inclusion
+The Sitemap registry (`app/lib/organization_sitemap/registry.rb`) feeds the Sitemap page, Search **Go To**, Ask OG, and MCP `list_sitemap`. List **hubs**, not **instances**.
+
+- **Include:** hubs and entry points — lists, directories, inboxes, series landings, health/insights pages, create forms that start with a picker.
+- **Include:** the signed-in teammate's own pages, built from `ctx.teammate` (e.g. **My Growth**, **Grow by Abilities**, **My Balance**).
+- **Exclude:** pages for a specific other person or record — another teammate's Grow by Abilities or calibration, a teammate + ability page, one goal, one OGO, bulk award for one employee. Reach those from lists, search, people pages, or peer navigation on the page itself.
+- **Required for every new hub page:** add a registry entry in the same change with
+  - a label that matches the page title,
+  - a `policy` that matches the controller's `authorize` check,
+  - a plain-language `goal`,
+  - `synonyms` with the words users actually search for (avoid generic words that steal a better destination, e.g. "award" on bulk award),
+  - a spec assertion in `spec/requests/organizations/sitemap_spec.rb`, `spec/services/agent_tools/list_sitemap_spec.rb`, or `spec/lib/organization_sitemap/builder_spec.rb`.
+
 ### Action queues vs reports
 - **Action queues** (lists of people or items you act on, e.g. Nudge buttons) live in **Inboxes**: Coach Inbox, MAAP Cleanup, Expectations Compliance, Acknowledgement nudges.
 - **Reports** (charts, trends, scorecards) live in **Insights** or the object's **Health** lens.
@@ -90,3 +103,4 @@ When creating or updating navigation, ensure:
 - [ ] **Browser Back:** understand JS guard limitations (Turbo/history stack)
 - [ ] **Neighborhood series:** one Menu/nav landing on Directory; `{Series} · {page}` switcher; record pages keep own titles
 - [ ] **One home per page:** one primary Directory group; queues in Inboxes, reports in Insights/Health; object tools in `Other {Object} tools:`
+- [ ] **Sitemap inclusion:** new hub pages get a registry entry (label = page title, matching policy, goal, synonyms, spec); per-person/per-record instance pages stay out

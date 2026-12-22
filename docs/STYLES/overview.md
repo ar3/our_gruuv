@@ -11,7 +11,7 @@ This document provides a comprehensive overview of all styling patterns used in 
 | **Buttons** | [buttons.md](./buttons.md) | Button hierarchy and authorization patterns |
 | **Colors** | [colors.md](./colors.md) | Semantic color system and usage |
 | **Privacy Indicators** | [privacy-indicators.md](./privacy-indicators.md) | Visibility/privacy level display patterns |
-| **Navigation** | [navigation.md](./navigation.md) | Neighborhood series, view switching, crumbs, and return links |
+| **Navigation** | [navigation.md](./navigation.md) | Neighborhood series, Sitemap inclusion, view switching, crumbs, and return links |
 | **Forms** | [forms.md](./forms.md) | Form layout and HAML best practices |
 | **Responsive** | [responsive.md](./responsive.md) | Responsive design patterns |
 | **Accessibility** | [accessibility.md](./accessibility.md) | Accessibility standards and responsive design |
