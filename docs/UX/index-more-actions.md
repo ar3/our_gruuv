@@ -1,10 +1,10 @@
-# Index More actions (header overflow)
+# Index More actions (header overflow) — retired
 
-> **Superseded on List pages** by the visible `Other {Object} tools:` row — see [object-tools-row.md](object-tools-row.md). Positions and Abilities now use that row. Keep this doc for pages still on `shared/index_more_actions` until they are migrated.
+> **Retired.** The header More actions dropdown and its partial (`shared/index_more_actions`) have been removed. Use the visible `Other {Object} tools:` row instead — see [object-tools-row.md](object-tools-row.md). This doc is kept only as history.
 
-**Status:** Legacy. **Former canonical example:** Positions index (now on `shared/object_tools_row`).  
-**Cursor rule:** `.cursor/rules/index-more-actions.mdc`  
-**Style guide:** `docs/STYLES/index-pages.md` (Header — More actions)
+**Status:** Retired.  
+**Cursor rule:** `.cursor/rules/index-more-actions.mdc` (now describes the tools row)  
+**Style guide:** `docs/STYLES/index-pages.md` (Other {Object} tools)
 
 ## When to use
 

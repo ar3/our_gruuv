@@ -17,8 +17,22 @@ A neighborhood is one Menu / nav item, then a fast switch among the pages that b
 - Series pages get page help after the page dropdown, then the primary action.
 - Record pages keep their own title and crumbs back to the parent series page.
 - Group by the user’s job, including a personal jump when that job starts in the neighborhood. A personal page may keep Teammate × Modality chrome; the series dropdown still jumps there.
-- Current examples: **Inboxes**, **Huddles**, **`{company label pluralized} Center`**.
+- Current examples: **Inboxes**, **Huddles**, **`{company label pluralized} Center`**, **Insights**.
 - `{Points} Center` Directory and dropdown include **My Balance** after a divider. My Balance stays a teammate page. **`{Points} Bank`** is the company bank-awards page. Live order on Directory currently lists Catalog, Leader Board, Bank, Economy, then My Balance. Keep that order until a later pass puts My Balance first or adds a Yours / Company cue.
+
+### One home per page
+- Each page has **one primary group** in a Directory. Don't list the same page under two groups or two series (avoid extreme polyhierarchy — NN/g).
+- Other routes to the page come from switchers (Object × Lens, series dropdowns), breadcrumbs, the Sitemap, or a single "See also" link — not duplicate Directory rows or nav items.
+- Breadcrumbs show the page's one canonical path.
+
+### Action queues vs reports
+- **Action queues** (lists of people or items you act on, e.g. Nudge buttons) live in **Inboxes**: Coach Inbox, MAAP Cleanup, Expectations Compliance, Acknowledgement nudges.
+- **Reports** (charts, trends, scorecards) live in **Insights** or the object's **Health** lens.
+- When a queue and a report cover the same subject, cross-link them (e.g. Acknowledgement nudges ↔ Acknowledgements report) rather than listing either in both places.
+
+### Object tools
+- Object-specific tools (comparison, eligibility, surveys, proposals, downloads) are **not** Object × Lens lenses and don't get nav items. They live in the visible `Other {Object} tools:` row on the object's List page — see `docs/UX/object-tools-row.md`.
+- Tool pages keep their own title and breadcrumbs back to the object List.
 
 ## Page context: return back vs hierarchy (authenticated v1)
 
@@ -75,3 +89,4 @@ When creating or updating navigation, ensure:
 - [ ] **Breadcrumb:** accessible structure (`nav`, `ol.breadcrumb`, current item marked)
 - [ ] **Browser Back:** understand JS guard limitations (Turbo/history stack)
 - [ ] **Neighborhood series:** one Menu/nav landing on Directory; `{Series} · {page}` switcher; record pages keep own titles
+- [ ] **One home per page:** one primary Directory group; queues in Inboxes, reports in Insights/Health; object tools in `Other {Object} tools:`

@@ -343,6 +343,18 @@ RSpec.describe 'Organizations::Abilities', type: :request do
     end
   end
 
+  describe 'GET /organizations/:organization_id/abilities (index) tools row' do
+    it 'shows Other Ability tools with Proposed Abilities and the abilities download' do
+      get organization_abilities_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Other Ability tools:')
+      expect(response.body).to include('Proposed Abilities')
+      expect(response.body).to include('Download abilities (CSV)')
+      expect(response.body).not_to include('More actions')
+    end
+  end
+
   describe 'GET /organizations/:organization_id/abilities (index) with show_archived' do
     let!(:archived_ability) do
       create(:ability, company: organization, name: 'Archived Ability').tap { |a| a.update_columns(deleted_at: 1.day.ago) }

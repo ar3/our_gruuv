@@ -164,24 +164,28 @@ module PositionsHelper
       }
     ]
 
-    if policy(organization).download_bulk_csv?
-      actions.concat(
-        [
-          {
-            label: "Download positions (CSV)",
-            path: download_organization_bulk_downloads_path(organization, type: "positions"),
-            icon: "bi-download",
-            summary: "Export all positions as a CSV file."
-          },
-          {
-            label: "Download titles (CSV)",
-            path: download_organization_bulk_downloads_path(organization, type: "titles"),
-            icon: "bi-download",
-            summary: "Export all titles as a CSV file."
-          }
-        ]
-      )
-    end
+    can_download = policy(organization).download_bulk_csv?
+    download_reason = can_download ? nil : "Requires bulk download permission"
+    actions.concat(
+      [
+        {
+          label: "Download positions (CSV)",
+          path: download_organization_bulk_downloads_path(organization, type: "positions"),
+          icon: "bi-download",
+          summary: "Export all positions as a CSV file.",
+          disabled: !can_download,
+          disabled_reason: download_reason
+        },
+        {
+          label: "Download titles (CSV)",
+          path: download_organization_bulk_downloads_path(organization, type: "titles"),
+          icon: "bi-download",
+          summary: "Export all titles as a CSV file.",
+          disabled: !can_download,
+          disabled_reason: download_reason
+        }
+      ]
+    )
 
     actions
   end

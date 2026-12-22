@@ -518,12 +518,9 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).not_to include('Check-ins Health')
       end
 
-      it 'leaves Beta section empty now that Beta destinations have object homes' do
+      it 'has no Beta section (Beta destinations live in their object tools rows)' do
         structure = helper.navigation_structure
-        section = structure.find { |item| item[:label] == 'Beta' }
-        expect(section).to be_present
-        expect(section[:section]).to eq('beta')
-        expect(section[:items]).to eq([])
+        expect(structure.find { |item| item[:label] == 'Beta' }).to be_nil
       end
 
       it 'includes OG Academy top-level, Dashboard, and Inboxes as standalone nav links' do

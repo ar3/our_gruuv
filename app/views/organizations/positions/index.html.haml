@@ -26,10 +26,13 @@
     Customize View
 
 / Object tools callout
+- can_eligibility = policy(:eligibility_requirement).index?
+- eligibility_reason = can_eligibility ? nil : "Requires active employment in this organization"
+- can_position_suggestions = policy(PositionSuggestion).index?
 - position_tools = []
-- position_tools << { label: "Eligibility Requirements", path: organization_eligibility_requirements_path(@organization), icon: "bi-check2-circle", summary: "Check whether a teammate meets the eligibility requirements for a position." } if policy(:eligibility_requirement).index?
-- position_tools << { label: "Position Comparison", path: organization_position_comparison_path(@organization), icon: "bi-layout-split", summary: "Compare assignments, abilities, and expectations across positions side by side." } if policy(:eligibility_requirement).index?
-- position_tools << { label: "Position Suggestions", path: organization_position_suggestions_path(@organization), icon: "bi-chat-left-quote", summary: "Collect and review teammate suggestions on position expectations." } if policy(PositionSuggestion).index?
+- position_tools << { label: "Eligibility Requirements", path: organization_eligibility_requirements_path(@organization), icon: "bi-check2-circle", summary: "Check whether a teammate meets the eligibility requirements for a position.", disabled: !can_eligibility, disabled_reason: eligibility_reason }
+- position_tools << { label: "Position Comparison", path: organization_position_comparison_path(@organization), icon: "bi-layout-split", summary: "Compare assignments, abilities, and expectations across positions side by side.", disabled: !can_eligibility, disabled_reason: eligibility_reason }
+- position_tools << { label: "Position Suggestions", path: organization_position_suggestions_path(@organization), icon: "bi-chat-left-quote", summary: "Collect and review teammate suggestions on position expectations.", disabled: !can_position_suggestions, disabled_reason: (can_position_suggestions ? nil : "Requires being a teammate in this organization") }
 - position_tools.concat(positions_index_other_actions(@organization))
 = render "shared/object_tools_row", object_label: "Position", tools: position_tools
 

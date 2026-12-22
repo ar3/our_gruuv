@@ -44,7 +44,8 @@
 - ability_index_company = @organization.root_company || @organization
 - ability_tools = []
 - ability_tools << { label: "Proposed Abilities", path: organization_maap_ability_creates_path(@organization), icon: "bi-lightbulb", summary: "Review proposed new abilities awaiting approval." }
-- ability_tools << { label: "Download abilities (CSV)", path: download_organization_bulk_downloads_path(@organization, type: "abilities"), icon: "bi-download", summary: "Export all abilities as a CSV file." } if policy(ability_index_company).download_bulk_csv?
+- can_download_abilities = policy(ability_index_company).download_bulk_csv?
+- ability_tools << { label: "Download abilities (CSV)", path: download_organization_bulk_downloads_path(@organization, type: "abilities"), icon: "bi-download", summary: "Export all abilities as a CSV file.", disabled: !can_download_abilities, disabled_reason: (can_download_abilities ? nil : "Requires bulk download permission") }
 = render "shared/object_tools_row", object_label: "Ability", tools: ability_tools
 
 / Spotlight Section — body when a spotlight is selected; footer always kept

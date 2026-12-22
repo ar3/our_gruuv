@@ -28,8 +28,6 @@
                 %i.bi.bi-exclamation-triangle
         %li
           = link_to "Suggest New Seat", new_organization_maap_seat_create_path(organization), class: "dropdown-item"
-        %li
-          = link_to "View Suggested New Seats", organization_maap_seat_creates_path(organization), class: "dropdown-item"
   = render "shared/object_lens_header/switchers",
            organization: organization,
            current_object: :seats,
@@ -42,8 +40,10 @@
     %i.bi.bi-sliders.me-2
     Customize View
 
+- can_seat_suggestion = policy(organization).seat_suggestion?
 - seat_tools = []
-- seat_tools << { label: "Suggest MAAP changes", path: organization_seat_suggestion_path(organization), icon: "bi-chat-dots", summary: "Chat to draft Seat, Assignment, or Ability change proposals." } if policy(organization).seat_suggestion?
+- seat_tools << { label: "Proposed Seats", path: organization_maap_seat_creates_path(organization), icon: "bi-lightbulb", summary: "Review proposed new seats awaiting approval." }
+- seat_tools << { label: "Suggest MAAP changes", path: organization_seat_suggestion_path(organization), icon: "bi-chat-dots", summary: "Chat to draft Seat, Assignment, or Ability change proposals.", disabled: !can_seat_suggestion, disabled_reason: (can_seat_suggestion ? nil : "Requires active employment in this organization") }
 = render "shared/object_tools_row", object_label: "Seat", tools: seat_tools
 
 -# Authorization Debug Section

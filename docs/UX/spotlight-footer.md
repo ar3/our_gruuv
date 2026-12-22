@@ -93,7 +93,7 @@ These are settled for later footer migrations:
 
 - Making grey filter pills interactive (dropdown or removable)—deferred; too many on-page filter surfaces already.
 - Batch-migrating every index in one change.
-- Replacing Customize View; footer switches are shortcuts for single-select chrome (view/sort/direction/spotlight) plus the page’s popular quick filters. Header Customize View may live inside **More actions** when the page also has Other actions — see `docs/UX/index-more-actions.md`.
+- Replacing Customize View; footer switches are shortcuts for single-select chrome (view/sort/direction/spotlight) plus the page’s popular quick filters. Header Customize View stays a standalone button; related tools go in the `Other {Object} tools:` row — see `docs/UX/object-tools-row.md`.
 - Removing a header primary-filter dropdown after it has been duplicated in the footer.
 
 ## Checklist when upgrading another index

@@ -37,4 +37,16 @@ RSpec.describe "Organizations::Employees index other actions", type: :request do
     expect(response.body).to include("bi-exclamation-triangle")
     expect(response.body).not_to include("Other actions")
   end
+
+  it "shows Talent Density disabled with a reason for teammates without reports or employment management" do
+    teammate = person.company_teammates.find_by!(organization: organization)
+    teammate.update!(can_manage_employment: false, first_employed_at: 1.year.ago, last_terminated_at: nil)
+
+    get organization_employees_path(organization)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include("Talent Density")
+    expect(response.body).to include("Requires direct reports or employment management permission")
+    expect(response.body).not_to include(%(href="#{organization_talent_density_path(organization)}"))
+  end
 end

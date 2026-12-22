@@ -47,10 +47,11 @@
 - assignment_tools << { label: "Assignment Experience Survey", path: organization_assignment_survey_path(@organization), icon: "bi-clipboard2-check", summary: "Share and review how teammates experience their assignments.", disabled: !can_survey, disabled_reason: (can_survey ? nil : "Requires active employment in this organization") }
 - assignment_tools << { label: "Assignment Flows", path: organization_assignment_flows_path(@organization), icon: "bi-diagram-3", summary: "View and manage assignment handoff flows.", disabled: !can_flows, disabled_reason: (can_flows ? nil : "You need permission to view assignment flows") }
 - assignment_tools << { label: "Download assignments (CSV)", path: download_organization_bulk_downloads_path(@organization, type: "assignments"), icon: "bi-download", summary: "Export all assignments as a CSV file.", disabled: !can_download, disabled_reason: (can_download ? nil : "Requires bulk download permission") }
-= render "shared/object_tools_row", object_label: "Assignment", tools: assignment_tools
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/assignments/page_help"
+
+= render "shared/object_tools_row", object_label: "Assignment", tools: assignment_tools
 
 - content_for :header_action do
   - customize_params = params.except(:controller, :action, :page).permit!.to_h

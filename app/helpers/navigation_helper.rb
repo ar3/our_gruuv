@@ -499,12 +499,6 @@ module NavigationHelper
         ]
       },
       {
-        label: 'Beta',
-        icon: 'bi-lightning',
-        section: 'beta',
-        items: []
-      },
-      {
         label: 'Help Improve OG',
         icon: 'bi-lightbulb',
         path: begin

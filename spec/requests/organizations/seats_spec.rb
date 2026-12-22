@@ -24,6 +24,19 @@ RSpec.describe 'Organizations::Seats', type: :request do
     allow_any_instance_of(ApplicationController).to receive(:session).and_return({ current_company_teammate_id: person_teammate.id })
   end
 
+  describe 'GET /organizations/:organization_id/seats (index)' do
+    it 'shows Other Seat tools with Proposed Seats and no View Suggested in the create menu' do
+      get organization_seats_path(company)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Other Seat tools:')
+      expect(response.body).to include('Proposed Seats')
+      expect(response.body).to include(organization_maap_seat_creates_path(company))
+      expect(response.body).to include('Suggest MAAP changes')
+      expect(response.body).not_to include('View Suggested New Seats')
+    end
+  end
+
   describe 'GET /organizations/:organization_id/seats/:id' do
     before { position }
 

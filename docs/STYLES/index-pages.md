@@ -68,19 +68,11 @@ Related pages and exports for the object (proposed-create queues, comparison too
 
 **Canonical examples / full write-up:** Positions and Abilities indexes · `docs/UX/object-tools-row.md` · partial `shared/object_tools_row`.
 
-#### More actions (legacy)
+Proposed-create queues ("Proposed Seats", "Proposed Assignments", …) belong in the tools row, not in the create (`+`) dropdown. The create dropdown holds only create/suggest actions.
 
-`shared/index_more_actions` (Customize View + divider + other actions in a header dropdown) is the earlier pattern — see `docs/UX/index-more-actions.md`. Prefer the object tools row on List pages; migrate when touching a page.
+The header **More actions** dropdown (`shared/index_more_actions`) is retired and the partial has been removed. Do not reintroduce it.
 
-```haml
-- content_for :header_action do
-  - customize_params = params.except(:controller, :action, :page).permit!.to_h
-  = render "shared/index_more_actions",
-           customize_path: customize_view_organization_…_path(@organization, customize_params),
-           actions: …_index_other_actions(@organization)
-```
-
-Do not bury the primary create (`+`) inside More actions. Footer **Modify Filters** still links to Customize View.
+Footer **Modify Filters** still links to Customize View.
 
 ### 4. Spotlight Section (Optional)
 - **Purpose**: Provide key insights and data overview for the resource
