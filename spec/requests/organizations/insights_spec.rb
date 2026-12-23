@@ -136,6 +136,19 @@ RSpec.describe 'Organizations::Insights', type: :request do
       expect(response.body).to include('Past 7 days')
       expect(response.body).to include('Past 30 days')
       expect(response.body).to include('Past 90 days')
+      expect(response.body).to include('Page visits quarter over quarter')
+    end
+
+    it 'renders the quarterly page visits chart when active teammates have visits' do
+      teammate
+      create(:page_visit, person: person, url: "/organizations/#{organization.id}/goals", visit_count: 4, visited_at: 1.hour.ago)
+
+      get organization_insights_who_is_doing_what_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('who-is-doing-what-quarterly-pages-chart')
+      expect(response.body).to include('Pages visited by')
+      expect(response.body).to include(PageVisit.quarter_label(PageVisit.quarter_start_for(Time.current)))
     end
 
     context 'search and Ask OG detail tables' do

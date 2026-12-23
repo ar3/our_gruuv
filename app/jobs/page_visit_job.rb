@@ -3,9 +3,14 @@ class PageVisitJob < ApplicationJob
 
   def perform(person_id, url, page_title, user_agent)
     person = Person.find(person_id)
-    
-    # Find or initialize PageVisit by person_id + url
-    page_visit = PageVisit.find_or_initialize_by(person: person, url: url)
+    visited_at = Time.current
+
+    # One row per person + url + quarter; repeat visits in the quarter increment visit_count.
+    page_visit = PageVisit.find_or_initialize_by(
+      person: person,
+      url: url,
+      quarter_start: PageVisit.quarter_start_for(visited_at)
+    )
     
     # For new records, set visit_count to 1; for existing, increment it
     if page_visit.new_record?
@@ -15,7 +20,7 @@ class PageVisitJob < ApplicationJob
     end
     
     # Always update visited_at, page_title, and user_agent
-    page_visit.visited_at = Time.current
+    page_visit.visited_at = visited_at
     page_visit.page_title = page_title
     page_visit.user_agent = user_agent
     page_visit.save!
@@ -27,4 +32,3 @@ class PageVisitJob < ApplicationJob
     raise e
   end
 end
-

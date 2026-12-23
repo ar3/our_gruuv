@@ -41,8 +41,8 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
                   .load
 
     # Load page visits for this person
-    @most_visited_pages = @teammate.person.page_visits.most_visited.limit(5)
-    @most_recent_pages = @teammate.person.page_visits.recent.limit(5)
+    @most_visited_pages = @teammate.person.page_visits.lifetime.most_visited.limit(5)
+    @most_recent_pages = @teammate.person.page_visits.lifetime.recent.limit(5)
 
     load_teammate_profile_clarity_lists!
   end
@@ -1881,8 +1881,8 @@ class Organizations::CompanyTeammatesController < Organizations::OrganizationNam
                                  &.order(started_at: :desc) || []
     @teammates = @teammate.person.teammates.includes(:organization)
     @teammate_identities = @teammate&.teammate_identities || []
-    @most_visited_pages = @person.page_visits.most_visited.limit(5)
-    @most_recent_pages = @person.page_visits.recent.limit(5)
+    @most_visited_pages = @person.page_visits.lifetime.most_visited.limit(5)
+    @most_recent_pages = @person.page_visits.lifetime.recent.limit(5)
 
     # Preload huddle associations to avoid N+1 queries
     HuddleParticipant.joins(:company_teammate)

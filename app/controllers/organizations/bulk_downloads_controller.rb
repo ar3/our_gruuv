@@ -174,7 +174,7 @@ class Organizations::BulkDownloadsController < Organizations::OrganizationNamesp
         page_visits = person.page_visits
         last_page_visit_created_at = page_visits.order(created_at: :desc).first&.created_at&.to_s || ''
         first_page_visit_created_at = page_visits.order(created_at: :asc).first&.created_at&.to_s || ''
-        page_visit_count = page_visits.count
+        page_visit_count = page_visits.map(&:url).uniq.size
         
         # Email
         email = person.email || ''

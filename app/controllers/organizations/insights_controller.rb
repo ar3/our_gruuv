@@ -440,6 +440,7 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
 
     # Top 30 pages by visit count, grouped by route pattern (not raw teammate-scoped URLs)
     @top_pages = top_pages_grouped_by_pattern(teammate_person_ids)
+    @page_visits_by_quarter_chart = Insights::PageVisitsByQuarterChart.call(person_ids: teammate_person_ids)
 
     # Histogram: each active teammate labeled by department + id, value = total page visits (top 30)
     active_teammates_with_dept = active_teammates
@@ -459,7 +460,7 @@ class Organizations::InsightsController < Organizations::OrganizationNamespaceBa
       [30.days.ago..Time.current, :month],
       [90.days.ago..Time.current, :'90_days']
     ].each do |range, key|
-      scope = PageVisit.where(person_id: teammate_person_ids).where(visited_at: range)
+      scope = PageVisit.where(person_id: teammate_person_ids).lifetime.where(visited_at: range)
       @period_stats[key] = {
         unique_page_visits: scope.count,
         unique_users: scope.distinct.count(:person_id)

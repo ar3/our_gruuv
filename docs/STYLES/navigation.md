@@ -21,6 +21,17 @@ A neighborhood is one Menu / nav item, then a fast switch among the pages that b
 - **Explore MAAP** is a hub, not a series: one row per MAAP object (Milestones, Abilities, Assignments, Positions). The object name opens its List; small `List · Health · Insights` links open each allowed lens. Pages keep their Object × Lens header.
 - `{Points} Center` Directory and dropdown include **My Balance** after a divider. My Balance stays a teammate page. **`{Points} Bank`** is the company bank-awards page. Live order on Directory currently lists Catalog, Leader Board, Bank, Economy, then My Balance. Keep that order until a later pass puts My Balance first or adds a Yours / Company cue.
 
+### Left menu (default vertical navigation)
+The default menu is a **flat list of single links** — one link per job. It is the global navigation; siblings live in the page header (series dropdowns, Object × Lens), which is the local navigation.
+
+- **Every item is one link.** No collapsible sections in the default menu.
+- **One item per neighborhood.** The item lands on the neighborhood's Directory, hub, or the object's List. Filter presets ("My team goals", "OGOs involving me"), create actions ("Add New …"), and tools are not menu items — they live in the page's header dropdowns, + button, filters, or `Other {Object} tools:` row.
+- **Use a hub when a group has no single obvious landing page** (e.g. Explore MAAP). A hub lists each object once, with small lens links.
+- **Order by job; least-used last** (Help Improve OG, Admin at the bottom). When the list gets long, group with short labels or dividers — not folders.
+- **The menu is not a sitemap.** Long-tail pages are reached through Directories, Search **Go To**, and the Sitemap.
+
+**Alternative: folder menu (planned, opt-in).** A separate `nav_layout` that shows the same top items as folders. Each folder's children are **exactly the links on that neighborhood's Directory or hub**, in the same order, and nothing else. It exists to test whether folders beat the flat default. It must never introduce a page that isn't on a Directory, so both menus stay derived from one structure.
+
 ### One home per page
 - Each page has **one primary group** in a Directory. Don't list the same page under two groups or two series (avoid extreme polyhierarchy — NN/g).
 - Other routes to the page come from switchers (Object × Lens, series dropdowns), breadcrumbs, the Sitemap, or a single "See also" link — not duplicate Directory rows or nav items.
@@ -104,4 +115,5 @@ When creating or updating navigation, ensure:
 - [ ] **Browser Back:** understand JS guard limitations (Turbo/history stack)
 - [ ] **Neighborhood series:** one Menu/nav landing on Directory; `{Series} · {page}` switcher; record pages keep own titles
 - [ ] **One home per page:** one primary Directory group; queues in Inboxes, reports in Insights/Health; object tools in `Other {Object} tools:`
+- [ ] **Left menu:** new pages get no menu item of their own — add them to a Directory or hub (the folder menu mirrors Directories)
 - [ ] **Sitemap inclusion:** new hub pages get a registry entry (label = page title, matching policy, goal, synonyms, spec); per-person/per-record instance pages stay out

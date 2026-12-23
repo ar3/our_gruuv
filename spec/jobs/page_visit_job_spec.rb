@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe PageVisitJob, type: :job do
+  include ActiveSupport::Testing::TimeHelpers
+
   describe '#perform' do
     let(:person) { create(:person) }
     let(:url) { '/test/path' }
@@ -24,6 +26,8 @@ RSpec.describe PageVisitJob, type: :job do
     end
 
     context 'when updating an existing page visit' do
+      around { |example| travel_to(Time.zone.local(2026, 11, 15, 12)) { example.run } }
+
       let!(:existing_visit) do
         create(:page_visit, person: person, url: url, visit_count: 5, visited_at: 1.day.ago)
       end
@@ -39,7 +43,6 @@ RSpec.describe PageVisitJob, type: :job do
 
       it 'updates visited_at to current time' do
         old_visited_at = existing_visit.visited_at
-        sleep(0.1) # Ensure time difference
         
         described_class.new.perform(person.id, url, page_title, user_agent)
         
@@ -62,6 +65,23 @@ RSpec.describe PageVisitJob, type: :job do
         
         existing_visit.reload
         expect(existing_visit.user_agent).to eq(new_agent)
+      end
+    end
+
+    context 'when the last visit was in an earlier quarter' do
+      it 'starts a new row for the current quarter and leaves the old quarter alone' do
+        old_visit = create(:page_visit, person: person, url: url, visit_count: 5, visited_at: Time.zone.local(2026, 9, 30, 12))
+
+        travel_to(Time.zone.local(2026, 10, 2, 12)) do
+          expect {
+            described_class.new.perform(person.id, url, page_title, user_agent)
+          }.to change(PageVisit, :count).by(1)
+        end
+
+        expect(old_visit.reload.visit_count).to eq(5)
+        new_visit = PageVisit.where(person: person, url: url).order(:quarter_start).last
+        expect(new_visit.quarter_start).to eq(Date.new(2026, 10, 1))
+        expect(new_visit.visit_count).to eq(1)
       end
     end
 

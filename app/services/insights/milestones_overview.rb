@@ -203,7 +203,7 @@ module Insights
           "%/teammate_milestones/%/certificate%",
           "%/people/%/milestones/%"
         )
-        visit_scope = visit_scope.where(visited_at: @range) if @range
+        visit_scope = visit_scope.overlapping(@range)
 
         visit_scope.pluck(:person_id, :url, :visit_count).each do |person_id, url, visit_count|
           match = INTERNAL_CERT_URL_REGEX.match(url.to_s) || PUBLIC_CERT_URL_REGEX.match(url.to_s)

@@ -491,10 +491,10 @@ class ApplicationController < ActionController::Base
     return [] unless current_person
     
     # Get top 3 most visited pages
-    most_visited = PageVisit.for_person(current_person).most_visited.limit(3).to_a
+    most_visited = PageVisit.for_person(current_person).lifetime.most_visited.limit(3).to_a
     
     # Get top 3 most recent pages
-    most_recent = PageVisit.for_person(current_person).recent.limit(3).to_a
+    most_recent = PageVisit.for_person(current_person).lifetime.recent.limit(3).to_a
     
     # Get IDs of most visited pages to dedupe
     most_visited_ids = most_visited.map(&:id).to_set

@@ -664,6 +664,7 @@ module OgAcademy
       @org_page_visit_rows ||= begin
         id = @organization.id
         PageVisit.where(person_id: @person.id)
+                 .lifetime
                  .where(
                    "url = :id_only OR url LIKE :id_slash OR url LIKE :id_slug OR url LIKE :id_query",
                    id_only: "/organizations/#{id}",

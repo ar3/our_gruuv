@@ -149,6 +149,26 @@
 
   %hr.my-5
 
+  / Page visits quarter over quarter: top 5 pages per quarter + other pages
+  .row.mb-4
+    .col-12
+      .card.border-0.shadow-sm
+        .card-header.bg-primary.text-white
+          %h4.mb-0
+            %i.bi.bi-bar-chart-line.me-2
+            Page visits quarter over quarter
+        .card-body
+          %p.text-muted.small.mb-3
+            Each column is one quarter's total page visits by active teammates. The quarter's top 5 pages (grouped by page pattern) are their own segments; every other page is in “Other pages.” Hover a segment to see how many teammates visited those pages.
+          - if @page_visits_by_quarter_chart[:categories].any?
+            #who-is-doing-what-quarterly-pages-chart{style: "height: 480px;"}
+            %p.text-muted.small.mt-2.mb-0
+              Visits from before quarterly tracking began are counted in the quarter of each teammate's last visit to that page, so older quarters are approximate.
+          - else
+            %p.text-muted.mb-0 No page visits by active teammates in the last 8 quarters.
+
+  %hr.my-5
+
   / Top 30 pages by visit count
   .row.mb-4
     .col-12
@@ -255,6 +275,7 @@
     var dailyDigestTypeSeries = #{who_is_doing_what_daily_digest_type_series.to_json};
     var digestMediumSeries = #{who_is_doing_what_digest_medium_series.to_json};
     var startPageSeries = #{who_is_doing_what_start_page_series.to_json};
+    var quarterlyPages = #{@page_visits_by_quarter_chart.to_json};
     var searchAskOgVolume = #{(@search_ask_og_weekly_charts&.dig(:volume) || { categories: [], series: [] }).to_json};
     var searchAskOgPeople = #{(@search_ask_og_weekly_charts&.dig(:people) || { categories: [], series: [] }).to_json};
 
@@ -450,7 +471,41 @@
       }
     }
 
+    function initializeQuarterlyPagesChart() {
+      if (typeof Highcharts === 'undefined') return;
+      var el = document.getElementById('who-is-doing-what-quarterly-pages-chart');
+      if (!el || quarterlyPages.categories.length === 0) return;
+      Highcharts.chart('who-is-doing-what-quarterly-pages-chart', {
+        chart: { type: 'column' },
+        title: { text: 'Page visits by quarter: top 5 pages + other pages' },
+        accessibility: { enabled: false },
+        xAxis: { categories: quarterlyPages.categories },
+        yAxis: {
+          min: 0,
+          allowDecimals: false,
+          title: { text: 'Page visits' },
+          stackLabels: { enabled: true },
+          reversedStacks: false
+        },
+        legend: { maxHeight: 120 },
+        plotOptions: { column: { stacking: 'normal' } },
+        tooltip: {
+          formatter: function() {
+            var teammates = this.point.teammates || 0;
+            var name = String(this.series.name).replace(/[&<>"']/g, function(c) {
+              return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+            return '<b>' + name + '</b> (' + this.x + ')<br/>' +
+              Highcharts.numberFormat(this.y, 0) + ' visits<br/>' +
+              'Pages visited by ' + teammates + ' ' + (teammates === 1 ? 'teammate' : 'teammates');
+          }
+        },
+        series: quarterlyPages.series
+      });
+    }
+
     function initializeCharts() {
+      initializeQuarterlyPagesChart();
       initializePieChart();
       initializeHistogramChart();
       initializeDigestCoverageCharts();

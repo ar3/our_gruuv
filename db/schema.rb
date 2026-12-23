@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_22_190000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_23_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1683,8 +1683,10 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_22_190000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "visit_count", default: 1, null: false
-    t.index ["person_id", "url"], name: "index_page_visits_on_person_id_and_url_unique", unique: true
+    t.date "quarter_start", null: false
+    t.index ["person_id", "url", "quarter_start"], name: "index_page_visits_on_person_url_quarter", unique: true
     t.index ["person_id"], name: "index_page_visits_on_person_id"
+    t.index ["quarter_start"], name: "index_page_visits_on_quarter_start"
     t.index ["visited_at"], name: "index_page_visits_on_visited_at"
   end
 

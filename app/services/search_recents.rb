@@ -27,7 +27,7 @@ class SearchRecents
     return [] if person.blank?
 
     current = normalize_path(current_path)
-    PageVisit.for_person(person).recent.filter_map do |visit|
+    PageVisit.for_person(person).lifetime.recent.filter_map do |visit|
       next unless organization_visit?(visit.url, organization)
       next if excluded_visit?(visit.url)
       next if current.present? && normalize_path(visit.url) == current
@@ -39,7 +39,7 @@ class SearchRecents
   def self.sidebar_pages(person:, limit: SIDEBAR_LIMIT)
     return [] if person.blank?
 
-    PageVisit.for_person(person).recent.reject { |visit| excluded_visit?(visit.url) }.first(limit)
+    PageVisit.for_person(person).lifetime.recent.reject { |visit| excluded_visit?(visit.url) }.first(limit)
   end
 
   def self.recent_ask_ogs(organization:, teammate:, limit: ASK_LIMIT)
