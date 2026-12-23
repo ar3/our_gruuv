@@ -21,6 +21,13 @@ RSpec.describe 'Organizations::Observations', type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it 'shows Consult OG in the Other Observation tools row' do
+      get organization_observations_path(organization)
+      expect(response.body).to include('Other Observation tools:')
+      expect(response.body).to include('Consult OG to Find OGOs')
+      expect(response.body).to include(organization_possible_observation_consults_path(organization))
+    end
+
     it 'shows an External badge when the observer is not a company teammate' do
       outsider = create(:person, first_name: 'Pat', last_name: 'External')
       create(:observation,

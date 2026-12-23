@@ -34,7 +34,8 @@ RSpec.describe 'Organizations::CompanyPreferences', type: :request do
       get edit_organization_company_preference_path(organization)
       expect(response).to have_http_status(:success)
       breadcrumb = CGI.unescapeHTML(response.body[%r{page-context-nav__breadcrumb.*?</nav>}m].to_s)
-      expect(breadcrumb).to include('Acme Co preferences')
+      expect(breadcrumb).to include('Acme Co Preferences')
+      expect(breadcrumb).to include('>Admin<')
       expect(breadcrumb).not_to include('>Observations<')
       expect(breadcrumb).not_to match(/href="#{Regexp.escape(organization_observations_path(organization))}"/)
     end

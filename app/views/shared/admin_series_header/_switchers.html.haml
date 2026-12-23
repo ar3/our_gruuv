@@ -1,0 +1,34 @@
+-# locals: organization
+-# Optional: current_key, trailing — HTML after the page dropdown (page help, then primary action).
+- current_key = local_assigns[:current_key] || admin_series_current_key
+- items = admin_series_menu_items(organization, current_key: current_key)
+- page_label = items.find { |item| item[:current] }&.fetch(:label) || admin_series_current_label(organization)
+- trailing = local_assigns[:trailing]
+
+.d-flex.align-items-center.gap-2.flex-wrap
+  %span.fs-1.fw-medium= AdminSeriesHeaderHelper::SERIES_LABEL
+
+  %span.text-muted.fs-1.fw-light.user-select-none{aria: {hidden: true}} ·
+
+  .dropdown.d-inline-flex.align-items-center
+    %button.btn.btn-link.dropdown-toggle.p-0.ps-1.text-body.border-0.align-items-center.gap-2.d-inline-flex.fs-1.fw-medium.text-decoration-none{type: "button", "data-bs-toggle" => "dropdown", "aria-expanded" => "false", "aria-label" => "Switch Admin page"}
+      %span= page_label
+    %ul.dropdown-menu.py-1
+      - items.each_with_index do |item, index|
+        - if index == 1
+          %li
+            %hr.dropdown-divider.my-1
+        %li
+          - if item[:current]
+            .dropdown-item.text-muted.d-flex.align-items-center.gap-2
+              %i.bi{class: item[:icon]}
+              %span.flex-grow-1= item[:label]
+              %i.bi.bi-check-circle.text-success
+          - else
+            = link_to item[:path], class: "dropdown-item d-flex align-items-center gap-2" do
+              %i.bi{class: item[:icon]}
+              = item[:label]
+
+  - if trailing.present?
+    .d-inline-flex.align-items-center.gap-2.flex-wrap
+      = trailing

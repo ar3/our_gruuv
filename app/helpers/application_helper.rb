@@ -8,6 +8,7 @@ module ApplicationHelper
   include HuddleSeriesHeaderHelper
   include KudosCenterSeriesHeaderHelper
   include InsightsSeriesHeaderHelper
+  include AdminSeriesHeaderHelper
   include CheckInHelper
   include CheckInsListHelper
   include CompanyLabelHelper

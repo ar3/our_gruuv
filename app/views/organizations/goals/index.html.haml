@@ -107,16 +107,18 @@
 
 - content_for :header_action do
   - customize_params = params.except(:controller, :action, :page).permit!.to_h
-  - bulk_edit_owner = primary_filter_select_value
-  - bulk_edit_owner = nil unless bulk_edit_owner.to_s.match?(/\A(CompanyTeammate|Team|Department|Company|Organization)_\d+\z/)
   .d-flex.flex-column.align-items-end.gap-1
     = link_to customize_view_organization_goals_path(@organization, customize_params), class: "btn btn-outline-secondary" do
       %i.bi.bi-sliders.me-2
       Customize View
-    - if policy(Goal).bulk_edit?
-      = link_to organization_goals_bulk_edit_path(@organization, owner_id: bulk_edit_owner), class: "small text-muted text-decoration-none" do
-        %i.bi.bi-table.me-1
-        Bulk Edit Goals
+
+- bulk_edit_owner = primary_filter_select_value
+- bulk_edit_owner = nil unless bulk_edit_owner.to_s.match?(/\A(CompanyTeammate|Team|Department|Company|Organization)_\d+\z/)
+- can_bulk_edit = policy(Goal).bulk_edit?
+- goal_tools = []
+- goal_tools << { label: "Bulk Edit Goals", path: organization_goals_bulk_edit_path(@organization, owner_id: bulk_edit_owner), icon: "bi-table", summary: "Edit many goals at once in a spreadsheet-style table.", disabled: !can_bulk_edit, disabled_reason: (can_bulk_edit ? nil : "Requires being a teammate in this organization") }
+- goal_tools << { label: "Goals Hierarchy Map", path: organization_goal_impact_scanner_path(@organization), icon: "bi-diagram-3", summary: "See how goals ladder up to each other and where impact is missing." }
+= render "shared/object_tools_row", object_label: "Goal", tools: goal_tools
 
 - if @my_department_missing
   .row.justify-content-center.mb-3

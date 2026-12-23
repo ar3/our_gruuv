@@ -334,7 +334,7 @@ RSpec.describe NavigationHelper, type: :helper do
       end
     end
 
-    it 'has Teammate Directory section with View Teammates, My Employees, Employee Hierarchy, Departments, and Teams' do
+    it 'has Teammate Directory section with View Teammates, My Employees, Departments, and Teams (Employee Hierarchy lives in the Teammate tools row)' do
       structure = helper.navigation_structure
       directory_section = structure.find { |item| item[:label] == 'Teammate Directory' }
       expect(directory_section).to be_present
@@ -345,13 +345,7 @@ RSpec.describe NavigationHelper, type: :helper do
       expect(view_teammates_item).to be_present
       expect(view_teammates_item[:path]).to include('spotlight=teammate_tenures')
 
-      hierarchy_item = directory_section[:items].find { |item| item[:label] == 'Employee Hierarchy' }
-      expect(hierarchy_item).to be_present
-      expect(hierarchy_item[:path]).to include('spotlight=manager_distribution')
-      expect(hierarchy_item[:path]).to include('view=vertical_hierarchy')
-      expect(hierarchy_item[:path]).to include('status')
-      expect(hierarchy_item[:path]).to include('unassigned_employee')
-      expect(hierarchy_item[:path]).to include('assigned_employee')
+      expect(directory_section[:items].map { |item| item[:label] }).not_to include('Employee Hierarchy')
 
       departments_item = directory_section[:items].find { |item| item[:label] == 'Departments' }
       expect(departments_item).to be_present
@@ -463,11 +457,11 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(insights_item[:path]).to eq(organization_insights_path(company))
       end
 
-      it 'places Insights between Huddles and Admin/Explore MAAP(s)' do
+      it 'places Insights between Huddles and Explore MAAP' do
         structure = helper.navigation_structure
         huddles_index = structure.find_index { |item| item[:label] == 'Huddles' }
         insights_index = structure.find_index { |item| item[:label] == 'Insights' }
-        admin_explore_index = structure.find_index { |item| item[:label] == 'Admin/Explore MAAP(s)' }
+        admin_explore_index = structure.find_index { |item| item[:label] == 'Explore MAAP' }
         
         expect(huddles_index).to be_present
         expect(insights_index).to be_present
@@ -477,45 +471,25 @@ RSpec.describe NavigationHelper, type: :helper do
       end
     end
 
-    describe 'Admin/Explore MAAP(s), Admin (org essentials + admin), and Beta sections' do
-      it 'includes Admin/Explore MAAP(s) section with Milestones & Abilities, Assignments, Positions, Seats' do
+    describe 'Explore MAAP, Admin, and Beta' do
+      it 'includes a single Explore MAAP item pointing to the MAAP hub' do
         structure = helper.navigation_structure
-        section = structure.find { |item| item[:label] == 'Admin/Explore MAAP(s)' }
-        expect(section).to be_present
-        expect(section[:section]).to eq('admin_explore_maps')
-        labels = section[:items].map { |item| item[:label] }
-        expect(labels).to eq(['Milestones & Abilities', 'Assignments', 'Positions', 'Seats'])
+        item = structure.find { |entry| entry[:label] == 'Explore MAAP' }
+        expect(item).to be_present
+        expect(item[:section]).to be_nil
+        expect(item[:items]).to be_nil
+        expect(item[:path]).to eq(helper.organization_maap_hub_path(company))
+        expect(structure.find { |entry| entry[:label] == 'Admin/Explore MAAP(s)' }).to be_nil
       end
 
-      it 'includes Admin section (org essentials + admin) with section id admin' do
+      it 'includes a single Admin item pointing to the Admin Directory' do
         structure = helper.navigation_structure
-        section = structure.find { |item| item[:label] == 'Admin' && item[:section] == 'admin' }
-        expect(section).to be_present
-        expect(section[:section]).to eq('admin')
-      end
-
-      it 'includes Admin section with org essentials: Aspirational Values and Preferences (without Position Comparison)' do
-        structure = helper.navigation_structure
-        section = structure.find { |item| item[:label] == 'Admin' && item[:section] == 'admin' }
-        expect(section).to be_present
-        labels = section[:items].map { |item| item[:label] }
-        expect(labels).to include('Aspirational Values')
-        expect(labels).not_to include('Departments')
-        expect(labels).not_to include('Teams')
-        expect(labels).not_to include('Position Comparison')
-        expect(labels.any? { |l| l&.end_with?(' Preferences') }).to be true
-      end
-
-      it 'includes Admin section with admin items: Prompt Templates, Bulk Events, Bulk Downloads, Slack Settings' do
-        structure = helper.navigation_structure
-        section = structure.find { |item| item[:label] == 'Admin' && item[:section] == 'admin' }
-        expect(section).to be_present
-        labels = section[:items].map { |item| item[:label] }
-        expect(labels).to include('Prompt Templates')
-        expect(labels).to include('Bulk Events')
-        expect(labels).to include('Bulk Downloads')
-        expect(labels).to include('Slack Settings')
-        expect(labels).not_to include('Check-ins Health')
+        item = structure.find { |entry| entry[:label] == 'Admin' }
+        expect(item).to be_present
+        expect(item[:section]).to be_nil
+        expect(item[:items]).to be_nil
+        expect(item[:path]).to eq(helper.organization_admin_directory_path(company))
+        expect(item[:active_check]).to be_present
       end
 
       it 'has no Beta section (Beta destinations live in their object tools rows)' do
@@ -560,12 +534,12 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(labels).to include('My Growth')
       end
 
-      it 'includes Award Milestone and Bulk award milestones under Celebrate Milestones' do
+      it 'includes Award Milestone under Celebrate Milestones (Bulk award lives in the Milestone tools row)' do
         structure = helper.navigation_structure
         section = structure.find { |item| item[:section] == 'celebrate_milestones' }
         expect(section).to be_present
         labels = section[:items].map { |item| item[:label] }
-        expect(labels).to eq(['Celebrate Milestones', 'Award Milestone', 'Bulk award milestones'])
+        expect(labels).to eq(['Celebrate Milestones', 'Award Milestone'])
         award = section[:items].find { |item| item[:label] == 'Award Milestone' }
         expect(award[:path]).to eq(helper.new_organization_teammate_milestone_path(company))
       end
@@ -605,18 +579,17 @@ RSpec.describe NavigationHelper, type: :helper do
         expect(ogo_section[:icon]).to eq('bi-eye')
       end
 
-      it 'has the expected five sub-items in order' do
+      it 'has the expected four sub-items in order (Consult OG lives in the Observation tools row)' do
         structure = helper.navigation_structure
         ogo_section = structure.find { |item| item[:label] == 'Observations (OGO)' }
         items = ogo_section[:items]
         labels = items.map { |item| item[:label] }
 
-        expect(labels.length).to eq(5)
+        expect(labels.length).to eq(4)
         expect(labels[0]).to eq('Add New OGO')
         expect(labels[1]).to match(/\A.+ Kudos\z/)
         expect(labels[2]).to eq("OGO's involving me")
         expect(labels[3]).to eq('All observations')
-        expect(labels[4]).to eq('Consult OG to Find OGOs')
       end
 
       it 'uses organization name in Kudos sub-item label' do
@@ -653,7 +626,7 @@ RSpec.describe NavigationHelper, type: :helper do
     end
 
     describe 'Goals section' do
-      it 'includes Goals section with Add New, Bulk Edit, personal, team, department, employees goals, and Hierarchy Map' do
+      it 'includes Goals section with Add New, personal, team, department, and employees goals (tools live in the Goal tools row)' do
         structure = helper.navigation_structure
         goals_section = structure.find { |item| item[:label] == 'Goals' && item[:section] == 'goals' }
         expect(goals_section).to be_present
@@ -661,28 +634,24 @@ RSpec.describe NavigationHelper, type: :helper do
         labels = goals_section[:items].map { |item| item[:label] }
         expect(labels).to eq([
           'Add New Goals',
-          'Bulk Edit Goals',
           'My personal goals',
           'My team goals',
           'My department goals',
-          "My employees' goals",
-          'Goals Hierarchy Map'
+          "My employees' goals"
         ])
         expect(goals_section[:items][0][:path]).to eq(helper.select_create_organization_goals_path(company))
-        expect(goals_section[:items][1][:path]).to eq(helper.organization_goals_bulk_edit_path(company))
-        expect(goals_section[:items][2][:path]).to eq(
+        expect(goals_section[:items][1][:path]).to eq(
           helper.organization_goals_path(company, owner_id: "CompanyTeammate_#{teammate.id}")
         )
-        expect(goals_section[:items][3][:path]).to eq(
+        expect(goals_section[:items][2][:path]).to eq(
           helper.organization_goals_path(company, owner_id: 'all_my_teams')
         )
-        expect(goals_section[:items][4][:path]).to eq(
+        expect(goals_section[:items][3][:path]).to eq(
           helper.organization_goals_path(company, owner_id: 'my_department')
         )
-        expect(goals_section[:items][5][:path]).to eq(
+        expect(goals_section[:items][4][:path]).to eq(
           helper.organization_goals_path(company, owner_id: 'my_employees')
         )
-        expect(goals_section[:items][6][:path]).to eq(helper.organization_goal_impact_scanner_path(company))
       end
     end
   end

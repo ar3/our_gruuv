@@ -1,0 +1,46 @@
+- content_for :title, "Explore MAAP"
+- page_help_id = "maapHubPageHelp"
+- blurbs = { milestones: "Ability milestones teammates have earned, and who awarded them.", abilities: "Skills and knowledge, each with five milestone levels.", assignments: "Outcomes-based responsibilities teammates hold.", position: "Titles and levels, with the Assignments each Position requires." }
+- icons = { milestones: "bi-trophy", abilities: "bi-award", assignments: "bi-list-check", position: "bi-briefcase" }
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Explore MAAP", url: nil }])
+
+- content_for :header do
+  .d-flex.align-items-center.gap-2.flex-wrap
+    %h1.mb-0
+      %i.bi.bi-diagram-3.me-2
+      Explore MAAP
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Milestones, Abilities, Assignments, and Positions in one place. Click for details."
+
+.collapse.mb-4{id: page_help_id}
+  .alert.alert-light.border
+    %h3.fw-semibold.mb-2 Goal of this page
+    %p.mb-3
+      Jump to any MAAP catalog — Milestones, Abilities, Assignments, Positions — and straight to the view you need.
+
+    %h3.fw-semibold.mb-2 Context
+    = render "shared/maap/definition"
+
+    %h3.fw-semibold.mb-2 Specifics of this page
+    %ul.mb-0
+      %li The object name opens its List. The small links open each view (List, Health, Insights) the object has.
+      %li Only views you have permission to see are shown.
+      %li Seats, Values, and Departments are reached from the Object menu in any page header.
+
+.row.justify-content-center
+  .col-lg-12
+    .list-group.shadow-sm
+      - @maap_rows.each do |row|
+        .list-group-item.d-flex.align-items-center.gap-3.flex-wrap
+          %i.bi.fs-4.text-muted{class: icons[row[:key]]}
+          .flex-grow-1
+            = link_to row[:label], row[:browse_path], class: "fw-semibold text-decoration-none"
+            .small.text-muted= blurbs[row[:key]]
+          .d-flex.align-items-center.gap-1.small{"aria-label" => "#{row[:label]} views"}
+            - row[:lenses].each_with_index do |lens, index|
+              - if index.positive?
+                %span.text-muted{"aria-hidden" => "true"} ·
+              = link_to lens[:label], lens[:path], class: "link-secondary"

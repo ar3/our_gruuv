@@ -17,7 +17,8 @@ A neighborhood is one Menu / nav item, then a fast switch among the pages that b
 - Series pages get page help after the page dropdown, then the primary action.
 - Record pages keep their own title and crumbs back to the parent series page.
 - Group by the user’s job, including a personal jump when that job starts in the neighborhood. A personal page may keep Teammate × Modality chrome; the series dropdown still jumps there.
-- Current examples: **Inboxes**, **Huddles**, **`{company label pluralized} Center`**, **Insights**.
+- Current examples: **Inboxes**, **Huddles**, **`{company label pluralized} Center`**, **Insights**, **Admin** (company settings, bulk data, Value, Billing).
+- **Explore MAAP** is a hub, not a series: one row per MAAP object (Milestones, Abilities, Assignments, Positions). The object name opens its List; small `List · Health · Insights` links open each allowed lens. Pages keep their Object × Lens header.
 - `{Points} Center` Directory and dropdown include **My Balance** after a divider. My Balance stays a teammate page. **`{Points} Bank`** is the company bank-awards page. Live order on Directory currently lists Catalog, Leader Board, Bank, Economy, then My Balance. Keep that order until a later pass puts My Balance first or adds a Yours / Company cue.
 
 ### One home per page

@@ -2,16 +2,20 @@
 - page_help_id = "billingPageHelp"
 
 - content_for :header do
-  .d-flex.align-items-center.gap-2.flex-wrap
-    %h1.mb-0
-      %i.bi.bi-receipt.me-2
-      Billing
+  - admin_trailing = capture do
     = render "shared/page_help/header_info_button",
-             collapse_id: page_help_id,
+             collapse_id: "billingPageHelp",
              tooltip: "Value-based billing — click for details."
     %span.badge.text-bg-warning
       %i.bi.bi-flask.me-1
       Beta
+  = render "shared/admin_series_header/switchers",
+           organization: organization,
+           current_key: :billing,
+           trailing: admin_trailing
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Admin", url: organization_admin_directory_path(organization) }, { label: "Billing", url: nil }])
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/billing/page_help"

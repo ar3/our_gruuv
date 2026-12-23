@@ -3,6 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Organizations::Billing', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
   let(:person) { create(:person) }
   let(:organization) { create(:organization) }
   let!(:teammate) do
@@ -136,7 +137,7 @@ RSpec.describe 'Organizations::Billing', type: :request do
           as_of: calculation_on
         )
 
-        get organization_billing_path(organization)
+        travel_to(calculation_on + 1.day) { get organization_billing_path(organization) }
 
         expect(response).to have_http_status(:success)
         expect(response.body).to include('Paid for this period')

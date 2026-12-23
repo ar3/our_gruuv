@@ -32,6 +32,12 @@ RSpec.describe 'Organizations::CelebrateMilestones', type: :request do
       expect(response).to be_successful
     end
 
+    it 'shows Bulk award milestones in the Other Milestone tools row' do
+      get celebrate_milestones_organization_path(organization)
+      expect(response.body).to include('Other Milestone tools:')
+      expect(response.body).to include('Bulk award milestones')
+    end
+
     it 'renders object lens switchers for Milestones · List' do
       allow_any_instance_of(OrganizationPolicy).to receive(:show?).and_return(true)
       allow_any_instance_of(OrganizationPolicy).to receive(:milestones_health?).and_return(true)

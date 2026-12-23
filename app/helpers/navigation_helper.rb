@@ -205,13 +205,6 @@ module NavigationHelper
             path: organization_observations_path(current_organization),
             policy_check: -> { policy(current_company).view_observations? },
             coming_soon: false
-          },
-          {
-            label: 'Consult OG to Find OGOs',
-            icon: 'bi-stars',
-            path: organization_possible_observation_consults_path(current_organization),
-            policy_check: -> { policy(::PossibleObservationConsult).index? },
-            coming_soon: false
           }
         ]
       },
@@ -226,14 +219,6 @@ module NavigationHelper
             path: select_create_organization_goals_path(current_organization),
             policy_check: -> { policy(current_company).view_goals? },
             active_check: -> { controller_path == 'organizations/goals' && action_name == 'select_create' },
-            coming_soon: false
-          },
-          {
-            label: 'Bulk Edit Goals',
-            icon: 'bi-table',
-            path: organization_goals_bulk_edit_path(current_organization),
-            policy_check: -> { policy(current_company).view_goals? && current_company_teammate.present? },
-            active_check: -> { controller_path == 'organizations/goals_bulk_edit' },
             coming_soon: false
           },
           {
@@ -267,14 +252,6 @@ module NavigationHelper
             policy_check: -> { policy(current_company).view_goals? },
             active_check: -> { nav_my_employees_goals_item_active? },
             coming_soon: false
-          },
-          {
-            label: 'Goals Hierarchy Map',
-            icon: 'bi-diagram-3',
-            path: organization_goal_impact_scanner_path(current_organization),
-            policy_check: -> { policy(current_company).view_goals? },
-            active_check: -> { controller_path == 'organizations/goal_impact_scanner' },
-            coming_soon: false
           }
         ]
       },
@@ -295,18 +272,6 @@ module NavigationHelper
             icon: 'bi-person-badge',
             path: my_employees_directory_path,
             policy_check: -> { current_company_teammate&.has_direct_reports? && policy(Organization).show? },
-            coming_soon: false
-          },
-          {
-            label: 'Employee Hierarchy',
-            icon: 'bi-diagram-3',
-            path: organization_employees_path(
-              current_organization,
-              spotlight: 'manager_distribution',
-              status: %w[unassigned_employee assigned_employee],
-              view: 'vertical_hierarchy'
-            ),
-            policy_check: -> { policy(Organization).show? },
             coming_soon: false
           },
           {
@@ -347,25 +312,6 @@ module NavigationHelper
                 %w[new create select_teammate select_ability].include?(action_name)
             },
             coming_soon: false
-          },
-          {
-            label: 'Bulk award milestones',
-            icon: 'bi-trophy',
-            path: begin
-              if current_company_teammate.present?
-                new_bulk_milestone_award_organization_company_teammate_path(current_organization, current_company_teammate)
-              else
-                celebrate_milestones_organization_path(current_organization)
-              end
-            end,
-            policy_check: lambda {
-              current_company_teammate.present? &&
-                policy(TeammateMilestone).create?
-            },
-            active_check: lambda {
-              controller_path == 'organizations/company_teammates/bulk_milestone_awards'
-            },
-            coming_soon: false
           }
         ]
       },
@@ -394,109 +340,20 @@ module NavigationHelper
         active_check: -> { kudos_center_nav_active? }
       },
       {
-        label: 'Admin/Explore MAAP(s)',
-        icon: 'bi-gear',
-        section: 'admin_explore_maps',
-        items: [
-          {
-            label: 'Milestones & Abilities',
-            icon: 'bi-award',
-            path: organization_abilities_path(current_organization),
-            policy_check: -> { policy(current_company).view_abilities? },
-            coming_soon: false
-          },
-          {
-            label: 'Assignments',
-            icon: 'bi-list-check',
-            path: organization_assignments_path(current_organization),
-            policy_check: -> { policy(current_company).view_assignments? },
-            coming_soon: false
-          },
-          {
-            label: 'Positions',
-            icon: 'bi-briefcase-fill',
-            path: organization_positions_path(current_organization),
-            policy_check: -> { current_organization.present? && policy(current_organization).show? },
-            coming_soon: false
-          },
-          {
-            label: 'Seats',
-            icon: 'bi-briefcase',
-            path: organization_seats_path(current_organization),
-            policy_check: -> { policy(current_company).view_seats? },
-            coming_soon: false
-          }
-        ]
+        label: 'Explore MAAP',
+        icon: 'bi-diagram-3',
+        path: organization_maap_hub_path(current_organization),
+        section: nil,
+        policy_check: -> { current_organization.present? && policy(current_organization).show? },
+        active_check: -> { controller_path == 'organizations/maap_hub' }
       },
       {
         label: 'Admin',
         icon: 'bi-gear',
-        section: 'admin',
-        items: [
-          {
-            label: 'Aspirational Values',
-            icon: 'bi-star',
-            path: organization_aspirations_path(current_organization),
-            policy_check: -> { policy(current_company).view_aspirations? },
-            coming_soon: false
-          },
-          {
-            label: "#{current_company.name} Preferences",
-            icon: 'bi-sliders',
-            path: edit_organization_company_preference_path(current_organization),
-            policy_check: -> { policy(current_company).view_company_preferences? },
-            coming_soon: false
-          },
-          {
-            label: 'Prompt Templates',
-            icon: 'bi-file-text',
-            path: organization_prompt_templates_path(current_organization),
-            policy_check: -> { policy(current_company).view_prompt_templates? },
-            coming_soon: false
-          },
-          {
-            label: 'Bulk Events',
-            icon: 'bi-upload',
-            path: organization_bulk_sync_events_path(current_organization),
-            policy_check: -> { policy(current_company).view_bulk_sync_events? },
-            coming_soon: false
-          },
-          {
-            label: 'Bulk Downloads',
-            icon: 'bi-download',
-            path: organization_bulk_downloads_path(current_organization),
-            policy_check: -> { policy(current_company).view_bulk_sync_events? },
-            coming_soon: false
-          },
-          {
-            label: 'Slack Settings',
-            icon: 'bi-slack',
-            path: organization_slack_path(current_organization),
-            policy_check: -> { policy(current_organization).view_slack_settings? },
-            coming_soon: false
-          },
-          {
-            label: 'Integrations',
-            icon: 'bi-plug',
-            path: organization_integrations_path(current_organization),
-            policy_check: -> { policy(current_organization).show? },
-            coming_soon: false
-          },
-          {
-            label: 'Value',
-            icon: 'bi-graph-up-arrow',
-            path: organization_value_path(current_organization),
-            policy_check: -> { policy(current_organization).show? },
-            coming_soon: false
-          },
-          {
-            label: 'Billing',
-            icon: 'bi-receipt',
-            path: organization_billing_path(current_organization),
-            policy_check: -> { policy(current_organization).view_billing? },
-            coming_soon: false
-          }
-        ]
+        path: organization_admin_directory_path(current_organization),
+        section: nil,
+        policy_check: -> { current_organization.present? && policy(current_organization).show? },
+        active_check: -> { admin_nav_active? }
       },
       {
         label: 'Help Improve OG',

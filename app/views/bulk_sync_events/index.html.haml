@@ -1,9 +1,11 @@
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: current_organization, crumbs: [{ label: "Teammates", url: organization_employees_path(current_organization) }, { label: "Bulk sync events", url: nil }])
+  = nav_hierarchy_with_previous(organization: current_organization, crumbs: [{ label: "Admin", url: organization_admin_directory_path(current_organization) }, { label: "Bulk Events", url: nil }])
 
 - content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2 Bulk Sync Events
+  - admin_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: "bulkSyncEventsPageHelp",
+             tooltip: "Uploads and syncs that change many records at once. Click for details."
     .d-flex.align-items-center
       - if policy([BulkSyncEvent]).create?
         .dropdown
@@ -44,6 +46,13 @@
         .btn.btn-primary.disabled.ml-2{style: "opacity: 0.6; cursor: not-allowed;"}
           %i.bi.bi-plus
         %i.bi.bi-exclamation-triangle.text-warning.ms-2{"data-bs-toggle" => "tooltip", "data-bs-title" => "You need employment management permission to perform this action"}
+  = render "shared/admin_series_header/switchers",
+           organization: current_organization,
+           current_key: :bulk_sync_events,
+           trailing: admin_trailing
+
+.collapse.mb-4{id: "bulkSyncEventsPageHelp"}
+  = render "bulk_sync_events/page_help"
 
 - content_for :header_action do
   %button.btn.btn-outline-secondary{"data-bs-toggle" => "modal", "data-bs-target" => "#bulkSyncEventFilterModal", type: "button"}

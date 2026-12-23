@@ -34,6 +34,7 @@
 
 - can_talent_density = policy(@organization).talent_density?
 - teammate_tools = []
+- teammate_tools << { label: "Employee Hierarchy", path: organization_employees_path(@organization, spotlight: "manager_distribution", status: %w[unassigned_employee assigned_employee], view: "vertical_hierarchy"), icon: "bi-diagram-3", summary: "Who reports to whom, as a vertical org chart." }
 - teammate_tools << { label: "Talent Density", path: organization_talent_density_path(@organization), icon: "bi-people", summary: "Private keeper-test stances for a manager's team.", disabled: !can_talent_density, disabled_reason: (can_talent_density ? nil : "Requires direct reports or employment management permission") }
 - teammate_tools.concat(employees_index_other_actions(@organization))
 = render "shared/object_tools_row", object_label: "Teammate", tools: teammate_tools

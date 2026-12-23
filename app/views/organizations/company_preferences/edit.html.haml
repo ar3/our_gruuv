@@ -1,13 +1,20 @@
 - content_for :title, "#{@company.name} Preferences"
 
 - content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2
-      %i.bi.bi-sliders.me-2
-      #{@company.name} Preferences
+  - admin_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: "companyPreferencesPageHelp",
+             tooltip: "Company-wide terminology and behavior. Click for details."
+  = render "shared/admin_series_header/switchers",
+           organization: @organization,
+           current_key: :company_preferences,
+           trailing: admin_trailing
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "#{@company.name} preferences", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Admin", url: organization_admin_directory_path(@organization) }, { label: "#{@company.name} Preferences", url: nil }])
+
+.collapse.mb-4{id: "companyPreferencesPageHelp"}
+  = render "organizations/company_preferences/page_help"
 
 - can_customize = policy(@company).customize_company?
 

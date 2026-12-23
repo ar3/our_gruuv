@@ -1193,6 +1193,16 @@ RSpec.describe 'Organizations::Goals', type: :request do
   end
 
   describe 'GET /organizations/:organization_id/goals default view and spotlight' do
+    it 'shows Bulk Edit Goals and Goals Hierarchy Map in the Other Goal tools row' do
+      get organization_goals_path(organization)
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('Other Goal tools:')
+      expect(response.body).to include('Bulk Edit Goals')
+      expect(response.body).to include('Goals Hierarchy Map')
+      expect(response.body).to include(organization_goal_impact_scanner_path(organization))
+    end
+
     it 'defaults to confidence hierarchy with confidence overview' do
       create(:goal, creator: teammate, owner: teammate, title: 'Default View Goal', started_at: 1.week.ago)
 
@@ -1878,13 +1888,13 @@ RSpec.describe 'Organizations::Goals', type: :request do
 
       my_goal = create(:goal, creator: teammate, owner: teammate, title: 'My Goal')
       other_goal = create(:goal, creator: other_teammate, owner: other_teammate,
-                          privacy_level: 'everyone_in_company', title: 'Other Goal')
+                          privacy_level: 'everyone_in_company', title: 'Someone Else Goal')
 
       get organization_goals_path(organization, owner_id: 'created_by_me')
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include('My Goal')
-      expect(response.body).not_to include('Other Goal')
+      expect(response.body).not_to include('Someone Else Goal')
     end
   end
 

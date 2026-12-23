@@ -18,6 +18,8 @@ RSpec.describe "Organizations::Employees index other actions", type: :request do
 
     expect(response).to have_http_status(:success)
     expect(response.body).to include("Other Teammate tools:")
+    expect(response.body).to include("Employee Hierarchy")
+    expect(response.body).to include("view=vertical_hierarchy")
     expect(response.body).to include("Download company teammates (CSV)")
     expect(response.body).to include(download_organization_bulk_downloads_path(organization, type: "company_teammates"))
     expect(response.body).not_to include("Other actions")

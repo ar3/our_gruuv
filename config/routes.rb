@@ -324,6 +324,14 @@ Rails.application.routes.draw do
     resource :kudos_points_center,
              only: [:show],
              controller: "organizations/kudos_points_center"
+    resource :admin_directory,
+             path: "admin",
+             only: [:show],
+             controller: "organizations/admin_directory"
+    resource :maap_hub,
+             path: "maap",
+             only: [:show],
+             controller: "organizations/maap_hub"
     resource :coach_inbox,
              only: [:show],
              controller: "organizations/coach_inbox"

@@ -47,7 +47,7 @@ RSpec.describe 'Slack Integration', type: :system do
       teammate.update!(first_employed_at: 1.day.ago, last_terminated_at: nil) unless teammate.employed?
       sign_in_as(person, company)
       visit organization_slack_path(company)
-      expect(page).to have_content('Slack Configuration')
+      expect(page).to have_content('Slack Settings')
     end
 
     it 'shows configuration status' do

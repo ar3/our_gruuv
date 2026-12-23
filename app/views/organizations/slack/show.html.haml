@@ -1,12 +1,20 @@
 - content_for :title, "Slack Configuration"
 
 - content_for :header do
-  %h1.mb-0{id: "slack-title"}
-    %i.bi.bi-slack.me-2
-    Slack Configuration
+  - admin_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: "slackPageHelp",
+             tooltip: "Slack connection, channels, and refresh settings. Click for details."
+  = render "shared/admin_series_header/switchers",
+           organization: @organization,
+           current_key: :slack,
+           trailing: admin_trailing
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Organization", url: organization_path(@organization) }, { label: "Slack configuration", url: nil }])
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Admin", url: organization_admin_directory_path(@organization) }, { label: "Slack Settings", url: nil }])
+
+.collapse.mb-4{id: "slackPageHelp"}
+  = render "organizations/slack/page_help"
 
 - can_manage_slack = policy(@organization).manage_employment?
 - slack_disabled_tooltip = "Requires permission to manage employment to modify Slack settings."

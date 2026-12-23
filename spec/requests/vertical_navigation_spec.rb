@@ -60,10 +60,8 @@ RSpec.describe 'Vertical Navigation', type: :request do
         expect(response.body).not_to include('id="navSectionHuddles"')
         expect(response.body).to include('aria-expanded="false"')
         
-        # Check for Admin section
-        # Note: Admin section may be expanded if organization_path matches dashboard path
-        # This is due to nav_item_active? using start_with? matching
-        expect(response.body).to include('id="navSectionAdmin"')
+        expect(response.body).to include(organization_admin_directory_path(organization))
+        expect(response.body).not_to include('id="navSectionAdmin"')
       end
     end
     
@@ -171,7 +169,7 @@ RSpec.describe 'Vertical Navigation', type: :request do
       end
     end
     
-    context 'when on a page within Admin/Explore MAAP(s) section' do
+    context 'when on a MAAP catalog page' do
       before do
         org_policy_double = double(
           show?: true,
@@ -262,26 +260,12 @@ RSpec.describe 'Vertical Navigation', type: :request do
         end
       end
 
-      it 'expands Admin/Explore MAAP(s) section when on Seats page' do
+      it 'links Explore MAAP to the MAAP hub as a single item when on Seats page' do
         get organization_seats_path(organization)
-        
+
         expect(response).to have_http_status(:success)
-        
-        # Admin/Explore MAAP(s) section (Seats lives here) should be expanded
-        admin_explore_div = response.body[/<div[^>]*id="navSectionAdmin_explore_maps"[^>]*>/]
-        expect(admin_explore_div).to be_present
-        expect(admin_explore_div).to include('class="collapse show"')
-        
-        # Check button aria-expanded
-        admin_explore_button = response.body[/<button[^>]*data-bs-target="#navSectionAdmin_explore_maps"[^>]*>/]
-        expect(admin_explore_button).to be_present
-        expect(admin_explore_button).to include('aria-expanded="true"')
-        
-        # Other sections should be closed
-        huddles_div = response.body[/<div[^>]*id="navSectionHuddles"[^>]*>/]
-        if huddles_div.present?
-          expect(huddles_div).to_not include('class="collapse show"')
-        end
+        expect(response.body).to include(organization_maap_hub_path(organization))
+        expect(response.body).not_to include('id="navSectionAdmin_explore_maps"')
       end
     end
     

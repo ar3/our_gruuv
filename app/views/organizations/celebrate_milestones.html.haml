@@ -26,6 +26,10 @@
     %i.bi.bi-sliders.me-2
     Customize View
 
+- can_bulk_award = current_company_teammate.present? && policy(TeammateMilestone).create?
+- milestone_tools = [{ label: "Bulk award milestones", path: (current_company_teammate ? new_bulk_milestone_award_organization_company_teammate_path(@organization, current_company_teammate) : celebrate_milestones_organization_path(@organization)), icon: "bi-trophy", summary: "Award several milestones to teammates in one pass.", disabled: !can_bulk_award, disabled_reason: (can_bulk_award ? nil : "Requires permission to award milestones") }]
+= render "shared/object_tools_row", object_label: "Milestone", tools: milestone_tools
+
 / Spotlight Section — body when a spotlight is selected; footer always kept
 - filter_pills = Milestones::IndexFilterDisplay.pills(organization: @organization, params: request.query_parameters)
 - customize_params = params.except(:controller, :action, :page).permit!.to_h

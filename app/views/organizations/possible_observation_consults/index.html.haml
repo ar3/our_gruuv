@@ -1,3 +1,6 @@
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Observations", url: organization_observations_path(organization) }, { label: "Consult OG to Find OGOs", url: nil }])
+
 .row.mb-3
   .col
     %h1.h3.mb-1

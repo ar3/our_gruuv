@@ -122,8 +122,9 @@ module ContentFirstNavHelper
       key: :explore_maap,
       label: "Explore MAAP",
       icon: "bi-diagram-3",
-      path: object_lens_path(current_organization, :abilities, :list),
-      allowed: object_lens_lens_allowed?(current_organization, :abilities, :list))
+      path: organization_maap_hub_path(current_organization),
+      allowed: current_organization.present? && policy(current_organization).show?,
+      active_check: -> { controller_path == "organizations/maap_hub" })
 
     push_menu_item!(items,
       key: :huddles,
@@ -152,8 +153,9 @@ module ContentFirstNavHelper
       key: :admin,
       label: "Admin",
       icon: "bi-gear",
-      path: edit_organization_company_preference_path(current_organization),
-      allowed: policy(current_company).view_company_preferences?)
+      path: organization_admin_directory_path(current_organization),
+      allowed: current_organization.present? && policy(current_organization).show?,
+      active_check: -> { admin_nav_active? })
 
     push_menu_item!(items,
       key: :sitemap,

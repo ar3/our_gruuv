@@ -1,9 +1,18 @@
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: current_organization, crumbs: [{ label: "Teammates", url: organization_employees_path(current_organization) }, { label: "Bulk downloads", url: nil }])
+  = nav_hierarchy_with_previous(organization: current_organization, crumbs: [{ label: "Admin", url: organization_admin_directory_path(current_organization) }, { label: "Bulk Downloads", url: nil }])
 
 - content_for :header do
-  .d-flex.align-items-center
-    %h1.mb-0.me-2 Bulk Downloads
+  - admin_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: "bulkDownloadsPageHelp",
+             tooltip: "CSV exports of company data. Click for details."
+  = render "shared/admin_series_header/switchers",
+           organization: current_organization,
+           current_key: :bulk_downloads,
+           trailing: admin_trailing
+
+.collapse.mb-4{id: "bulkDownloadsPageHelp"}
+  = render "organizations/bulk_downloads/page_help"
 
 .row.justify-content-center
   .col-lg-10

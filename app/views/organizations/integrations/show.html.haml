@@ -2,16 +2,17 @@
 - page_help_id = "integrationsPageHelp"
 
 - content_for :header do
-  .d-flex.align-items-center.flex-wrap.gap-2
-    %h1.mb-0
-      %i.bi.bi-plug.me-2
-      Integrations
+  - admin_trailing = capture do
     = render "shared/page_help/header_info_button",
-             collapse_id: page_help_id,
+             collapse_id: "integrationsPageHelp",
              tooltip: "MCP and API endpoints for automating OurGruuv. Click for details."
+  = render "shared/admin_series_header/switchers",
+           organization: organization,
+           current_key: :integrations,
+           trailing: admin_trailing
 
 - content_for :go_back_link do
-  = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Integrations", url: nil }])
+  = nav_hierarchy_with_previous(organization: organization, crumbs: [{ label: "Admin", url: organization_admin_directory_path(organization) }, { label: "Integrations", url: nil }])
 
 .collapse.mb-4{id: page_help_id}
   = render "organizations/integrations/page_help"

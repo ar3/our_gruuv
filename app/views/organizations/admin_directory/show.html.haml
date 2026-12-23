@@ -1,0 +1,33 @@
+- content_for :title, "Admin"
+- page_help_id = "adminDirectoryPageHelp"
+
+- content_for :go_back_link do
+  = nav_hierarchy_with_previous(organization: @organization, crumbs: [{ label: "Admin", url: nil }])
+
+- content_for :header do
+  - admin_trailing = capture do
+    = render "shared/page_help/header_info_button",
+             collapse_id: page_help_id,
+             tooltip: "Company settings, data movement, and billing in one place. Click for details."
+  = render "shared/admin_series_header/switchers",
+           organization: @organization,
+           current_key: :directory,
+           trailing: admin_trailing
+
+.collapse.mb-4{id: page_help_id}
+  = render "organizations/admin_directory/page_help"
+
+.row.justify-content-center
+  .col-lg-12
+    - if @members.any?
+      .list-group.shadow-sm
+        - @members.each do |member|
+          = link_to member[:path], class: "list-group-item list-group-item-action d-flex align-items-center gap-3" do
+            %i.bi.fs-4{class: member[:icon]}
+            .flex-grow-1
+              .fw-semibold= member[:label]
+              %small.text-muted= admin_series_member_blurb(member[:key])
+            %i.bi.bi-chevron-right.text-muted
+    - else
+      .alert.alert-light.border
+        You don't have access to any Admin pages for #{@organization.display_name}.

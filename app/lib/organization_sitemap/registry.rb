@@ -729,9 +729,13 @@ module OrganizationSitemap
 
     def admin_explore_maap_section
       {
-        label: "Admin/Explore MAAP(s)",
-        icon: "bi-gear",
+        label: "Explore MAAP",
+        icon: "bi-diagram-3",
         pages: [
+          maap_page(:maap_hub, "Explore MAAP", "bi-diagram-3", :organization_maap_hub_path,
+            policy: ->(ctx) { ctx.organization.present? && ctx.policy(ctx.organization).show? },
+            goal: "Jump to Milestones, Abilities, Assignments, and Positions and each of their views.",
+            synonyms: %w[maap hub explore maap milestones abilities assignments positions catalog]),
           maap_page(:milestones_abilities, "Milestones & Abilities", "bi-award", :organization_abilities_path,
             policy: ->(ctx) { ctx.policy(ctx.company).view_abilities? },
             goal: "Browse and manage company abilities and milestones in the MAAP.",
@@ -759,7 +763,11 @@ module OrganizationSitemap
           maap_page(:titles, "Titles", "bi-briefcase-fill", :organization_titles_path,
             policy: ->(ctx) { ctx.policy(ctx.organization).view_titles? },
             goal: "Browse and manage external titles linked to seats and positions.",
-            synonyms: %w[titles title catalog job titles external titles])
+            synonyms: %w[titles title catalog job titles external titles]),
+          maap_page(:aspirations, "Aspirational Values", "bi-star", :organization_aspirations_path,
+            policy: ->(ctx) { ctx.policy(ctx.company).view_aspirations? },
+            goal: "Define aspirational values that shape clarity check-ins and growth.",
+            synonyms: %w[aspirations aspirational values values culture])
         ]
       }
     end
@@ -769,10 +777,10 @@ module OrganizationSitemap
         label: "Admin",
         icon: "bi-gear",
         pages: [
-          admin_page(:aspirations, "Aspirational Values", "bi-star", :organization_aspirations_path,
-            policy: ->(ctx) { ctx.policy(ctx.company).view_aspirations? },
-            goal: "Define aspirational values that shape clarity check-ins and growth.",
-            synonyms: %w[aspirations aspirational values values culture]),
+          admin_page(:admin_directory, "Admin Directory", "bi-gear", :organization_admin_directory_path,
+            policy: ->(ctx) { ctx.organization.present? && ctx.policy(ctx.organization).show? },
+            goal: "Start from one list of company settings, data tools, and billing pages.",
+            synonyms: %w[admin settings administration admin directory configuration]),
           admin_page(:departments, "Departments", "bi-diagram-3", :organization_departments_path,
             goal: "Manage departments used to organize teammates and MAAP records.",
             synonyms: %w[departments department structure org departments]),

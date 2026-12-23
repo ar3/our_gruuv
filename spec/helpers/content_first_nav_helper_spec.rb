@@ -68,6 +68,15 @@ RSpec.describe ContentFirstNavHelper, type: :helper do
       expect(labels).to include("About Me", "OG Health", "Insights", "Explore MAAP", "Sitemap")
     end
 
+    it "lands Explore MAAP on the MAAP hub and Admin on the Admin Directory" do
+      items = helper.content_first_also_menu_items
+      explore = items.find { |item| item[:key] == :explore_maap }
+      admin = items.find { |item| item[:key] == :admin }
+
+      expect(explore[:path]).to eq(organization_maap_hub_path(organization))
+      expect(admin[:path]).to eq(organization_admin_directory_path(organization))
+    end
+
     it "lands Check-ins on the required-items list" do
       check_ins = helper.content_first_everyday_menu_items.find { |item| item[:key] == :check_ins }
 
